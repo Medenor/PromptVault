@@ -315,6 +315,62 @@ describe('api utils', () => {
   });
 
   describe('automatic token refresh', () => {
+    it('shares one refresh when overlapping prompt list and search reads receive 401', async () => {
+      localStorage.setItem('refresh_token', 'old_refresh_token');
+
+      const listUrl = '/api/prompts';
+      const searchUrl = '/api/prompts/search?search=example';
+      const listResult = { prompts: { 1: { title: 'example' }, 2: { title: 'another' } } };
+      const searchResult = { prompts: { 1: { title: 'example' } } };
+      let unauthorizedReads = 0;
+      let finishRefresh!: (response: Response) => void;
+      const refresh = new Promise<Response>((resolve) => {
+        finishRefresh = resolve;
+      });
+      let refreshCalls = 0;
+      const fetchMock = vi.mocked(fetch);
+      fetchMock.mockImplementation(async (url) => {
+        if (url === '/api/auth/refresh') {
+          refreshCalls += 1;
+          if (refreshCalls === 1) return refresh;
+          await refresh;
+          return Response.json({ detail: 'Refresh token already used' }, { status: 401 });
+        }
+        if (localStorage.getItem('access_token') !== 'new_access_token') {
+          unauthorizedReads += 1;
+          return Response.json({ detail: 'Unauthorized' }, { status: 401 });
+        }
+        return Response.json(url === listUrl ? listResult : searchResult);
+      });
+
+      const reads = Promise.all([apiGet(listUrl), apiGet(searchUrl)]);
+      await vi.waitFor(() => {
+        expect(unauthorizedReads).toBe(2);
+        expect(refreshCalls).toBeGreaterThan(0);
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/auth/refresh',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ refresh_token: 'old_refresh_token' }),
+        })
+      );
+      finishRefresh(
+        Response.json({ access_token: 'new_access_token', refresh_token: 'new_refresh_token' })
+      );
+
+      await expect(reads).resolves.toEqual([listResult, searchResult]);
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        listUrl,
+        searchUrl,
+        '/api/auth/refresh',
+        listUrl,
+        searchUrl,
+      ]);
+      expect(localStorage.getItem('refresh_token')).toBe('new_refresh_token');
+      expect(window.location.href).toBe('');
+    });
+
     it('automatically refreshes token on 401 and retries request', async () => {
       localStorage.setItem('refresh_token', 'old_refresh_token');
 
