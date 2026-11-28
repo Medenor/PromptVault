@@ -164,11 +164,20 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+let pendingTokenRefresh: Promise<boolean> | undefined;
+
 /**
- * Refresh access token using the stored refresh token
+ * Share an in-flight refresh because the server rotates each refresh token on use.
  * @returns Promise<boolean> - true if refresh succeeded, false otherwise
  */
-export async function refreshTokens(): Promise<boolean> {
+export function refreshTokens(): Promise<boolean> {
+  pendingTokenRefresh ??= requestTokenRefresh().finally(() => {
+    pendingTokenRefresh = undefined;
+  });
+  return pendingTokenRefresh;
+}
+
+async function requestTokenRefresh(): Promise<boolean> {
   const refreshToken = getRefreshToken();
 
   if (!refreshToken) {
