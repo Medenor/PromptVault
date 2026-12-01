@@ -385,6 +385,10 @@
   },
   "prompt": {
     "editorTitle": "Create/Edit Prompt",
+    "unsavedChangesTitle": "Discard unsaved changes?",
+    "unsavedChangesMessage": "Your changes to this prompt will be lost if you leave the editor.",
+    "keepEditing": "Keep editing",
+    "discardChanges": "Discard changes",
     "readMore": "Read More",
     "readLess": "Read Less"
   },

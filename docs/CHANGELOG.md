@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The prompt editor asks before discarding unsaved changes, including when you change filters, press Back, or leave the page (#143).
+
 - Prompt search and listing resume automatically after inactivity when the session can still be renewed. Overlapping requests share a single token refresh and retry their reads.
 - Production update and rollback commands use the production environment file and verify database access from the web container. Docker Compose disables the Uvicorn file watcher by default.
 
