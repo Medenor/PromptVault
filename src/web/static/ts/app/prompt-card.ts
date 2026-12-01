@@ -173,8 +173,7 @@ export function createPromptElement(id: string, item: ItemResponse): HTMLDivElem
   const menuId = `prompt-menu-${id}`;
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
-  checkbox.className =
-    'prompt-checkbox w-5 h-5 md:w-4 md:h-4 rounded text-blue-500 focus:ring-blue-500';
+  checkbox.className = 'prompt-checkbox size-6 rounded text-blue-500 focus:ring-blue-500';
   checkbox.dataset.promptId = id;
   checkbox.setAttribute('aria-labelledby', titleId);
   checkbox.checked = selectedPromptIds.has(parseInt(id));
@@ -248,7 +247,7 @@ export function createPromptElement(id: string, item: ItemResponse): HTMLDivElem
     ? `<button type="button" role="menuitem" class="delete-btn ${menuItemClass} border-t border-gray-200 dark:border-gray-700 !text-red-700 dark:!text-red-300" data-id="${id}" data-i18n="actions.delete">Delete</button>`
     : '';
   const favoriteButtonHTML = isOwner
-    ? `<button class="favorite-btn flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-xl text-gray-700 dark:text-gray-200 hover:scale-110 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded" data-id="${id}">
+    ? `<button class="favorite-btn flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-6 md:min-h-6 text-xl text-gray-700 dark:text-gray-200 hover:scale-110 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded" data-id="${id}">
                     ${prompt.favorite ? '★' : '☆'}
                 </button>`
     : '';
@@ -281,7 +280,7 @@ export function createPromptElement(id: string, item: ItemResponse): HTMLDivElem
             <button type="button" class="copy-btn min-h-[44px] md:min-h-0 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors focus-ring" data-id="${id}" data-i18n="actions.copy">Copy</button>
             ${editButtonHTML}
             <div class="card-menu relative ml-auto">
-                <button type="button" class="card-menu-btn flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:p-1.5 rounded-lg text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors focus-ring" aria-haspopup="menu" aria-expanded="false" aria-controls="${menuId}">
+                <button type="button" class="card-menu-btn flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-6 md:min-h-6 md:p-1.5 rounded-lg text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors focus-ring" aria-haspopup="menu" aria-expanded="false" aria-controls="${menuId}">
                     <svg class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg>
                 </button>
                 <div id="${menuId}" role="menu" class="card-menu-list hidden absolute right-0 bottom-full mb-1 z-20 min-w-[11rem] overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg">

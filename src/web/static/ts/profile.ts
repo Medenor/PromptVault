@@ -13,7 +13,7 @@ import { reportError } from '@/telemetry';
 import { initI18n, t, updateStaticTranslations } from '@/utils/i18n';
 import { clearAllErrors, showError } from '@/utils/dom';
 import { showNotification } from '@/utils/notifications';
-import { apiGet, apiPost, apiDelete, APIRequestError } from '@/utils/api';
+import { apiGet, apiPost, apiDelete, apiPatch, APIRequestError } from '@/utils/api';
 import { announce } from '@/utils/a11y';
 import { initSecondaryNav } from '@/utils/secondary-nav';
 import { html, raw } from '@/utils/safe-html';
@@ -48,6 +48,7 @@ interface UserInfo {
   created_at?: string | null;
   last_login?: string | null;
   totp_enabled?: boolean;
+  theme?: string;
 }
 
 interface FormValidationError {
@@ -445,6 +446,28 @@ async function loadUserInfo(): Promise<void> {
     const lastLoginEl = document.getElementById('user-last-login');
     if (createdEl) createdEl.textContent = formatDate(user.created_at);
     if (lastLoginEl) lastLoginEl.textContent = formatDate(user.last_login);
+
+    const themeSelect = document.querySelector<HTMLSelectElement>('#profile-theme');
+    if (themeSelect && user.theme) {
+      let savedTheme = user.theme;
+      themeSelect.value = savedTheme;
+      window.setPromptVaultTheme?.(savedTheme);
+      themeSelect.disabled = false;
+      themeSelect.addEventListener('change', async () => {
+        themeSelect.disabled = true;
+        try {
+          const updated = await apiPatch<UserInfo>(`${API_BASE}/me`, { theme: themeSelect.value });
+          savedTheme = updated.theme ?? savedTheme;
+          window.setPromptVaultTheme?.(savedTheme);
+        } catch (error) {
+          reportError('profile', 'saveTheme', error);
+          showNotification(t('messages.error'), 'error');
+        } finally {
+          themeSelect.value = savedTheme;
+          themeSelect.disabled = false;
+        }
+      });
+    }
 
     initProfileTwoFactor(user.totp_enabled ?? false);
 

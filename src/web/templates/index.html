@@ -6,16 +6,7 @@
   <head>
     {% import "macros/scripts.html" as scripts %}
     <meta charset="UTF-8" />
-    <script>
-      // Dark mode bootstrap (FR-017): runs synchronously before first paint to
-      // avoid a flash of the wrong theme. Follows the OS prefers-color-scheme;
-      // no manual toggle is provided in this feature (see spec Assumptions).
-      (function () {
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
+    <script src="/static/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="description" content="PromptVault - Organize, manage, and collaborate on AI prompts with version control and team features." />
     <title>PromptVault - Home</title>
@@ -282,7 +273,7 @@
               <button
                 type="button"
                 id="empty-state-clear-filters-btn"
-                class="px-6 py-3 text-base font-semibold rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                class="px-6 py-3 text-base font-semibold rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                 data-i18n="emptyStates.noSearchResults.action"
               >
                 Clear filters

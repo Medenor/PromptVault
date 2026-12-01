@@ -21,7 +21,7 @@ export function createInput(props: InputProps = {}): HTMLInputElement {
 
   // Default state: gray background, border on focus
   let stateClasses =
-    'bg-gray-100 border-2 border-gray-100 focus:border-blue-500 focus:bg-white focus:ring-blue-500';
+    'bg-gray-100 border-2 border-gray-100 focus:border-blue-500 focus:bg-white focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-500 dark:focus:bg-gray-900';
 
   // Error state: red border and background
   if (props.error) {
@@ -38,7 +38,7 @@ export function createInput(props: InputProps = {}): HTMLInputElement {
   const disabledClasses = props.disabled ? 'opacity-50 cursor-not-allowed' : '';
 
   // Readonly state
-  const readonlyClasses = props.readonly ? 'bg-gray-50 cursor-default' : '';
+  const readonlyClasses = props.readonly ? 'bg-gray-50 cursor-default dark:bg-gray-900' : '';
 
   // Build class list
   let classList = `${baseClasses} ${stateClasses} ${disabledClasses} ${readonlyClasses}`;
@@ -94,7 +94,7 @@ export function createTextarea(props: TextareaProps = {}): HTMLTextAreaElement {
 
   // Default state
   let stateClasses =
-    'bg-gray-100 border-2 border-gray-100 focus:border-blue-500 focus:bg-white focus:ring-blue-500';
+    'bg-gray-100 border-2 border-gray-100 focus:border-blue-500 focus:bg-white focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-500 dark:focus:bg-gray-900';
 
   // Error state
   if (props.error) {
@@ -111,7 +111,7 @@ export function createTextarea(props: TextareaProps = {}): HTMLTextAreaElement {
   const disabledClasses = props.disabled ? 'opacity-50 cursor-not-allowed' : '';
 
   // Readonly state
-  const readonlyClasses = props.readonly ? 'bg-gray-50 cursor-default' : '';
+  const readonlyClasses = props.readonly ? 'bg-gray-50 cursor-default dark:bg-gray-900' : '';
 
   // Build class list
   let classList = `${baseClasses} ${stateClasses} ${disabledClasses} ${readonlyClasses}`;
@@ -240,7 +240,7 @@ export function createFileInput(props: FileUploadProps = {}): HTMLDivElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className =
-    'w-full px-4 py-2 bg-gray-100 border-2 border-gray-300 border-dashed rounded-md text-gray-700 hover:bg-gray-200 hover:border-gray-400 transition-all duration-200 cursor-pointer';
+    'w-full px-4 py-2 bg-gray-100 border-2 border-gray-300 border-dashed rounded-md text-gray-700 hover:bg-gray-200 hover:border-gray-400 transition-all duration-200 cursor-pointer dark:bg-gray-800 dark:text-gray-200 dark:border-gray-500 dark:hover:bg-gray-700';
   button.textContent = 'Choose File';
 
   if (props.disabled) {
@@ -250,7 +250,7 @@ export function createFileInput(props: FileUploadProps = {}): HTMLDivElement {
 
   // File name display
   const fileDisplay = document.createElement('span');
-  fileDisplay.className = 'ml-2 text-sm text-gray-600';
+  fileDisplay.className = 'ml-2 text-sm text-gray-600 dark:text-gray-300';
 
   button.addEventListener('click', () => input.click());
 

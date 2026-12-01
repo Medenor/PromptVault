@@ -54,6 +54,7 @@ router = APIRouter(
     This endpoint:
     - Updates display name (1-200 characters)
     - Updates email address (must be unique)
+    - Updates the theme preference (system, light or dark)
     - Validates at least one field is provided
     - Resets email verification if email changes
     - Prevents duplicate emails
@@ -61,6 +62,7 @@ router = APIRouter(
     Profile Fields:
     - display_name: User's full name or display name
     - email: Email address (must be unique across all users)
+    - theme: Appearance preference
 
     Security Notes:
     - Requires valid access token
@@ -93,7 +95,7 @@ def update_profile(
     """Update user profile.
 
     Args:
-        request_data: Profile update request (display_name, email)
+        request_data: Profile update request (display_name, email, theme)
         current_user: Authenticated active user (injected)
         auth_service: Authentication service instance (injected)
 
@@ -108,6 +110,7 @@ def update_profile(
             user_id=current_user.id,
             display_name=request_data.display_name,
             email=request_data.email,
+            theme=request_data.theme,
         )
 
         logger.info(

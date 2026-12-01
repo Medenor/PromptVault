@@ -47,7 +47,7 @@ export function renderHierarchyTree(hierarchyTree: HTMLElement | null, items: Ta
 
 function buildNode(item: TagItem, byParent: Record<string, TagItem[]>): HTMLLIElement {
   const li = document.createElement('li');
-  li.className = 'border border-gray-200 rounded-lg p-3 bg-gray-50';
+  li.className = 'border-l border-gray-300 p-3 dark:border-gray-600';
   li.textContent = item.name;
 
   const children = byParent[String(item.id)] ?? [];

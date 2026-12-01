@@ -64,6 +64,9 @@ class User(Base):
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str | None] = mapped_column(String(50), default="viewer")
+    theme: Mapped[str] = mapped_column(
+        String(6), server_default="system", nullable=False
+    )
     totp_enabled: Mapped[bool | None] = mapped_column(default=False)
 
     # Authentication and security fields

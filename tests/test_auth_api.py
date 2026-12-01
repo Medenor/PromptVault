@@ -613,6 +613,39 @@ class TestMeEndpoint:
         assert data["role"] == registered_user["user"]["role"]
         assert "id" in data
 
+    def test_update_theme(
+        self,
+        auth_client: TestClient,
+        auth_headers: dict[str, str],
+        test_user_credentials: dict[str, str],
+    ):
+        initial = auth_client.get("/api/auth/me", headers=auth_headers)
+        assert initial.json()["theme"] == "system"
+
+        for theme in ("dark", "light", "system", "dark"):
+            updated = auth_client.patch(
+                "/api/auth/me", headers=auth_headers, json={"theme": theme}
+            )
+            assert updated.status_code == 200
+            assert updated.json()["theme"] == theme
+            current = auth_client.get("/api/auth/me", headers=auth_headers)
+            assert current.json()["theme"] == theme
+
+        invalid = auth_client.patch(
+            "/api/auth/me", headers=auth_headers, json={"theme": "midnight"}
+        )
+        assert invalid.status_code == 422
+
+        login = auth_client.post(
+            "/api/auth/login",
+            json={
+                "username_or_email": test_user_credentials["username"],
+                "password": test_user_credentials["password"],
+            },
+        )
+        assert login.status_code == 200
+        assert login.json()["user"]["theme"] == "dark"
+
     def test_me_unauthorized_no_token(self, auth_client: TestClient):
         """Test /me without token returns 401."""
         response = auth_client.get("/api/auth/me")

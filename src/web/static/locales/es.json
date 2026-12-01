@@ -36,6 +36,7 @@
   "actions": {
     "add": "Añadir",
     "remove": "Quitar",
+    "removeTag": "Quitar la etiqueta {{tag}}",
     "view": "Ver",
     "edit": "Editar",
     "delete": "Eliminar",
@@ -279,6 +280,7 @@
     "readLess": "Leer menos"
   },
   "version": {
+    "selected": "Seleccionada",
     "history": "Historial",
     "compareVersions": "Comparar versiones",
     "compare": "Comparar seleccionados",
@@ -569,6 +571,12 @@
       "requestNewButton": "Solicitar nuevo restablecimiento"
     },
     "profile": {
+      "appearance": "Apariencia",
+      "theme": "Tema",
+      "themeSystem": "Sistema",
+      "themeLight": "Claro",
+      "themeDark": "Oscuro",
+
       "title": "Tu Perfil",
       "backToPrompts": "← Volver a los Prompts",
       "profileInfo": "Información del perfil",

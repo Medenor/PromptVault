@@ -5,16 +5,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script>
-// Dark mode bootstrap (FR-017): runs synchronously before first paint to
-// avoid a flash of the wrong theme. Follows the OS prefers-color-scheme;
-// no manual toggle is provided in this feature (see spec Assumptions).
-(function () {
-if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-document.documentElement.classList.add('dark');
-}
-})();
-</script>
+<script src="/static/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
 <meta name="description" content="PromptVault - Organize, manage, and collaborate on AI prompts with version control and team features." />
 <title>PromptVault - Home</title>
@@ -408,22 +399,22 @@ data-i18n="[aria-label]actions.clearSearch"
 </div>
 <!-- Case Sensitive Toggle -->
 <label for="case-sensitive-toggle" class="flex items-center gap-2 mb-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-<input type="checkbox" id="case-sensitive-toggle" class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+<input type="checkbox" id="case-sensitive-toggle" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
 <span data-i18n="nav.caseSensitive">Case Sensitive</span>
 </label>
 <!-- Favorites Filter -->
 <label for="favorites-filter" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-<input type="checkbox" id="favorites-filter" class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+<input type="checkbox" id="favorites-filter" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
 <span data-i18n="nav.showFavorites">Show Favorites</span>
 </label>
 <!-- Shared with me Filter (007-prompt-sharing, US2; hidden in anonymous mode by hideAuthOnlyElements) -->
 <label id="shared-with-me-filter-label" for="shared-with-me-filter" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-<input type="checkbox" id="shared-with-me-filter" class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+<input type="checkbox" id="shared-with-me-filter" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
 <span data-i18n="sharing.shared_with_me">Shared with me</span>
 </label>
 <!-- Select All Checkbox -->
 <label for="select-all-checkbox" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-<input type="checkbox" id="select-all-checkbox" class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+<input type="checkbox" id="select-all-checkbox" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
 <span data-i18n="actions.selectAll">Select All</span>
 </label>
 <!-- Clear All Filters Button -->
@@ -451,7 +442,7 @@ All Categories
 </ul>
 <!-- Empty State for Categories -->
 <div id="categories-sidebar-empty" class="hidden text-center p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 mt-2">
-<div class="text-2xl text-gray-400 mb-2">📁</div>
+<div class="text-2xl text-gray-400 mb-2" aria-hidden="true">📁</div>
 <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1" data-i18n="emptyStates.noCategoriesInSidebar.title">No categories available</p>
 <p class="text-xs text-gray-700 dark:text-gray-300" data-i18n="emptyStates.noCategoriesInSidebar.description">Visit Manage Categories to create one</p>
 </div>
@@ -624,22 +615,22 @@ data-i18n="[aria-label]actions.clearSearch"
 </div>
 <!-- Case Sensitive Toggle -->
 <label for="case-sensitive-toggle-mobile" class="flex items-center gap-2 mb-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-<input type="checkbox" id="case-sensitive-toggle-mobile" class="rounded text-blue-500 focus:ring-blue-500" />
+<input type="checkbox" id="case-sensitive-toggle-mobile" class="size-6 rounded text-blue-500 focus:ring-blue-500" />
 <span data-i18n="nav.caseSensitive">Case Sensitive</span>
 </label>
 <!-- Favorites Filter -->
 <label for="favorites-filter-mobile" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-<input type="checkbox" id="favorites-filter-mobile" class="rounded text-blue-500 focus:ring-blue-500" />
+<input type="checkbox" id="favorites-filter-mobile" class="size-6 rounded text-blue-500 focus:ring-blue-500" />
 <span data-i18n="nav.showFavorites">Show Favorites</span>
 </label>
 <!-- Shared with me Filter (007-prompt-sharing, US2; hidden in anonymous mode by hideAuthOnlyElements) -->
 <label id="shared-with-me-filter-label-mobile" for="shared-with-me-filter-mobile" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-<input type="checkbox" id="shared-with-me-filter-mobile" class="rounded text-blue-500 focus:ring-blue-500" />
+<input type="checkbox" id="shared-with-me-filter-mobile" class="size-6 rounded text-blue-500 focus:ring-blue-500" />
 <span data-i18n="sharing.shared_with_me">Shared with me</span>
 </label>
 <!-- Select All Checkbox -->
 <label for="select-all-checkbox-mobile" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-<input type="checkbox" id="select-all-checkbox-mobile" class="rounded text-blue-500 focus:ring-blue-500" />
+<input type="checkbox" id="select-all-checkbox-mobile" class="size-6 rounded text-blue-500 focus:ring-blue-500" />
 <span data-i18n="actions.selectAll">Select All</span>
 </label>
 <!-- Clear All Filters Button -->
@@ -667,7 +658,7 @@ All Categories
 </ul>
 <!-- Empty State for Categories (Mobile) -->
 <div id="categories-sidebar-empty-mobile" class="hidden text-center p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 mt-2">
-<div class="text-2xl text-gray-400 mb-2">📁</div>
+<div class="text-2xl text-gray-400 mb-2" aria-hidden="true">📁</div>
 <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1" data-i18n="emptyStates.noCategoriesInSidebar.title">No categories available</p>
 <p class="text-xs text-gray-700 dark:text-gray-300" data-i18n="emptyStates.noCategoriesInSidebar.description">Visit Manage Categories to create one</p>
 </div>
@@ -921,7 +912,7 @@ Create Prompt
 <button
 type="button"
 id="empty-state-clear-filters-btn"
-class="px-6 py-3 text-base font-semibold rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="px-6 py-3 text-base font-semibold rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
 data-i18n="emptyStates.noSearchResults.action"
 >
 Clear filters
@@ -1253,7 +1244,7 @@ data-i18n="[aria-label]actions.newPromptFab"
 <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
 <span data-i18n="footer.sourceCode">Source code on GitHub</span>
 </a>
-<span class="text-sm text-gray-500 dark:text-gray-400">vVERSION</span>
+<span class="text-sm text-gray-600 dark:text-gray-300">vVERSION</span>
 </nav>
 </div>
 </div>

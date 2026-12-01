@@ -770,11 +770,12 @@ class TotpPolicyUpdateRequest(BaseModel):
 class UpdateProfileRequest(BaseModel):
     """Request model for updating user profile.
 
-    Allows authenticated users to update their display name and/or email address.
+    Allows authenticated users to update their display name, email or theme.
 
     Field constraints:
         - display_name: 1-200 characters (optional)
         - email: Valid email format, must be unique (optional)
+        - theme: System, light or dark (optional)
         - At least one field must be provided
 
     Example:
@@ -783,6 +784,8 @@ class UpdateProfileRequest(BaseModel):
         ...     email="newemail@example.com"
         ... )
     """
+
+    theme: Literal["system", "light", "dark"] | None = None
 
     display_name: str | None = Field(
         default=None,
@@ -846,11 +849,11 @@ class UpdateProfileRequest(BaseModel):
         """Ensure at least one field is provided for update.
 
         Raises:
-            ValueError: If both fields are None
+            ValueError: If no fields are provided
         """
-        if self.display_name is None and self.email is None:
+        if self.display_name is None and self.email is None and self.theme is None:
             raise ValueError(
-                "At least one field (display_name or email) must be provided"
+                "At least one field (display_name, email or theme) must be provided"
             )
 
         return self

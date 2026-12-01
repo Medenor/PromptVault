@@ -603,6 +603,7 @@ class AuthService:
                 "role": user.role,
                 "is_active": user.is_active,
                 "email_verified": user.email_verified,
+                "theme": user.theme,
                 "created_at": user.created_at,
                 "updated_at": user.updated_at,
             },
@@ -750,8 +751,9 @@ class AuthService:
         user_id: str,
         display_name: str | None = None,
         email: str | None = None,
+        theme: str | None = None,
     ) -> User:
-        """Update user profile (email and/or display_name).
+        """Update the user email, display name or theme.
 
         Args:
             user_id: User's UUID
@@ -790,6 +792,8 @@ class AuthService:
         # Update display_name if provided
         if display_name is not None:
             user.display_name = display_name
+        if theme is not None:
+            user.theme = theme
 
         # Update timestamp
         user.updated_at = datetime.now(UTC)
@@ -1121,6 +1125,7 @@ class AuthService:
                 "role": user.role,
                 "is_active": user.is_active,
                 "email_verified": user.email_verified,
+                "theme": user.theme,
                 "created_at": user.created_at,
                 "updated_at": user.updated_at,
             },

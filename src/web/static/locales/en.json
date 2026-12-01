@@ -36,6 +36,7 @@
   "actions": {
     "add": "Add",
     "remove": "Remove",
+    "removeTag": "Remove tag {{tag}}",
     "view": "View",
     "edit": "Edit",
     "delete": "Delete",
@@ -399,6 +400,7 @@
     "readLess": "Read Less"
   },
   "version": {
+    "selected": "Selected",
     "history": "History",
     "compareVersions": "Compare Versions",
     "compare": "Compare Selected",
@@ -689,6 +691,12 @@
       "requestNewButton": "Request New Reset"
     },
     "profile": {
+      "appearance": "Appearance",
+      "theme": "Theme",
+      "themeSystem": "System",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+
       "title": "Your Profile",
       "backToPrompts": "← Back to Prompts",
       "profileInfo": "Profile Information",

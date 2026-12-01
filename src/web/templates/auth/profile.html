@@ -8,16 +8,7 @@
     {% import "macros/mobile_drawer.html" as drawer %}
     {% import "macros/page_footer.html" as page_footer %}
     <meta charset="UTF-8" />
-    <script>
-      // Dark mode bootstrap (FR-017): runs synchronously before first paint to
-      // avoid a flash of the wrong theme. Follows the OS prefers-color-scheme;
-      // no manual toggle is provided in this feature (see spec Assumptions).
-      (function () {
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
+    <script src="/static/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta
       name="description"
@@ -160,6 +151,16 @@
       </section>
 
       <!-- Security Section -->
+      <section class="mb-8 border-b border-gray-300 pb-6 dark:border-gray-600">
+        <h2 class="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="auth.profile.appearance">Appearance</h2>
+        <label for="profile-theme" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-100" data-i18n="auth.profile.theme">Theme</label>
+        <select id="profile-theme" disabled class="min-h-9 rounded-md border border-gray-500 bg-white px-3 text-gray-900 dark:border-gray-400 dark:bg-gray-800 dark:text-gray-100">
+          <option value="system" data-i18n="auth.profile.themeSystem">System</option>
+          <option value="light" data-i18n="auth.profile.themeLight">Light</option>
+          <option value="dark" data-i18n="auth.profile.themeDark">Dark</option>
+        </select>
+      </section>
+
       <section
         aria-labelledby="security-heading"
         class="mb-8 bg-white border border-gray-200 rounded-lg p-6 dark:bg-gray-800 dark:border-gray-700"
@@ -217,7 +218,7 @@
                   data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
                   aria-pressed="false"
                 >
-                  <span class="text-xl">👁️</span>
+                  <span class="text-xl" aria-hidden="true">👁️</span>
                 </button>
               </div>
               <p id="current-password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">Required field.</p>
@@ -258,7 +259,7 @@
                   data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
                   aria-pressed="false"
                 >
-                  <span class="text-xl">👁️</span>
+                  <span class="text-xl" aria-hidden="true">👁️</span>
                 </button>
               </div>
               <p id="new-password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">
@@ -342,7 +343,7 @@
                   data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
                   aria-pressed="false"
                 >
-                  <span class="text-xl">👁️</span>
+                  <span class="text-xl" aria-hidden="true">👁️</span>
                 </button>
               </div>
               <p id="confirm-new-password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">
@@ -367,7 +368,7 @@
               </button>
               <button
                 type="button"
-                class="px-6 py-2 bg-gray-300 text-gray-900 rounded-md hover:bg-gray-400 font-medium dark:text-gray-100"
+                class="px-6 py-2 bg-gray-300 text-gray-900 rounded-md hover:bg-gray-400 font-medium dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-100"
                 onclick="document.getElementById('change-password-form').reset()"
                 data-i18n="actions.cancel"
               >

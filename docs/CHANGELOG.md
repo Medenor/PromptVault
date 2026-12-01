@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Profile offers System, Light, and Dark themes. The account saves the choice, and sign-in pages use the browser’s last choice (#55).
+
 ### Fixed
 
+- Improved contrast, target sizes, accessible labels, and version selection cues on sign-in, library, and management pages (#149).
 - Localized missing UI labels and empty states in all four languages and corrected French result counts. An empty search now shows one message with the query and offers actions to clear filters or create a prompt (#148).
 - The prompt editor asks before discarding unsaved changes, including when you change filters, press Back, or leave the page (#143).
 - Prompt search and listing resume automatically after inactivity when the session can still be renewed. Overlapping requests share a single token refresh and retry their reads.

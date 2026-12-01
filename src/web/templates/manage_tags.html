@@ -9,16 +9,7 @@
     {% import "macros/page_header.html" as page_header %}
     {% import "macros/page_footer.html" as page_footer %}
     <meta charset="UTF-8" />
-    <script>
-      // Dark mode bootstrap (FR-017): runs synchronously before first paint to
-      // avoid a flash of the wrong theme. Follows the OS prefers-color-scheme;
-      // no manual toggle is provided in this feature (see spec Assumptions).
-      (function () {
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
+    <script src="/static/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta
       name="description"
@@ -216,7 +207,7 @@
           <!-- Empty State -->
           <div
             id="tags-empty-state"
-            class="hidden text-center p-12 bg-gray-50 rounded-lg border border-gray-200 dark:bg-gray-900 dark:border-gray-700"
+            class="hidden text-center py-12"
           >
             <div class="text-4xl text-gray-400 mb-4" aria-hidden="true">🏷️</div>
             <h3
@@ -305,7 +296,7 @@
             Bulk Actions
           </h2>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="border border-gray-200 rounded-lg p-4 dark:border-gray-700">
+            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
               <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.merge">Merge</h3>
               <div
                 id="tag-merge-error-summary"
@@ -373,7 +364,7 @@
               </div>
             </div>
 
-            <div class="border border-gray-200 rounded-lg p-4 dark:border-gray-700">
+            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
               <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.findReplace">
                 Find & Replace
               </h3>
@@ -429,7 +420,7 @@
               </div>
             </div>
 
-            <div class="border border-gray-200 rounded-lg p-4 dark:border-gray-700">
+            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
               <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.bulkDelete">
                 Bulk Delete
               </h3>
@@ -465,7 +456,7 @@
                     id="tag-bulk-delete-force"
                     type="checkbox"
                     name="bulk_delete_force"
-                    class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   />
                   <span data-i18n="management.forceDelete">Force delete (remove from prompts)</span>
                 </label>
@@ -504,7 +495,7 @@
             >
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:bg-gray-900 dark:border-gray-700">
+            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
               <div class="flex items-center justify-between mb-2">
                 <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-100" data-i18n="management.exportTitle">
                   Export
@@ -524,7 +515,7 @@
                 Export JSON
               </button>
             </div>
-            <div class="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:bg-gray-900 dark:border-gray-700">
+            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
               <div class="flex items-center justify-between mb-2">
                 <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-100" data-i18n="management.importTitle">
                   Import
@@ -584,17 +575,17 @@
             Analytics
           </h2>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <div class="p-4 rounded-lg bg-blue-50">
-              <div class="text-sm text-blue-800" data-i18n="management.total">Total Tags</div>
-              <div id="tag-analytics-total" class="text-2xl font-semibold text-blue-900">0</div>
+            <div class="border-b border-gray-200 p-4 dark:border-gray-600">
+              <div class="text-sm text-blue-800 dark:text-blue-200" data-i18n="management.total">Total Tags</div>
+              <div id="tag-analytics-total" class="text-2xl font-semibold text-blue-900 dark:text-blue-200">0</div>
             </div>
-            <div class="p-4 rounded-lg bg-emerald-50">
-              <div class="text-sm text-emerald-800" data-i18n="management.used">Used</div>
-              <div id="tag-analytics-used" class="text-2xl font-semibold text-emerald-900">0</div>
+            <div class="border-b border-gray-200 p-4 dark:border-gray-600">
+              <div class="text-sm text-emerald-800 dark:text-emerald-200" data-i18n="management.used">Used</div>
+              <div id="tag-analytics-used" class="text-2xl font-semibold text-emerald-900 dark:text-emerald-200">0</div>
             </div>
-            <div class="p-4 rounded-lg bg-amber-50">
-              <div class="text-sm text-amber-800" data-i18n="management.unused">Unused</div>
-              <div id="tag-analytics-unused" class="text-2xl font-semibold text-amber-900">0</div>
+            <div class="border-b border-gray-200 p-4 dark:border-gray-600">
+              <div class="text-sm text-amber-800 dark:text-amber-200" data-i18n="management.unused">Unused</div>
+              <div id="tag-analytics-unused" class="text-2xl font-semibold text-amber-900 dark:text-amber-200">0</div>
             </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -631,7 +622,7 @@
             Orphans
           </h2>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="border border-gray-200 rounded-lg p-4 dark:border-gray-700">
+            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
               <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="tags.unusedTitle">
                 Unused tags
               </h3>
@@ -644,7 +635,7 @@
                 class="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto dark:text-gray-300"
               ></ul>
             </div>
-            <div class="border border-gray-200 rounded-lg p-4 dark:border-gray-700">
+            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
               <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="tags.orphanPromptsTitle">
                 Prompts without tags
               </h3>

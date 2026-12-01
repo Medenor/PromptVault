@@ -281,8 +281,8 @@ function createVersionItem(
   const isLatest = index === 0;
 
   const semVerBadge = version.semantic_version
-    ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700">${version.semantic_version}</span>`
-    : `<span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-500" data-i18n="version.unversioned">${t('version.unversioned')}</span>`;
+    ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">${version.semantic_version}</span>`
+    : `<span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100" data-i18n="version.unversioned">${t('version.unversioned')}</span>`;
 
   // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
   div.innerHTML =
@@ -291,14 +291,15 @@ function createVersionItem(
             <div class="flex items-center gap-2">
               <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">#${totalVersions - index} ${version.version_id.substring(0, 8)}...</span>
               ${semVerBadge}
+              <span class="hidden text-xs font-semibold text-blue-800 dark:text-blue-200" data-version-selected data-i18n="version.selected">${t('version.selected')}</span>
             </div>
-            <span class="text-xs text-gray-500 dark:text-gray-400">${timestamp}</span>
+            <span class="text-xs text-gray-600 dark:text-gray-300">${timestamp}</span>
         </div>
-        <div class="text-xs text-gray-600 dark:text-gray-400 mb-1">${t('version.author')}: ${escapeHtml(version.author)}</div>
+        <div class="text-xs text-gray-600 dark:text-gray-300 mb-1">${t('version.author')}: ${escapeHtml(version.author)}</div>
         <div class="text-sm text-gray-700 dark:text-gray-300 mb-3">${escapeHtml(version.message)}</div>
         <div class="flex gap-2">
-            ${!isLatest ? `<button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-500 text-white hover:bg-red-600 transition-all hover:scale-105 active:scale-95" onclick="showRevertConfirmation('${version.version_id}')" data-i18n="version.revert">` + t('version.revert') + `</button>` : ''}
-            <button class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-all hover:scale-105 active:scale-95" onclick="selectVersionForComparison('${version.version_id}')" data-i18n="version.select">` +
+            ${!isLatest ? `<button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-700 text-white hover:bg-red-800 transition-all hover:scale-105 active:scale-95" onclick="showRevertConfirmation('${version.version_id}')" data-i18n="version.revert">` + t('version.revert') + `</button>` : ''}
+            <button class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100 hover:bg-blue-200 dark:hover:bg-blue-800 transition-all hover:scale-105 active:scale-95" onclick="selectVersionForComparison('${version.version_id}')" data-i18n="version.select">` +
     t('version.select') +
     `</button>
         </div>
@@ -327,12 +328,13 @@ function toggleVersionSelection(versionId: string, element: HTMLElement | null):
       'bg-blue-50',
       'dark:bg-blue-950'
     );
-    element.setAttribute('aria-pressed', 'false');
   } else {
     selectedVersions.add(versionId);
     element.classList.add('selected', 'ring-2', 'ring-blue-500', 'bg-blue-50', 'dark:bg-blue-950');
-    element.setAttribute('aria-pressed', 'true');
   }
+  const selected = selectedVersions.has(versionId);
+  element.setAttribute('aria-pressed', String(selected));
+  element.querySelector('[data-version-selected]')?.classList.toggle('hidden', !selected);
   updateCompareButton();
 }
 
