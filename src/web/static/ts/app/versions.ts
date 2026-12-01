@@ -293,9 +293,9 @@ function createVersionItem(
               ${semVerBadge}
               <span class="hidden text-xs font-semibold text-blue-800 dark:text-blue-200" data-version-selected data-i18n="version.selected">${t('version.selected')}</span>
             </div>
-            <span class="text-xs text-gray-500 dark:text-gray-400">${timestamp}</span>
+            <span class="text-xs text-gray-600 dark:text-gray-300">${timestamp}</span>
         </div>
-        <div class="text-xs text-gray-600 dark:text-gray-400 mb-1">${t('version.author')}: ${escapeHtml(version.author)}</div>
+        <div class="text-xs text-gray-600 dark:text-gray-300 mb-1">${t('version.author')}: ${escapeHtml(version.author)}</div>
         <div class="text-sm text-gray-700 dark:text-gray-300 mb-3">${escapeHtml(version.message)}</div>
         <div class="flex gap-2">
             ${!isLatest ? `<button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-700 text-white hover:bg-red-800 transition-all hover:scale-105 active:scale-95" onclick="showRevertConfirmation('${version.version_id}')" data-i18n="version.revert">` + t('version.revert') + `</button>` : ''}
