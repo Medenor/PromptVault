@@ -4,7 +4,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { tUnsafe } from '@/utils/i18n';
+import { setTranslatedText, t } from '@/utils/i18n';
+import type { TranslationKey } from '@/types/i18n';
 import { html, raw } from '@/utils/safe-html';
 import type { AdminUser, UsersResponse } from './types';
 
@@ -14,15 +15,21 @@ export function formatDate(dateString?: string | null): string {
   return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
 }
 
+const roleTranslations = new Map<string, TranslationKey>([
+  ['viewer', 'admin.users.roleViewer'],
+  ['editor', 'admin.users.roleEditor'],
+  ['admin', 'admin.users.roleAdmin'],
+  ['user', 'admin.users.roleUser'],
+  ['system', 'admin.users.system'],
+]);
+
+export function getRoleTranslationKey(role: string): TranslationKey | undefined {
+  return roleTranslations.get(role);
+}
+
 export function getTranslatedRole(role: string): string {
-  const roleTranslations: Record<string, string> = {
-    viewer: 'roleViewer',
-    editor: 'roleEditor',
-    admin: 'roleAdmin',
-    user: 'roleUser',
-  };
-  const translationKey = roleTranslations[role] || role;
-  return tUnsafe(`admin.users.${translationKey}`) || role;
+  const key = getRoleTranslationKey(role);
+  return key ? t(key) : role;
 }
 
 export function getStatusClass(user: AdminUser): string {
@@ -71,7 +78,9 @@ export function updatePagination(currentPage: number, totalPages: number): void 
   const prevBtn = document.getElementById('prev-page') as HTMLButtonElement | null;
   const nextBtn = document.getElementById('next-page') as HTMLButtonElement | null;
 
-  if (pageInfo) pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+  if (pageInfo) {
+    setTranslatedText(pageInfo, 'admin.users.pageInfo', { page: currentPage, total: totalPages });
+  }
   if (prevBtn) prevBtn.disabled = currentPage === 1;
   if (nextBtn) nextBtn.disabled = currentPage === totalPages;
 }
@@ -123,6 +132,7 @@ export function renderUsersTable(
           <td class="px-6 py-4 whitespace-nowrap">
             <span
               class="inline-block px-3 py-1 rounded-full text-xs font-medium ${raw(roleBadgeClass)}"
+              data-i18n="${getRoleTranslationKey(user.role) ?? ''}"
               >${getTranslatedRole(user.role)}</span
             >
           </td>

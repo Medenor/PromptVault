@@ -72,7 +72,11 @@
     "saveAll": "Guardar todo",
     "undo": "Deshacer",
     "refreshPrompts": "Actualizar lista de prompts",
-    "newPromptFab": "Crear nuevo prompt"
+    "newPromptFab": "Crear nuevo prompt",
+    "bulkDeletePrompts": "Eliminar los prompts seleccionados",
+    "copyPrompt": "Copiar el prompt",
+    "editPrompt": "Editar el prompt",
+    "deletePrompt": "Eliminar el prompt"
   },
   "form": {
     "title": "Título del Prompt:",
@@ -162,7 +166,8 @@
     "tagsRemaining": "{{count}} más permitidas",
     "errorCount": "{{count}} error de validación encontrado:",
     "errorsCount": "{{count}} errores de validación encontrados:",
-    "fixErrorsMessage": "Por favor corrija los errores anteriores antes de enviar."
+    "fixErrorsMessage": "Por favor corrija los errores anteriores antes de enviar.",
+    "semanticVersionFormat": "La versión debe tener el formato MAYOR.MENOR.PARCHE (p. ej., 1.0.0)"
   },
   "categories": {
     "manage": "Gestionar categorías",
@@ -240,17 +245,13 @@
     "clearBtn": "Limpiar",
     "settingsCleared": "Configuración de exportación borrada",
     "skillsExcludedTitle": "Solo prompts: los skills no están incluidos",
-    "skillsExcluded": "Los skills no se exportan ni se importan en esta página. Importa un skill desde Nuevo ▾ → Importar skill y descárgalo desde su propio detalle."
+    "skillsExcluded": "Los skills no se exportan ni se importan en esta página. Importa un skill desde Nuevo ▾ → Importar skill y descárgalo desde su propio detalle.",
+    "noRecentActivity": "No hay actividad reciente",
+    "activityNotImplemented": "El seguimiento de actividad aún no está disponible"
   },
   "search": {
     "emptyState": "No se encontraron prompts. ¡Crea tu primer prompt para comenzar!",
     "error": "La búsqueda falló. Por favor, inténtalo de nuevo.",
-    "noResultsInfo": "No se encontraron prompts que coincidan con tus criterios.",
-    "noResultsMessage": "No se encontraron prompts. Intenta ajustar tu búsqueda o filtros.",
-    "resultsCount": "Mostrando {{count}} prompt",
-    "resultsCount_plural": "Mostrando {{count}} prompts",
-    "resultsCountWithTotal": "Mostrando {{count}} de {{total}} prompt",
-    "resultsCountWithTotal_plural": "Mostrando {{count}} de {{total}} prompts",
     "filteredBy": "(filtrado por: {{filters}})",
     "clearFiltersWithCount": "Limpiar filtros ({{count}} mostrados)",
     "filter": {
@@ -260,7 +261,13 @@
       "favorites": "solo favoritos",
       "caseSensitive": "sensible a mayúsculas",
       "type": "tipo: {{type}}"
-    }
+    },
+    "resultsCount_one": "Mostrando {{count}} prompt",
+    "resultsCount_many": "Mostrando {{count}} prompts",
+    "resultsCount_other": "Mostrando {{count}} prompts",
+    "resultsCountWithTotal_one": "Mostrando {{count}} de {{total}} prompt",
+    "resultsCountWithTotal_many": "Mostrando {{count}} de {{total}} prompts",
+    "resultsCountWithTotal_other": "Mostrando {{count}} de {{total}} prompts"
   },
   "prompt": {
     "editorTitle": "Crear/Editar prompt",
@@ -290,7 +297,16 @@
     "revertSuccess": "Reversión a versión anterior exitosa",
     "revertError": "Error al revertir versión",
     "previousVersion": "Versión anterior",
-    "nextVersion": "Versión siguiente"
+    "nextVersion": "Versión siguiente",
+    "diffOld": "Anterior:",
+    "diffNew": "Nuevo:",
+    "historyAriaLabel": "Historial de versiones",
+    "semanticVersion": "Versión semántica:",
+    "semanticVersionPlaceholder": "p. ej., 1.0.0",
+    "unversioned": "Sin versión",
+    "copyWithMetadata": "Copiar con versión",
+    "copiedWithMetadata": "Se copió con los metadatos de la versión",
+    "noVersionForCopy": "Asigna una versión semántica antes de copiar con metadatos."
   },
   "placeholders": {
     "modalTitle": "Completar marcadores de posición",
@@ -623,7 +639,10 @@
         "reauthRequired": "Por favor ingrese su contraseña y código de autenticación",
         "reauthFailed": "Contraseña o código de autenticación incorrecto.",
         "passwordLabel": "Contraseña actual"
-      }
+      },
+      "unknownDevice": "Dispositivo desconocido",
+      "unknownBrowser": "Navegador desconocido",
+      "unknownOS": "Sistema operativo desconocido"
     }
   },
   "admin": {
@@ -682,7 +701,9 @@
         "updateSuccess": "Política de autenticación de dos factores actualizada.",
         "updateError": "Error al actualizar la política de autenticación de dos factores.",
         "loadError": "Error al cargar la política de autenticación de dos factores."
-      }
+      },
+      "system": "Sistema",
+      "pageInfo": "Página {{page}} de {{total}}"
     },
     "sessions": {
       "title": "Gestión de sesiones",
@@ -709,7 +730,8 @@
       "currentBadge": "Actual",
       "confirmRevokeAllForUser": "¿Está seguro de que desea revocar TODAS las sesiones del usuario \"{{username}}\"? El usuario será desconectado de todos los dispositivos.",
       "confirmRevokeAllForAllUsers": "¿Está seguro de que desea revocar TODAS las sesiones de TODOS los usuarios? Todos los usuarios serán desconectados de todos los dispositivos.",
-      "revokeAll": "Revocar todas las sesiones"
+      "revokeAll": "Revocar todas las sesiones",
+      "revokeSessionAriaLabel": "Revocar la sesión"
     }
   },
   "management": {
@@ -813,7 +835,8 @@
       "adminPageNavigation": "Navegacion de pagina de administracion",
       "adminPageNavigationMobile": "Navegacion de pagina de administracion (movil)",
       "toggleMenu": "Alternar menu",
-      "togglePasswordVisibility": "Mostrar u ocultar contrasena"
+      "togglePasswordVisibility": "Mostrar u ocultar contrasena",
+      "mainNavigation": "Navegación principal"
     },
     "keyboardHelp": {
       "title": "Atajos de teclado y puntos de referencia",
@@ -988,6 +1011,45 @@
       "all": "Todos",
       "prompt": "Prompts",
       "skill": "Skills"
+    }
+  },
+  "footer": {
+    "sourceCode": "Código fuente en GitHub"
+  },
+  "emptyStates": {
+    "noSearchResults": {
+      "title": "No se encontraron resultados",
+      "titleWithQuery": "No hay resultados para «{{query}}»",
+      "action": "Borrar filtros",
+      "createPrompt": "Crear un prompt",
+      "description": "Prueba a ajustar la búsqueda o los filtros"
+    },
+    "noPrompts": {
+      "title": "Aún no hay prompts",
+      "description": "Crea tu primer prompt para empezar",
+      "action": "Crear un prompt"
+    },
+    "noCategories": {
+      "title": "Aún no hay categorías",
+      "description": "Crea tu primera categoría para organizar tus prompts",
+      "action": "Crear una categoría"
+    },
+    "noCategoriesInSidebar": {
+      "title": "No hay categorías disponibles",
+      "description": "Ve a «Gestionar categorías» para crear una"
+    },
+    "noTags": {
+      "title": "Aún no hay etiquetas",
+      "description": "Crea tu primera etiqueta para organizar tus prompts",
+      "action": "Crear una etiqueta"
+    },
+    "noTagsInSidebar": {
+      "title": "No hay etiquetas disponibles",
+      "description": "Ve a «Gestionar etiquetas» para crear una"
+    },
+    "noTagsInEditor": {
+      "title": "No se han añadido etiquetas",
+      "description": "Empieza a escribir o elige una sugerencia"
     }
   }
 }

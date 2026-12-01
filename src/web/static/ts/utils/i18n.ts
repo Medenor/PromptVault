@@ -15,6 +15,20 @@ import type { TranslationKey } from '@/types/i18n';
 
 type InitCallback = () => void;
 
+const textOptions = new WeakMap<Element, Record<string, unknown>>();
+
+export function setTranslatedText(
+  element: HTMLElement,
+  key: TranslationKey,
+  values: Record<string, unknown>
+): void {
+  // Values are assigned through textContent, including user-entered search terms.
+  const options = { ...values, interpolation: { escapeValue: false } };
+  textOptions.set(element, options);
+  element.dataset.i18n = key;
+  element.textContent = t(key, options);
+}
+
 /**
  * Update all elements with data-i18n attribute
  */
@@ -37,7 +51,7 @@ export function updateStaticTranslations(): void {
         }
       }
     } else {
-      element.textContent = tUnsafe(key);
+      element.textContent = tUnsafe(key, textOptions.get(element));
     }
   });
 

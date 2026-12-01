@@ -72,7 +72,11 @@
     "saveAll": "Tout enregistrer",
     "undo": "Annuler",
     "refreshPrompts": "Actualiser la liste des prompts",
-    "newPromptFab": "Créer un nouveau prompt"
+    "newPromptFab": "Créer un nouveau prompt",
+    "bulkDeletePrompts": "Supprimer les prompts sélectionnés",
+    "copyPrompt": "Copier le prompt",
+    "editPrompt": "Modifier le prompt",
+    "deletePrompt": "Supprimer le prompt"
   },
   "form": {
     "title": "Titre du Prompt:",
@@ -108,12 +112,12 @@
     "rateLimit": "Trop de requêtes. Veuillez patienter {{seconds}}s avant de réessayer.",
     "rateLimitGeneric": "Trop de requêtes. Veuillez ralentir et réessayer sous peu.",
     "selectTwoVersions": "Veuillez sélectionner exactement 2 versions à comparer",
-    "selectPromptFirst": "Veuillez d'abord sélectionner une invite",
+    "selectPromptFirst": "Veuillez d'abord sélectionner un prompt",
     "suggestTagsMissingContent": "Ajoutez du contenu au prompt avant de demander des suggestions.",
     "suggestTagsNoSuggestions": "Aucune suggestion trouvée.",
     "suggestTagsFailed": "Échec de la récupération des suggestions de tags.",
     "bulkTagProvideAtLeastOne": "Indiquez au moins un tag à ajouter ou à supprimer.",
-    "bulkTagUpdateSuccess": "Tags mis à jour pour les invites sélectionnées.",
+    "bulkTagUpdateSuccess": "Tags mis à jour pour les prompts sélectionnés.",
     "bulkTagUpdateFailed": "Échec de la mise à jour des tags.",
     "refreshing": "Actualisation…"
   },
@@ -241,17 +245,13 @@
     "clearBtn": "Effacer",
     "settingsCleared": "Paramètres d'exportation effacés",
     "skillsExcludedTitle": "Prompts uniquement : les skills ne sont pas inclus",
-    "skillsExcluded": "Les skills ne sont ni exportés ni importés sur cette page. Importez un skill depuis Nouveau ▾ → Importer un skill, et téléchargez-le depuis sa propre fiche."
+    "skillsExcluded": "Les skills ne sont ni exportés ni importés sur cette page. Importez un skill depuis Nouveau ▾ → Importer un skill, et téléchargez-le depuis sa propre fiche.",
+    "noRecentActivity": "Aucune activité récente",
+    "activityNotImplemented": "Le suivi de l’activité n’est pas encore disponible"
   },
   "search": {
     "emptyState": "Aucun prompt trouvé. Créez votre premier prompt pour commencer !",
     "error": "La recherche a échoué. Veuillez réessayer.",
-    "noResultsInfo": "Aucun prompt ne correspond à vos critères.",
-    "noResultsMessage": "Aucun prompt trouvé. Essayez d'ajuster votre recherche ou vos filtres.",
-    "resultsCount": "Affichage de {{count}} prompt",
-    "resultsCount_plural": "Affichage de {{count}} prompts",
-    "resultsCountWithTotal": "Affichage de {{count}} sur {{total}} prompt",
-    "resultsCountWithTotal_plural": "Affichage de {{count}} sur {{total}} prompts",
     "filteredBy": "(filtré par : {{filters}})",
     "clearFiltersWithCount": "Effacer les filtres ({{count}} affichés)",
     "filter": {
@@ -261,7 +261,13 @@
       "favorites": "favoris uniquement",
       "caseSensitive": "sensible à la casse",
       "type": "type : {{type}}"
-    }
+    },
+    "resultsCount_one": "Affichage de {{count}} prompt",
+    "resultsCount_many": "Affichage de {{count}} prompts",
+    "resultsCount_other": "Affichage de {{count}} prompts",
+    "resultsCountWithTotal_one": "Affichage de {{count}} sur {{total}} prompt",
+    "resultsCountWithTotal_many": "Affichage de {{count}} sur {{total}} prompts",
+    "resultsCountWithTotal_other": "Affichage de {{count}} sur {{total}} prompts"
   },
   "prompt": {
     "editorTitle": "Créer/Modifier le prompt",
@@ -297,7 +303,10 @@
     "copiedWithMetadata": "Copié avec les métadonnées de version !",
     "noVersionForCopy": "Assignez une version sémantique avant de copier avec les métadonnées.",
     "previousVersion": "Version précédente",
-    "nextVersion": "Version suivante"
+    "nextVersion": "Version suivante",
+    "diffOld": "Ancien :",
+    "diffNew": "Nouveau :",
+    "historyAriaLabel": "Historique des versions"
   },
   "placeholders": {
     "modalTitle": "Remplir les espaces réservés",
@@ -630,7 +639,10 @@
         "reauthRequired": "Veuillez entrer votre mot de passe et votre code d'authentification",
         "reauthFailed": "Mot de passe ou code d'authentification incorrect.",
         "passwordLabel": "Mot de passe actuel"
-      }
+      },
+      "unknownDevice": "Appareil inconnu",
+      "unknownBrowser": "Navigateur inconnu",
+      "unknownOS": "Système d’exploitation inconnu"
     }
   },
   "admin": {
@@ -688,7 +700,10 @@
         "updateSuccess": "Politique d'authentification à deux facteurs mise à jour.",
         "updateError": "Échec de la mise à jour de la politique d'authentification à deux facteurs.",
         "loadError": "Échec du chargement de la politique d'authentification à deux facteurs."
-      }
+      },
+      "system": "Système",
+      "roleUser": "Utilisateur",
+      "pageInfo": "Page {{page}} sur {{total}}"
     },
     "sessions": {
       "title": "Gestion des sessions",
@@ -715,7 +730,8 @@
       "confirmRevokeButton": "Révoquer",
       "currentBadge": "Actuelle",
       "confirmRevokeAllForUser": "Êtes-vous sûr de vouloir révoquer TOUTES les sessions de l'utilisateur \"{{username}}\" ? L'utilisateur sera déconnecté de tous les appareils.",
-      "confirmRevokeAllForAllUsers": "Êtes-vous sûr de vouloir révoquer TOUTES les sessions de TOUS les utilisateurs ? Tous les utilisateurs seront déconnectés de tous les appareils."
+      "confirmRevokeAllForAllUsers": "Êtes-vous sûr de vouloir révoquer TOUTES les sessions de TOUS les utilisateurs ? Tous les utilisateurs seront déconnectés de tous les appareils.",
+      "revokeSessionAriaLabel": "Révoquer la session"
     }
   },
   "management": {
@@ -819,7 +835,8 @@
       "adminPageNavigation": "Navigation des pages d'administration",
       "adminPageNavigationMobile": "Navigation des pages d'administration (mobile)",
       "toggleMenu": "Basculer le menu",
-      "togglePasswordVisibility": "Afficher ou masquer le mot de passe"
+      "togglePasswordVisibility": "Afficher ou masquer le mot de passe",
+      "mainNavigation": "Navigation principale"
     },
     "keyboardHelp": {
       "title": "Raccourcis clavier et repères",
@@ -994,6 +1011,45 @@
       "all": "Tous",
       "prompt": "Prompts",
       "skill": "Skills"
+    }
+  },
+  "footer": {
+    "sourceCode": "Code source sur GitHub"
+  },
+  "emptyStates": {
+    "noSearchResults": {
+      "title": "Aucun résultat",
+      "titleWithQuery": "Aucun résultat pour « {{query}} »",
+      "action": "Effacer les filtres",
+      "createPrompt": "Créer un prompt",
+      "description": "Essayez de modifier votre recherche ou vos filtres"
+    },
+    "noPrompts": {
+      "title": "Aucun prompt pour le moment",
+      "description": "Créez votre premier prompt pour commencer",
+      "action": "Créer un prompt"
+    },
+    "noCategories": {
+      "title": "Aucune catégorie pour le moment",
+      "description": "Créez votre première catégorie pour organiser vos prompts",
+      "action": "Créer une catégorie"
+    },
+    "noCategoriesInSidebar": {
+      "title": "Aucune catégorie disponible",
+      "description": "Ouvrez « Gérer les catégories » pour en créer une"
+    },
+    "noTags": {
+      "title": "Aucun tag pour le moment",
+      "description": "Créez votre premier tag pour organiser vos prompts",
+      "action": "Créer un tag"
+    },
+    "noTagsInSidebar": {
+      "title": "Aucun tag disponible",
+      "description": "Ouvrez « Gérer les tags » pour en créer un"
+    },
+    "noTagsInEditor": {
+      "title": "Aucun tag ajouté",
+      "description": "Commencez à saisir un tag ou choisissez une suggestion"
     }
   }
 }

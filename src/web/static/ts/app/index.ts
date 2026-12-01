@@ -602,6 +602,9 @@ function setupEventListeners(): void {
   // Empty state buttons
   const emptyStateNewPromptBtn = document.getElementById('empty-state-new-prompt-btn');
   emptyStateNewPromptBtn?.addEventListener('click', showNewPromptForm);
+  document
+    .getElementById('search-empty-new-prompt-btn')
+    ?.addEventListener('click', showNewPromptForm);
 
   const emptyStateClearFiltersBtn = document.getElementById('empty-state-clear-filters-btn');
   emptyStateClearFiltersBtn?.addEventListener('click', clearAllFilters);

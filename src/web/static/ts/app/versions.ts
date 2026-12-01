@@ -626,7 +626,7 @@ function displayDiff(diff: VersionDiffResponse): void {
         const oldDiv = document.createElement('div');
         oldDiv.className = 'mb-2 p-3 bg-red-50 border border-red-200 rounded-lg';
         // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-        oldDiv.innerHTML = `<strong class="text-red-700">Old:</strong> <span class="text-gray-700">${escapeHtml(formatValue(change.old))}</span>`;
+        oldDiv.innerHTML = `<strong class="text-red-700" data-i18n="version.diffOld">${escapeHtml(t('version.diffOld'))}</strong> <span class="text-gray-700">${escapeHtml(formatValue(change.old))}</span>`;
         fieldDiv.appendChild(oldDiv);
       }
 
@@ -635,7 +635,7 @@ function displayDiff(diff: VersionDiffResponse): void {
         const newDiv = document.createElement('div');
         newDiv.className = 'p-3 bg-emerald-50 border border-emerald-200 rounded-lg';
         // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-        newDiv.innerHTML = `<strong class="text-emerald-700">New:</strong> <span class="text-gray-700">${escapeHtml(formatValue(change.new))}</span>`;
+        newDiv.innerHTML = `<strong class="text-emerald-700" data-i18n="version.diffNew">${escapeHtml(t('version.diffNew'))}</strong> <span class="text-gray-700">${escapeHtml(formatValue(change.new))}</span>`;
         fieldDiv.appendChild(newDiv);
       }
     }

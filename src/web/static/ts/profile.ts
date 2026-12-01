@@ -334,9 +334,11 @@ async function loadSessions(): Promise<void> {
     sessionsList.innerHTML = sessions
       .map((session) => {
         const expirationStatus = getExpirationStatus(session.expires_at ?? null);
-        const deviceDisplay = session.device || 'Unknown Device';
-        const browserDisplay = session.browser ? `${session.browser}` : 'Unknown Browser';
-        const osDisplay = session.os ? `${session.os}` : 'Unknown OS';
+        const deviceDisplay =
+          session.device && session.device !== 'Unknown Device' ? session.device : '';
+        const browserDisplay =
+          session.browser && session.browser !== 'Unknown Browser' ? session.browser : '';
+        const osDisplay = session.os && session.os !== 'Unknown OS' ? session.os : '';
         const sessionId = session.id || session.session_id || '';
 
         // Determine badge color based on expiration status
@@ -359,7 +361,11 @@ async function loadSessions(): Promise<void> {
             <div class="flex justify-between items-start">
               <div class="flex-1">
                 <div class="flex items-center gap-2 mb-2">
-                  <div class="font-medium text-gray-900 dark:text-gray-100">${deviceDisplay}</div>
+                  <div class="font-medium text-gray-900 dark:text-gray-100">
+                    <span data-i18n="${deviceDisplay ? '' : 'auth.profile.unknownDevice'}"
+                      >${deviceDisplay || t('auth.profile.unknownDevice')}</span
+                    >
+                  </div>
                   ${raw(
                     session.is_current
                       ? '<span class="px-2 py-1 text-xs bg-blue-700 text-white rounded">Current Session</span>'
@@ -367,7 +373,13 @@ async function loadSessions(): Promise<void> {
                   )}
                 </div>
                 <div class="text-sm text-gray-600 mb-1 dark:text-gray-400">
-                  ${browserDisplay} on ${osDisplay}
+                  <span data-i18n="${browserDisplay ? '' : 'auth.profile.unknownBrowser'}"
+                    >${browserDisplay || t('auth.profile.unknownBrowser')}</span
+                  >
+                  on
+                  <span data-i18n="${osDisplay ? '' : 'auth.profile.unknownOS'}"
+                    >${osDisplay || t('auth.profile.unknownOS')}</span
+                  >
                 </div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">
                   IP: ${session.ip_address || 'Unknown'} | Last used:

@@ -72,7 +72,11 @@
     "saveAll": "Alle speichern",
     "undo": "Rückgängig",
     "refreshPrompts": "Prompt-Liste aktualisieren",
-    "newPromptFab": "Neuen Prompt erstellen"
+    "newPromptFab": "Neuen Prompt erstellen",
+    "bulkDeletePrompts": "Ausgewählte Prompts löschen",
+    "copyPrompt": "Prompt kopieren",
+    "editPrompt": "Prompt bearbeiten",
+    "deletePrompt": "Prompt löschen"
   },
   "form": {
     "title": "Prompt-Titel:",
@@ -162,7 +166,8 @@
     "tagsRemaining": "{{count}} weitere erlaubt",
     "errorCount": "{{count}} Validierungsfehler gefunden:",
     "errorsCount": "{{count}} Validierungsfehler gefunden:",
-    "fixErrorsMessage": "Bitte beheben Sie die oben genannten Fehler, bevor Sie fortfahren."
+    "fixErrorsMessage": "Bitte beheben Sie die oben genannten Fehler, bevor Sie fortfahren.",
+    "semanticVersionFormat": "Die Version muss das Format MAJOR.MINOR.PATCH haben (z. B. 1.0.0)"
   },
   "categories": {
     "manage": "Kategorien verwalten",
@@ -240,17 +245,13 @@
     "clearBtn": "Löschen",
     "settingsCleared": "Exporteinstellungen gelöscht",
     "skillsExcludedTitle": "Nur Prompts: Skills sind nicht enthalten",
-    "skillsExcluded": "Skills werden auf dieser Seite weder exportiert noch importiert. Importiere einen Skill über Neu ▾ → Skill importieren und lade ihn in seiner eigenen Detailansicht herunter."
+    "skillsExcluded": "Skills werden auf dieser Seite weder exportiert noch importiert. Importiere einen Skill über Neu ▾ → Skill importieren und lade ihn in seiner eigenen Detailansicht herunter.",
+    "noRecentActivity": "Keine aktuellen Aktivitäten",
+    "activityNotImplemented": "Die Aktivitätsverfolgung ist noch nicht verfügbar"
   },
   "search": {
     "emptyState": "Keine Prompts gefunden. Erstellen Sie Ihren ersten Prompt, um zu starten!",
     "error": "Suche fehlgeschlagen. Bitte versuchen Sie es erneut.",
-    "noResultsInfo": "Keine Prompts entsprechen Ihren Kriterien.",
-    "noResultsMessage": "Keine Prompts gefunden. Passen Sie Ihre Suche oder Filter an.",
-    "resultsCount": "Zeige {{count}} Prompt",
-    "resultsCount_plural": "Zeige {{count}} Prompts",
-    "resultsCountWithTotal": "Zeige {{count}} von {{total}} Prompt",
-    "resultsCountWithTotal_plural": "Zeige {{count}} von {{total}} Prompts",
     "filteredBy": "(gefiltert nach: {{filters}})",
     "clearFiltersWithCount": "Filter löschen ({{count}} angezeigt)",
     "filter": {
@@ -260,7 +261,11 @@
       "favorites": "nur Favoriten",
       "caseSensitive": "Groß-/Kleinschreibung beachten",
       "type": "Typ: {{type}}"
-    }
+    },
+    "resultsCount_one": "Zeige {{count}} Prompt",
+    "resultsCount_other": "Zeige {{count}} Prompts",
+    "resultsCountWithTotal_one": "Zeige {{count}} von {{total}} Prompt",
+    "resultsCountWithTotal_other": "Zeige {{count}} von {{total}} Prompts"
   },
   "prompt": {
     "editorTitle": "Prompt erstellen/bearbeiten",
@@ -290,7 +295,16 @@
     "revertSuccess": "Erfolgreich zur vorherigen Version zurückgekehrt",
     "revertError": "Fehler beim Zurücksetzen der Version",
     "previousVersion": "Vorherige Version",
-    "nextVersion": "Nächste Version"
+    "nextVersion": "Nächste Version",
+    "diffOld": "Alt:",
+    "diffNew": "Neu:",
+    "historyAriaLabel": "Versionsverlauf",
+    "semanticVersion": "Semantische Version:",
+    "semanticVersionPlaceholder": "z. B. 1.0.0",
+    "unversioned": "Ohne Version",
+    "copyWithMetadata": "Mit Version kopieren",
+    "copiedWithMetadata": "Mit Versionsmetadaten kopiert",
+    "noVersionForCopy": "Vergib vor dem Kopieren mit Metadaten eine semantische Version."
   },
   "placeholders": {
     "modalTitle": "Platzhalter ausfüllen",
@@ -623,7 +637,10 @@
         "reauthRequired": "Bitte geben Sie Ihr Passwort und Ihren Authentifizierungscode ein",
         "reauthFailed": "Falsches Passwort oder falscher Authentifizierungscode.",
         "passwordLabel": "Aktuelles Passwort"
-      }
+      },
+      "unknownDevice": "Unbekanntes Gerät",
+      "unknownBrowser": "Unbekannter Browser",
+      "unknownOS": "Unbekanntes Betriebssystem"
     }
   },
   "admin": {
@@ -682,7 +699,9 @@
         "updateSuccess": "Zwei-Faktor-Authentifizierungsrichtlinie aktualisiert.",
         "updateError": "Aktualisierung der Zwei-Faktor-Authentifizierungsrichtlinie fehlgeschlagen.",
         "loadError": "Laden der Zwei-Faktor-Authentifizierungsrichtlinie fehlgeschlagen."
-      }
+      },
+      "system": "System",
+      "pageInfo": "Seite {{page}} von {{total}}"
     },
     "sessions": {
       "title": "Sitzungsverwaltung",
@@ -709,7 +728,8 @@
       "currentBadge": "Aktuell",
       "confirmRevokeAllForUser": "Sind Sie sicher, dass Sie ALLE Sitzungen für Benutzer \"{{username}}\" widerrufen möchten? Der Benutzer wird von allen Geräten abgemeldet.",
       "confirmRevokeAllForAllUsers": "Sind Sie sicher, dass Sie ALLE Sitzungen für ALLE Benutzer widerrufen möchten? Alle Benutzer werden von allen Geräten abgemeldet.",
-      "revokeAll": "Alle Sitzungen widerrufen"
+      "revokeAll": "Alle Sitzungen widerrufen",
+      "revokeSessionAriaLabel": "Sitzung widerrufen"
     }
   },
   "management": {
@@ -813,7 +833,8 @@
       "adminPageNavigation": "Admin-Seitennavigation",
       "adminPageNavigationMobile": "Admin-Seitennavigation (mobil)",
       "toggleMenu": "Menü umschalten",
-      "togglePasswordVisibility": "Passwortsichtbarkeit umschalten"
+      "togglePasswordVisibility": "Passwortsichtbarkeit umschalten",
+      "mainNavigation": "Hauptnavigation"
     },
     "keyboardHelp": {
       "title": "Tastaturkurzbefehle und Landmarken",
@@ -988,6 +1009,45 @@
       "all": "Alle",
       "prompt": "Prompts",
       "skill": "Skills"
+    }
+  },
+  "footer": {
+    "sourceCode": "Quellcode auf GitHub"
+  },
+  "emptyStates": {
+    "noSearchResults": {
+      "title": "Keine Ergebnisse gefunden",
+      "titleWithQuery": "Keine Ergebnisse für „{{query}}“",
+      "action": "Filter zurücksetzen",
+      "createPrompt": "Prompt erstellen",
+      "description": "Passe die Suche oder die Filter an"
+    },
+    "noPrompts": {
+      "title": "Noch keine Prompts",
+      "description": "Erstelle deinen ersten Prompt",
+      "action": "Prompt erstellen"
+    },
+    "noCategories": {
+      "title": "Noch keine Kategorien",
+      "description": "Erstelle deine erste Kategorie, um deine Prompts zu organisieren",
+      "action": "Kategorie erstellen"
+    },
+    "noCategoriesInSidebar": {
+      "title": "Keine Kategorien verfügbar",
+      "description": "Öffne „Kategorien verwalten“, um eine zu erstellen"
+    },
+    "noTags": {
+      "title": "Noch keine Tags",
+      "description": "Erstelle deinen ersten Tag, um deine Prompts zu organisieren",
+      "action": "Tag erstellen"
+    },
+    "noTagsInSidebar": {
+      "title": "Keine Tags verfügbar",
+      "description": "Öffne „Tags verwalten“, um einen zu erstellen"
+    },
+    "noTagsInEditor": {
+      "title": "Keine Tags hinzugefügt",
+      "description": "Gib einen Tag ein oder wähle einen Vorschlag aus"
     }
   }
 }

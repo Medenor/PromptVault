@@ -16,4 +16,7 @@ type NestedKeys<T> = {
 
 type EnLocale = typeof import('../../locales/en.json');
 
-export type TranslationKey = NestedKeys<EnLocale>;
+type LocaleKey = NestedKeys<EnLocale>;
+type PluralKey<Key> = Key extends `${infer Base}_one` ? Base : never;
+
+export type TranslationKey = LocaleKey | PluralKey<LocaleKey>;
