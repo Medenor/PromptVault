@@ -13,7 +13,7 @@ const loadPromptsMock = vi.fn();
 vi.mock('../prompt-list', () => ({
   performSearch: (...args: unknown[]) => performSearchMock(...args),
   loadPrompts: (...args: unknown[]) => loadPromptsMock(...args),
-  closePromptEditorForListChange: vi.fn(),
+  requestPromptEditorClose: (action: () => void) => action(),
 }));
 
 import { buildSearchUrl, currentFilters, isAnyFilterActive, searchState } from '../prompt-filters';
