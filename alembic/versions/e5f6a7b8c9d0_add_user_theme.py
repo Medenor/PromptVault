@@ -15,6 +15,11 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # Schemas initialized from current ORM metadata already have this column.
+    columns = sa.inspect(op.get_bind()).get_columns("users")
+    if any(column["name"] == "theme" for column in columns):
+        return
+
     op.add_column(
         "users",
         sa.Column("theme", sa.String(6), server_default="system", nullable=False),

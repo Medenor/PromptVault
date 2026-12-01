@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+/* global window, document */
+
 (() => {
   const key = 'promptvault.theme';
   const system = window.matchMedia('(prefers-color-scheme: dark)');
@@ -18,7 +20,7 @@
     if (value !== 'system' && value !== 'light' && value !== 'dark') return;
     preference = value;
     try {
-      localStorage.setItem(key, value);
+      window.localStorage.setItem(key, value);
     } catch {
       // The preference still applies for this page when storage is unavailable.
     }
@@ -27,7 +29,7 @@
 
   function readPreference() {
     try {
-      const value = localStorage.getItem(key);
+      const value = window.localStorage.getItem(key);
       preference = value === 'light' || value === 'dark' ? value : 'system';
     } catch {
       // Keep the current preference when storage is unavailable.
