@@ -41,6 +41,10 @@ Also see: [`docs/TESTING.md`](docs/TESTING.md), [`docs/VERSION_CONTROL.md`](docs
 
 Agents driving a pull request after it is opened should follow the repo-local [`steward` skill](.claude/skills/steward/SKILL.md).
 
+## Theme
+
+Profile offers System, Light, and Dark. System follows the OS setting. The authenticated profile API saves the preference, and the same-origin `/static/theme.js` script applies the local copy before first paint.
+
 ## License
 
 MPL 2.0 — always add the MPL 2.0 header to new files.

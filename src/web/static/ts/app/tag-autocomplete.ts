@@ -103,8 +103,8 @@ export function renderTagChips(): void {
       <span>${tag}</span>
       <button
         type="button"
-        class="text-xs leading-none px-1 opacity-70 hover:opacity-100 transition-opacity"
-        aria-label="${t('actions.remove')}"
+        class="min-h-6 min-w-6 rounded text-xs leading-none hover:underline"
+        aria-label="${t('actions.removeTag', { tag, interpolation: { escapeValue: false } })}"
       >
         ×
       </button>

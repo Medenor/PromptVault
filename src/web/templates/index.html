@@ -6,16 +6,7 @@
   <head>
     {% import "macros/scripts.html" as scripts %}
     <meta charset="UTF-8" />
-    <script>
-      // Dark mode bootstrap (FR-017): runs synchronously before first paint to
-      // avoid a flash of the wrong theme. Follows the OS prefers-color-scheme;
-      // no manual toggle is provided in this feature (see spec Assumptions).
-      (function () {
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
+    <script src="/static/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="description" content="PromptVault - Organize, manage, and collaborate on AI prompts with version control and team features." />
     <title>PromptVault - Home</title>
@@ -277,7 +268,7 @@
 
           <!-- Empty State for Search Results -->
           <div id="search-empty-state" class="hidden text-center p-12 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
-            <div class="text-5xl text-gray-400 mb-4">🔍</div>
+            <div class="text-5xl text-gray-400 mb-4" aria-hidden="true">🔍</div>
             <h2 class="sr-only">No search results</h2>
             <p class="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-2" data-i18n="emptyStates.noSearchResults.title">No results found</p>
             <p class="text-sm text-gray-700 dark:text-gray-300 mb-6" data-i18n="emptyStates.noSearchResults.description">Try adjusting your search or filters</p>

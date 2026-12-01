@@ -5,3 +5,7 @@
  */
 
 /// <reference types="vite/client" />
+
+interface Window {
+  setPromptVaultTheme?: (value: string) => void;
+}

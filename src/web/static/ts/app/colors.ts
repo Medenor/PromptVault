@@ -209,15 +209,25 @@ export function getReadableTextColor(background: string): string {
   swatch.remove();
 
   const match = computed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-  if (!match) {
-    colorTextCache.set(background, '#374151');
-    return '#374151';
+  let channels: number[];
+  if (match) {
+    channels = match.slice(1, 4).map(Number);
+  } else {
+    // Computed theme tokens may use OKLCH. Convert to the displayed sRGB color.
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) return '#000000';
+    context.fillStyle = computed;
+    context.fillRect(0, 0, 1, 1);
+    channels = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
   }
-  const r = Number(match[1]) / 255;
-  const g = Number(match[2]) / 255;
-  const b = Number(match[3]) / 255;
+  const [r, g, b] = channels.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const textColor = luminance > 0.6 ? '#1f2937' : '#f9fafb';
+  const blackContrast = (luminance + 0.05) / 0.05;
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  const textColor = blackContrast >= whiteContrast ? '#000000' : '#ffffff';
   colorTextCache.set(background, textColor);
   return textColor;
 }

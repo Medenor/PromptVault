@@ -109,6 +109,8 @@ class UserResponse(BaseModel):
         examples=[False, True],
     )
 
+    theme: Literal["system", "light", "dark"] = "system"
+
     model_config = ConfigDict(
         from_attributes=True,  # Allow creation from ORM models
     )

@@ -50,25 +50,25 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 
       <!-- Case Sensitive Toggle -->
       <label for="case-sensitive-toggle" class="flex items-center gap-2 mb-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-        <input type="checkbox" id="case-sensitive-toggle" class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+        <input type="checkbox" id="case-sensitive-toggle" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
         <span data-i18n="nav.caseSensitive">Case Sensitive</span>
       </label>
 
       <!-- Favorites Filter -->
       <label for="favorites-filter" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-        <input type="checkbox" id="favorites-filter" class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+        <input type="checkbox" id="favorites-filter" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
         <span data-i18n="nav.showFavorites">Show Favorites</span>
       </label>
 
       <!-- Shared with me Filter (007-prompt-sharing, US2; hidden in anonymous mode by hideAuthOnlyElements) -->
       <label id="shared-with-me-filter-label" for="shared-with-me-filter" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-        <input type="checkbox" id="shared-with-me-filter" class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+        <input type="checkbox" id="shared-with-me-filter" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
         <span data-i18n="sharing.shared_with_me">Shared with me</span>
       </label>
 
       <!-- Select All Checkbox -->
       <label for="select-all-checkbox" class="flex items-center gap-2 mb-3 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-        <input type="checkbox" id="select-all-checkbox" class="rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+        <input type="checkbox" id="select-all-checkbox" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
         <span data-i18n="actions.selectAll">Select All</span>
       </label>
 
@@ -103,7 +103,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       </ul>
       <!-- Empty State for Categories -->
       <div id="categories-sidebar-empty" class="hidden text-center p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 mt-2">
-        <div class="text-2xl text-gray-400 mb-2">📁</div>
+        <div class="text-2xl text-gray-400 mb-2" aria-hidden="true">📁</div>
         <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1" data-i18n="emptyStates.noCategoriesInSidebar.title">No categories available</p>
         <p class="text-xs text-gray-700 dark:text-gray-300" data-i18n="emptyStates.noCategoriesInSidebar.description">Visit Manage Categories to create one</p>
       </div>

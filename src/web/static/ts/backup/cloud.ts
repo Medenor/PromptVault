@@ -63,7 +63,7 @@ function renderCloudProviders(providers: CloudProvider[]): void {
       const pid = escapeHtml(p.id);
       const endpointPart = p.endpoint_url ? ` (${escapeHtml(p.endpoint_url)})` : '';
       return `
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gray-50 rounded-lg p-3 border border-gray-200 dark:bg-gray-900 dark:border-gray-700">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200 py-3 dark:border-gray-600">
       <div class="min-w-0">
         <div class="font-medium text-gray-900 break-words dark:text-gray-100">${escapeHtml(p.name)}</div>
         <div class="text-xs text-gray-500 break-words dark:text-gray-400">${escapeHtml(p.provider_type)} — ${escapeHtml(p.bucket_name)}${endpointPart}</div>

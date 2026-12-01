@@ -122,7 +122,7 @@ function createBackupItem(backup: BackupItem): string {
     : '';
 
   return `
-        <div class="bg-gray-50 rounded-lg p-4 border border-gray-200 hover:border-blue-300 transition dark:bg-gray-900 dark:border-gray-700" data-id="${backupId}" data-encrypted="${backup.is_encrypted ? 'true' : 'false'}">
+        <div class="border-b border-gray-200 py-4 dark:border-gray-600" data-id="${backupId}" data-encrypted="${backup.is_encrypted ? 'true' : 'false'}">
             <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0 mb-3">
                 <h4 class="font-semibold text-gray-900 min-w-0 truncate dark:text-gray-100" title="${backupId}${isCompressed}">${backupId}${isCompressed}</h4>
                 <div class="flex gap-2 flex-shrink-0">
@@ -440,7 +440,7 @@ function setRestoreInProgress(isRestoring: boolean, messageKey?: TranslationKey)
     if (isRestoring) {
       showElement(status);
       status.textContent = messageKey ? t(messageKey) : t('backup.restoreInProgress');
-      status.className = 'text-sm text-blue-600 mt-4';
+      status.className = 'text-sm text-blue-700 dark:text-blue-300 mt-4';
     } else {
       hideElement(status);
       status.textContent = '';

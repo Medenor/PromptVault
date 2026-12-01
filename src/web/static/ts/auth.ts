@@ -405,11 +405,13 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
     const data = (await response.json()) as {
       access_token?: string;
       refresh_token?: string;
+      user?: { theme?: string };
       detail?: string;
     };
 
     if (response.ok && data.access_token && data.refresh_token) {
       storeAuthTokens(data.access_token, data.refresh_token, pendingRememberMe);
+      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
       showNotification(t('auth.login.twoFactorSuccess') || 'Login successful!', 'success');
       setTimeout(() => {
         window.location.href = '/';
@@ -512,6 +514,7 @@ async function handleLoginSubmit(event: Event): Promise<void> {
     const data = (await response.json()) as {
       access_token?: string;
       refresh_token?: string;
+      user?: { theme?: string };
       challenge_token?: string;
       enrollment_required?: boolean;
       detail?: string;
@@ -529,6 +532,7 @@ async function handleLoginSubmit(event: Event): Promise<void> {
         return;
       }
       storeAuthTokens(data.access_token, data.refresh_token, rememberMe);
+      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
 
       if (data.enrollment_required) {
         // Admin-enforced 2FA policy (US4): a session exists, but the user
@@ -680,6 +684,7 @@ async function handleRegisterSubmit(event: Event): Promise<void> {
     const data = (await response.json()) as {
       access_token?: string;
       refresh_token?: string;
+      user?: { theme?: string };
       detail?: string;
     };
 
@@ -690,6 +695,7 @@ async function handleRegisterSubmit(event: Event): Promise<void> {
       }
       localStorage.setItem('access_token', data.access_token);
       localStorage.setItem('refresh_token', data.refresh_token);
+      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
 
       showNotification(t('auth.register.success') || 'Registration successful!', 'success');
 

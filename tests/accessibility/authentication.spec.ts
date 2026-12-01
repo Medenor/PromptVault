@@ -66,18 +66,18 @@ test.describe('@regression-a11y Login Page Accessibility Tests', () => {
   });
 
   test.describe('@regression-a11y Form Accessibility', () => {
-    test('email input should have associated label', async ({ page }) => {
-      const emailInput = page
-        .locator('input[type="email"], input#email, input[name="email"]')
-        .first();
+    test('username or email input should have associated label', async ({ page }) => {
+      const emailInput = page.locator('#username-or-email').first();
 
+      await expect(emailInput).toHaveAttribute('type', 'text');
+      await expect(emailInput).toHaveAttribute('autocomplete', 'username');
       const accessibleName = await checkAccessibleName(emailInput);
-      expect(accessibleName.hasAccessibleName).toBe(true); // Email input must have an accessible name (label, aria-label, or aria-labelledby);
+      expect(accessibleName.hasAccessibleName).toBe(true); // Username or email input must have an accessible name (label, aria-label, or aria-labelledby);
 
       // Verify label is visible and associated
       const label = page.locator(`label[for="${await emailInput.getAttribute('id')}"]`);
       const labelCount = await label.count();
-      expect(labelCount).toBeGreaterThan(0); // Email input should have an associated <label> element;
+      expect(labelCount).toBeGreaterThan(0); // Username or email input should have an associated <label> element;
     });
 
     test('password input should have associated label', async ({ page }) => {
@@ -183,9 +183,7 @@ test.describe('@regression-a11y Login Page Accessibility Tests', () => {
 
     test('enter key should submit form', async ({ page }) => {
       // Focus first input
-      const emailInput = page
-        .locator('input[type="email"], input#email, input[name="email"]')
-        .first();
+      const emailInput = page.locator('#username-or-email').first();
       await emailInput.focus();
 
       // Fill with dummy data
@@ -288,7 +286,7 @@ test.describe('@regression-a11y Login Page Accessibility Tests', () => {
 
       // If there are error messages, they should be associated with fields
       if ((await errorCount).length > 0) {
-        const inputs = page.locator('input[type="email"], input[type="password"]').all();
+        const inputs = page.locator('#username-or-email, input[type="password"]').all();
         for (const input of await inputs) {
           const ariaDescribedBy = await input.getAttribute('aria-describedby');
           if (ariaDescribedBy) {
@@ -439,9 +437,7 @@ test.describe('@regression-a11y Login Page Accessibility Tests', () => {
     });
 
     test('focus should be visible when tabbing to form fields', async ({ page }) => {
-      const emailInput = page
-        .locator('input[type="email"], input#email, input[name="email"]')
-        .first();
+      const emailInput = page.locator('#username-or-email').first();
 
       // Tab to the first element
       await page.keyboard.press('Tab');

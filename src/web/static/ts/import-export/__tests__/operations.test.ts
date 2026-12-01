@@ -171,7 +171,7 @@ describe('showProgress / showStatus', () => {
     showStatus('export', 'Done!', 'success');
     const statusEl = document.getElementById('export-status');
     expect(statusEl?.textContent).toBe('Done!');
-    expect(statusEl?.className).toContain('text-green-600');
+    expect(statusEl?.className).toContain('dark:text-green-300');
 
     vi.advanceTimersByTime(3000);
     expect(statusEl?.textContent).toBe('');
@@ -182,6 +182,6 @@ describe('showProgress / showStatus', () => {
     showStatus('export', 'Failed', 'error');
     const statusEl = document.getElementById('export-status');
     expect(statusEl?.textContent).toBe('Failed');
-    expect(statusEl?.className).toContain('text-red-600');
+    expect(statusEl?.className).toContain('dark:text-red-300');
   });
 });

@@ -20,9 +20,9 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
 
   // Variant classes
   const variantClasses: Record<string, string> = {
-    default: 'bg-white',
-    bordered: 'bg-white border border-gray-200',
-    elevated: 'bg-white shadow-md hover:shadow-lg',
+    default: 'bg-white dark:bg-gray-800',
+    bordered: 'bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-600',
+    elevated: 'bg-white shadow-md hover:shadow-lg dark:bg-gray-800',
     colored: props.backgroundColor ? props.backgroundColor : 'bg-blue-50',
   };
 
@@ -55,7 +55,7 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
   if (props.title) {
     const titleElement = document.createElement('h3');
     titleElement.textContent = props.title;
-    titleElement.className = 'text-xl font-bold text-gray-900 mb-2';
+    titleElement.className = 'text-xl font-bold text-gray-900 mb-2 dark:text-gray-100';
     card.appendChild(titleElement);
   }
 
@@ -63,7 +63,7 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
   if (props.description) {
     const descElement = document.createElement('p');
     descElement.textContent = props.description;
-    descElement.className = 'text-sm text-gray-600 mb-4';
+    descElement.className = 'text-sm text-gray-600 mb-4 dark:text-gray-300';
     card.appendChild(descElement);
   }
 
@@ -80,7 +80,7 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
   // Add footer if provided
   if (props.footer) {
     const footerElement = document.createElement('div');
-    footerElement.className = 'mt-4 pt-4 border-t border-gray-200';
+    footerElement.className = 'mt-4 pt-4 border-t border-gray-200 dark:border-gray-600';
     if (typeof props.footer === 'string') {
       // eslint-disable-next-line no-restricted-properties -- generic component sink; no caller passes untrusted data as a string
       footerElement.innerHTML = props.footer;

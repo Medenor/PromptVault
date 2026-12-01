@@ -145,14 +145,14 @@ PromptVault's frontend has been modernized with Tailwind CSS v4 for consistent, 
 
 - **Tailwind CSS v4**: Utility-first CSS framework with @theme directives for custom design system
 - **Responsive Design**: Mobile-first approach with breakpoints for all device sizes
-- **Dark Mode**: Automatic light/dark theme based on the OS `prefers-color-scheme` setting (Tailwind `dark:` variants)
+- **Dark Mode**: Choose System, Light, or Dark in your profile. System follows the OS setting. The app saves the choice to your account and uses the browser’s last choice on sign-in pages.
 - **Component Library**: Reusable button, card, form, input, and navigation components
 - **Accessibility**: Focus states, keyboard navigation, ARIA labels, and semantic HTML
 - **Performance**: CSS purging and optimization for minimal bundle size
 
 ### Frontend Stack
 
-PromptVault's frontend is written entirely in TypeScript. All page scripts live under `src/web/static/ts`, are built via Vite, and type-checked with `tsc`.
+PromptVault's frontend application logic is written in TypeScript. The bundled page scripts live under `src/web/static/ts`, are built via Vite, and type-checked with `tsc`.
 
 ### Version Control
 

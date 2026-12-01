@@ -8,16 +8,7 @@
     {% import "macros/mobile_drawer.html" as drawer %}
     {% import "macros/page_footer.html" as page_footer %}
     <meta charset="UTF-8" />
-    <script>
-      // Dark mode bootstrap (FR-017): runs synchronously before first paint to
-      // avoid a flash of the wrong theme. Follows the OS prefers-color-scheme;
-      // no manual toggle is provided in this feature (see spec Assumptions).
-      (function () {
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
+    <script src="/static/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta
       name="description"
@@ -91,7 +82,7 @@
       </div>
 
       <!-- Login Card -->
-      <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-8 max-w-md w-full dark:bg-gray-800 dark:border-gray-700">
+      <div class="p-8 max-w-md w-full">
         <form id="login-form" class="space-y-4" novalidate>
           <div
             id="login-error-summary"
@@ -112,7 +103,7 @@
               <span aria-label="required" class="text-red-600 ml-1">*</span>
             </label>
             <input
-              type="email"
+              type="text"
               id="username-or-email"
               name="username_or_email"
               data-i18n="[placeholder]auth.login.usernamePlaceholder"
@@ -161,7 +152,7 @@
                 data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
                 aria-pressed="false"
               >
-                👁️
+                <span aria-hidden="true">👁️</span>
               </button>
             </div>
             <p id="password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">Required field</p>
@@ -181,7 +172,7 @@
               name="remember_me"
               aria-label="Remember me"
               data-i18n="[aria-label]auth.login.rememberMe"
-              class="w-4 h-4 rounded border-gray-300 text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+              class="size-6 rounded border-gray-300 text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-gray-600 text-gray-900 dark:text-gray-100"
             />
             <label
               for="remember-me"
@@ -207,7 +198,7 @@
           <div class="space-y-2 pt-2">
             <a
               href="/auth/forgot-password"
-              class="block text-center text-blue-900 hover:text-blue-800 font-medium transition-colors text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded"
+              class="block text-center text-blue-900 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200 font-medium transition-colors text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded"
               data-i18n="auth.login.forgotPassword"
               tabindex="0"
             >
@@ -217,7 +208,7 @@
               <span data-i18n="auth.login.noAccount">Don't have an account?</span>
               <a
                 href="/auth/register"
-                class="text-blue-900 hover:text-blue-800 font-medium ml-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded"
+                class="text-blue-900 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200 font-medium ml-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded"
                 data-i18n="auth.login.registerLink"
                 tabindex="0"
               >
@@ -301,7 +292,7 @@
           <button
             type="button"
             id="totp-challenge-back"
-            class="w-full text-center text-blue-900 hover:text-blue-800 font-medium transition-colors text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded"
+            class="w-full text-center text-blue-900 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200 font-medium transition-colors text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded"
             data-i18n="auth.login.twoFactorBackButton"
           >
             Back to login

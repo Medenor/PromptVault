@@ -63,8 +63,8 @@ export function createTabs(
 
     // Active/inactive states
     const stateClasses = tab.active
-      ? 'border-blue-500 text-blue-600'
-      : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300';
+      ? 'border-blue-500 text-blue-600 dark:text-blue-300'
+      : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300 dark:text-gray-300 dark:hover:text-gray-100';
 
     tabButton.className = `${baseClasses} ${stateClasses}`.trim();
 
@@ -76,16 +76,20 @@ export function createTabs(
           btn.classList.remove(
             'border-transparent',
             'text-gray-600',
+            'dark:text-gray-300',
+            'dark:hover:text-gray-100',
             'hover:text-gray-900',
             'hover:border-gray-300'
           );
-          btn.classList.add('border-blue-500', 'text-blue-600');
+          btn.classList.add('border-blue-500', 'text-blue-600', 'dark:text-blue-300');
           btn.setAttribute('aria-selected', 'true');
         } else {
-          btn.classList.remove('border-blue-500', 'text-blue-600');
+          btn.classList.remove('border-blue-500', 'text-blue-600', 'dark:text-blue-300');
           btn.classList.add(
             'border-transparent',
             'text-gray-600',
+            'dark:text-gray-300',
+            'dark:hover:text-gray-100',
             'hover:text-gray-900',
             'hover:border-gray-300'
           );
@@ -132,7 +136,7 @@ export function createBreadcrumbs(
     if (index > 0) {
       const separator = document.createElement('span');
       separator.textContent = props?.separator || '/';
-      separator.className = 'text-gray-400';
+      separator.className = 'text-gray-400 dark:text-gray-300';
       separator.setAttribute('aria-hidden', 'true');
       li.appendChild(separator);
     }
@@ -141,7 +145,7 @@ export function createBreadcrumbs(
     if (index === items.length - 1) {
       const current = document.createElement('span');
       current.textContent = item.label;
-      current.className = 'text-gray-900 font-medium';
+      current.className = 'text-gray-900 font-medium dark:text-gray-100';
       current.setAttribute('aria-current', 'page');
       li.appendChild(current);
     } else {
@@ -150,7 +154,7 @@ export function createBreadcrumbs(
       link.href = item.href;
       link.textContent = item.label;
       link.className =
-        'text-blue-600 hover:text-blue-800 hover:underline transition-colors duration-200';
+        'text-blue-600 hover:text-blue-800 hover:underline transition-colors duration-200 dark:text-blue-300 dark:hover:text-blue-200';
       li.appendChild(link);
     }
 
@@ -176,7 +180,9 @@ function createNavItem(item: NavItemProps): HTMLElement {
   const baseClasses = 'px-3 py-2 text-sm font-medium rounded-md transition-colors duration-200';
 
   // Active/inactive states
-  const stateClasses = item.active ? 'bg-blue-700 text-white' : 'text-gray-900 hover:bg-gray-100';
+  const stateClasses = item.active
+    ? 'bg-blue-700 text-white'
+    : 'text-gray-900 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-700';
 
   // Disabled state
   const disabledClasses = item.disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '';
