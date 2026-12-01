@@ -160,25 +160,9 @@ export async function loadStatistics(): Promise<void> {
     if (totalCategories) totalCategories.textContent = String(stats.total_categories);
     if (totalTags) totalTags.textContent = String(stats.total_tags);
     if (favoritePrompts) favoritePrompts.textContent = String(stats.favorite_prompts);
-
-    updateActivityHistory();
   } catch (error) {
     reportError(IMPORT_EXPORT_COMPONENT, 'loadStatistics', error);
   }
-}
-
-function updateActivityHistory(): void {
-  const historyList = document.getElementById('activity-history');
-  if (!historyList) return;
-  // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-  historyList.innerHTML = `
-        <div class="history-item">
-            <div class="history-info">
-                <div class="text-sm text-gray-700 dark:text-gray-300">No recent activity</div>
-                <div class="history-details text-xs text-gray-500 dark:text-gray-400">Activity tracking not yet implemented</div>
-            </div>
-        </div>
-    `;
 }
 
 const EXPORT_EXTENSIONS: Record<string, string> = { csv: 'csv', markdown: 'md', json: 'json' };

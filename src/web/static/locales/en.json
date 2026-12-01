@@ -73,7 +73,11 @@
     "saveAll": "Save All",
     "undo": "Undo",
     "refreshPrompts": "Refresh prompt list",
-    "newPromptFab": "Create new prompt"
+    "newPromptFab": "Create new prompt",
+    "bulkDeletePrompts": "Delete selected prompts",
+    "copyPrompt": "Copy prompt",
+    "editPrompt": "Edit prompt",
+    "deletePrompt": "Delete prompt"
   },
   "form": {
     "title": "Prompt Title:",
@@ -328,17 +332,13 @@
     "clearBtn": "Clear",
     "settingsCleared": "Export settings cleared",
     "skillsExcludedTitle": "Prompts only: skills are not included",
-    "skillsExcluded": "Skills are neither exported nor imported on this page. Import a skill from New ▾ → Import skill, and download it from its own detail view."
+    "skillsExcluded": "Skills are neither exported nor imported on this page. Import a skill from New ▾ → Import skill, and download it from its own detail view.",
+    "noRecentActivity": "No recent activity",
+    "activityNotImplemented": "Activity tracking not yet implemented"
   },
   "search": {
     "emptyState": "No prompts found. Create your first prompt to get started!",
     "error": "Search failed. Please try again.",
-    "noResultsInfo": "No prompts found matching your criteria.",
-    "noResultsMessage": "No prompts found. Try adjusting your search or filters.",
-    "resultsCount": "Showing {{count}} prompt",
-    "resultsCount_plural": "Showing {{count}} prompts",
-    "resultsCountWithTotal": "Showing {{count}} of {{total}} prompt",
-    "resultsCountWithTotal_plural": "Showing {{count}} of {{total}} prompts",
     "filteredBy": "(filtered by: {{filters}})",
     "clearFiltersWithCount": "Clear Filters ({{count}} shown)",
     "filter": {
@@ -348,7 +348,11 @@
       "favorites": "favorites only",
       "caseSensitive": "case sensitive",
       "type": "type: {{type}}"
-    }
+    },
+    "resultsCount_one": "Showing {{count}} prompt",
+    "resultsCount_other": "Showing {{count}} prompts",
+    "resultsCountWithTotal_one": "Showing {{count}} of {{total}} prompt",
+    "resultsCountWithTotal_other": "Showing {{count}} of {{total}} prompts"
   },
   "emptyStates": {
     "noPrompts": {
@@ -359,7 +363,9 @@
     "noSearchResults": {
       "title": "No results found",
       "description": "Try adjusting your search or filters",
-      "action": "Clear Filters"
+      "action": "Clear filters",
+      "titleWithQuery": "No results for “{{query}}”",
+      "createPrompt": "Create a prompt"
     },
     "noCategories": {
       "title": "No categories yet",
@@ -419,7 +425,10 @@
     "copiedWithMetadata": "Copied with version metadata!",
     "noVersionForCopy": "Assign a semantic version before copying with metadata.",
     "previousVersion": "Previous version",
-    "nextVersion": "Next version"
+    "nextVersion": "Next version",
+    "diffOld": "Old:",
+    "diffNew": "New:",
+    "historyAriaLabel": "Version history"
   },
   "placeholders": {
     "modalTitle": "Fill in placeholders",
@@ -758,7 +767,10 @@
         "reauthRequired": "Please enter your password and authentication code",
         "reauthFailed": "Incorrect password or authentication code.",
         "passwordLabel": "Current password"
-      }
+      },
+      "unknownDevice": "Unknown Device",
+      "unknownBrowser": "Unknown Browser",
+      "unknownOS": "Unknown OS"
     }
   },
   "admin": {
@@ -816,7 +828,10 @@
         "updateSuccess": "Two-factor authentication policy updated.",
         "updateError": "Failed to update two-factor authentication policy.",
         "loadError": "Failed to load two-factor authentication policy."
-      }
+      },
+      "system": "System",
+      "roleUser": "User",
+      "pageInfo": "Page {{page}} of {{total}}"
     },
     "sessions": {
       "title": "Session Management",
@@ -843,7 +858,8 @@
       "confirmRevokeButton": "Revoke",
       "currentBadge": "Current",
       "confirmRevokeAllForUser": "Are you sure you want to revoke ALL sessions for user \"{{username}}\"? They will be logged out of all devices.",
-      "confirmRevokeAllForAllUsers": "Are you sure you want to revoke ALL sessions for ALL users? All users will be logged out of all devices."
+      "confirmRevokeAllForAllUsers": "Are you sure you want to revoke ALL sessions for ALL users? All users will be logged out of all devices.",
+      "revokeSessionAriaLabel": "Revoke session"
     }
   },
   "accessibility": {
@@ -861,7 +877,8 @@
       "adminPageNavigation": "Admin page navigation",
       "adminPageNavigationMobile": "Admin page navigation (mobile)",
       "toggleMenu": "Toggle menu",
-      "togglePasswordVisibility": "Toggle password visibility"
+      "togglePasswordVisibility": "Toggle password visibility",
+      "mainNavigation": "Main navigation"
     },
     "keyboardHelp": {
       "title": "Keyboard Shortcuts and Landmarks",
@@ -1037,5 +1054,8 @@
       "prompt": "Prompts",
       "skill": "Skills"
     }
+  },
+  "footer": {
+    "sourceCode": "Source code on GitHub"
   }
 }
