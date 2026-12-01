@@ -4,6 +4,7 @@
 2. Follow established architectural patterns (see [architecture.md](architecture.md)); consider downstream effects.
 3. Implement, then update tests to keep coverage ≥85%.
 4. Frontend changes: run `npm run typecheck` (TypeScript changes are not live until compiled) and `npm run lint`.
+   For changes to visible or announced text, complete the [internationalization checks](frontend.md#internationalization) before considering the work done.
    Anything changed under `src/web/static/` (locales, CSS, JS) also needs a `CACHE_VERSION` bump in `src/web/static/ts/sw.ts` **every time**, not once per branch; see [frontend.md](frontend.md#service-worker-cache-versioning).
 5. Run relevant tests (`make test`, or a targeted `python3 -m pytest`/`npm run test:unit` — see [testing.md](testing.md)) before considering the change done.
 6. Update `CHANGELOG.md` with user-facing changes.

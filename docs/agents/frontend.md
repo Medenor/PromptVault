@@ -169,10 +169,11 @@ Tailwind utility classes only; no custom CSS unless truly unavoidable (animation
 
 ## Internationalization
 
-- All UI strings use i18next translation keys.
-- Languages: English (en), French (fr), Spanish (es), German (de).
-- Files: JSON in [`src/web/static/locales/`](../../src/web/static/locales/).
-- Users can switch language without restarting.
+- Route every new or changed visible or screen-reader-announced string through i18next. Check both template markup and TypeScript-rendered content, including accessible names, tooltips, placeholders, empty states, errors, and fallback labels. Translate user-facing labels for API status values and unknown-value sentinels at the display boundary.
+- Add or update every affected key in English (`en`), French (`fr`), Spanish (`es`), and German (`de`) in the [locale JSON files](../../src/web/static/locales/) in the same change. Check template attributes and every value used to construct dynamic keys. English fallback can hide missing translations during manual checks.
+- Pass `count` for plurals and use i18next's locale-specific suffixes, such as `_one` and `_other`. Keep interpolation variables consistent across translations and check representative counts, including 0, 1, and multiple items, against the locale's plural rules. Use the same product terms across screens, including “prompt” in French.
+- Verify affected UI states in English and an affected non-English locale, including empty and fallback states. Switch languages with the page open and check that visible text and accessible labels update without a restart. Look for raw dotted keys, unintended English, and duplicate messages.
+- When fixing a localization regression, add a focused automated check for the reported failure. Check affected key and plural coverage in all four real locale files, and exercise the rendered state when the defect involves presentation or behavior. English-derived types and server-rendered snapshots alone cannot verify client-side translation.
 
 ## Service Worker cache versioning
 
