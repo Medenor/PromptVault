@@ -22,6 +22,7 @@ import {
   formatDate,
   getStatusClass,
   getStatusText,
+  getRoleTranslationKey,
   getTranslatedRole,
   renderUsersTable,
   updatePagination,
@@ -128,6 +129,7 @@ export async function viewUser(userId: string): Promise<void> {
                 class="inline-block px-3 py-1 rounded-full text-xs font-medium ${raw(
                   roleBadgeClass
                 )}"
+                data-i18n="${getRoleTranslationKey(user.role) ?? ''}"
                 >${getTranslatedRole(user.role)}</span
               >
             </div>

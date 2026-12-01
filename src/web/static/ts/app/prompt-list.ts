@@ -5,7 +5,7 @@
  */
 
 import type { ItemResponse, PromptListResponse } from '@/types';
-import { t } from '@/utils/i18n';
+import { setTranslatedText, t } from '@/utils/i18n';
 import { apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import {
@@ -212,30 +212,8 @@ export async function performSearch(): Promise<void> {
 function updateSearchResultsInfo(prompts: Record<string, ItemResponse>, totalCount: number): void {
   const resultCount = Object.keys(prompts || {}).length;
   const searchResultsInfo = document.getElementById('search-results-info');
-  const promptsListEl = document.getElementById('prompts-list');
-
-  // Handle empty results
   if (resultCount === 0) {
-    // Show "No results found" message
-    if (searchResultsInfo) {
-      searchResultsInfo.className =
-        'mb-4 px-4 py-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-sm';
-      searchResultsInfo.textContent = t('search.noResultsInfo');
-      showElement(searchResultsInfo);
-    }
-
-    // Show empty state in prompts list
-    if (promptsListEl) {
-      // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-      promptsListEl.innerHTML = `<div class="col-span-full text-center text-gray-500 py-12">${t('search.noResultsMessage')}</div>`;
-    }
-
-    // Hide clear filters button
-    const clearAllFiltersBtn = document.getElementById('clear-all-filters-btn');
-    if (clearAllFiltersBtn) {
-      hideElement(clearAllFiltersBtn);
-    }
-
+    hideElement(document.getElementById('clear-all-filters-btn'));
     return;
   }
 
@@ -336,10 +314,20 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   // Handle case when there are no prompts at all
   if (Object.keys(prompts).length === 0) {
     // Determine if this is a search/filter result or truly no prompts
-    const hasActiveFilters = isAnyFilterActive();
+    const query = paginationState.activeFilters.searchTerm;
+    const hasActiveFilters = query || isAnyFilterActive() || searchState.caseSensitive;
 
     if (hasActiveFilters) {
-      // Show search empty state
+      const title = document.getElementById('search-empty-title');
+      if (title) {
+        setTranslatedText(
+          title,
+          query
+            ? 'emptyStates.noSearchResults.titleWithQuery'
+            : 'emptyStates.noSearchResults.title',
+          { query }
+        );
+      }
       showElement(searchEmptyState);
       hideElement(promptsEmptyState);
       hideElement(container);
