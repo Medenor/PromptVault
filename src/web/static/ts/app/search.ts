@@ -6,9 +6,11 @@
 
 import { debounce } from '@/utils/debounce';
 import { closeSearchOverlay, isSearchOverlayOpen } from '@/search-overlay';
+import { closeMobileDrawer } from '@/mobile-nav';
 import { hideElement, toggleElement } from './shared';
 import { syncFilterListsRovingTabindex } from './keyboard-nav';
-import { closePromptEditorForListChange, loadPrompts, performSearch } from './prompt-list';
+import { loadPrompts, performSearch, requestPromptEditorClose } from './prompt-list';
+import { hasUnsavedPromptChanges } from './prompt-editor-guard';
 import { isAnyFilterActive, searchState } from './prompt-filters';
 
 // How long the search overlay stays open, with no typing, after results load
@@ -65,38 +67,9 @@ export function setupSearchEventListeners(clearAllFilters: () => void): void {
     clearBtn?.addEventListener('click', () => clearSearchTerm(inputId));
   }
 
-  // Case sensitive toggle (desktop)
-  const caseSensitiveToggle = document.getElementById(
-    'case-sensitive-toggle'
-  ) as HTMLInputElement | null;
-  if (caseSensitiveToggle) {
-    caseSensitiveToggle.addEventListener('change', (event) => {
-      const target = event.target as HTMLInputElement | null;
-      searchState.caseSensitive = target?.checked ?? false;
-      // Sync mobile checkbox
-      const caseSensitiveToggleMobile = document.getElementById(
-        'case-sensitive-toggle-mobile'
-      ) as HTMLInputElement | null;
-      if (caseSensitiveToggleMobile) caseSensitiveToggleMobile.checked = searchState.caseSensitive;
-      void performSearch();
-    });
-  }
-
-  // Case sensitive toggle (mobile)
-  const caseSensitiveToggleMobile = document.getElementById(
-    'case-sensitive-toggle-mobile'
-  ) as HTMLInputElement | null;
-  if (caseSensitiveToggleMobile) {
-    caseSensitiveToggleMobile.addEventListener('change', (event) => {
-      const target = event.target as HTMLInputElement | null;
-      searchState.caseSensitive = target?.checked ?? false;
-      // Sync desktop checkbox
-      const caseSensitiveToggle = document.getElementById(
-        'case-sensitive-toggle'
-      ) as HTMLInputElement | null;
-      if (caseSensitiveToggle) caseSensitiveToggle.checked = searchState.caseSensitive;
-      void performSearch();
-    });
+  const handleCaseSensitiveFilter = checkboxFilterHandler('case-sensitive-toggle', 'caseSensitive');
+  for (const id of ['case-sensitive-toggle', 'case-sensitive-toggle-mobile']) {
+    document.getElementById(id)?.addEventListener('change', handleCaseSensitiveFilter);
   }
 
   // Clear all filters button (desktop)
@@ -110,6 +83,35 @@ export function setupSearchEventListeners(clearAllFilters: () => void): void {
   if (clearAllFiltersBtnMobile) {
     clearAllFiltersBtnMobile.addEventListener('click', clearAllFilters);
   }
+}
+
+function applyFilterChange(action: () => void): void {
+  if (hasUnsavedPromptChanges()) {
+    // Release mobile focus traps before the discard dialog opens.
+    closeMobileDrawer();
+    closeSearchOverlay();
+  }
+  requestPromptEditorClose(action);
+}
+
+function checkboxFilterHandler(
+  id: string,
+  key: 'caseSensitive' | 'favorites' | 'sharedWithMe'
+): (event: Event) => void {
+  return (event) => {
+    const target = event.target as HTMLInputElement | null;
+    if (!target) return;
+    const checked = target.checked;
+    target.checked = searchState[key];
+    applyFilterChange(() => {
+      searchState[key] = checked;
+      for (const controlId of [id, `${id}-mobile`]) {
+        const control = document.querySelector<HTMLInputElement>(`#${controlId}`);
+        if (control) control.checked = checked;
+      }
+      void performSearch();
+    });
+  };
 }
 
 /** Show each search input's inline × button only while it has text. */
@@ -133,25 +135,27 @@ export function updateSearchClearButtons(): void {
 
 /** Clear only the search term (all synced inputs), preserving other active filters. */
 export function clearSearchTerm(sourceInputId: string): void {
-  searchState.searchTerm = '';
+  applyFilterChange(() => {
+    searchState.searchTerm = '';
 
-  const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
-  const searchInputMobile = document.getElementById(
-    'search-input-mobile'
-  ) as HTMLInputElement | null;
-  const searchInputOverlay = document.getElementById(
-    'search-input-overlay'
-  ) as HTMLInputElement | null;
-  if (searchInput) searchInput.value = '';
-  if (searchInputMobile) searchInputMobile.value = '';
-  if (searchInputOverlay) searchInputOverlay.value = '';
+    const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+    const searchInputMobile = document.getElementById(
+      'search-input-mobile'
+    ) as HTMLInputElement | null;
+    const searchInputOverlay = document.getElementById(
+      'search-input-overlay'
+    ) as HTMLInputElement | null;
+    if (searchInput) searchInput.value = '';
+    if (searchInputMobile) searchInputMobile.value = '';
+    if (searchInputOverlay) searchInputOverlay.value = '';
 
-  updateSearchClearButtons();
+    updateSearchClearButtons();
 
-  const sourceInput = document.getElementById(sourceInputId) as HTMLInputElement | null;
-  sourceInput?.focus();
+    const sourceInput = document.getElementById(sourceInputId) as HTMLInputElement | null;
+    sourceInput?.focus();
 
-  void performSearch();
+    void performSearch();
+  });
 }
 
 function handleSearchInput(event: Event): void {
@@ -160,31 +164,35 @@ function handleSearchInput(event: Event): void {
     return;
   }
   const searchTerm = target.value;
-  searchState.searchTerm = searchTerm;
+  if (hasUnsavedPromptChanges()) target.value = searchState.searchTerm;
+  applyFilterChange(() => {
+    target.value = searchTerm;
+    searchState.searchTerm = searchTerm;
 
-  // Sync all search inputs (desktop, mobile drawer, mobile overlay)
-  const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
-  const searchInputMobile = document.getElementById(
-    'search-input-mobile'
-  ) as HTMLInputElement | null;
-  const searchInputOverlay = document.getElementById(
-    'search-input-overlay'
-  ) as HTMLInputElement | null;
-  if (searchInput && target.id !== 'search-input') searchInput.value = searchTerm;
-  if (searchInputMobile && target.id !== 'search-input-mobile')
-    searchInputMobile.value = searchTerm;
-  if (searchInputOverlay && target.id !== 'search-input-overlay')
-    searchInputOverlay.value = searchTerm;
+    // Sync all search inputs (desktop, mobile drawer, mobile overlay)
+    const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+    const searchInputMobile = document.getElementById(
+      'search-input-mobile'
+    ) as HTMLInputElement | null;
+    const searchInputOverlay = document.getElementById(
+      'search-input-overlay'
+    ) as HTMLInputElement | null;
+    if (searchInput && target.id !== 'search-input') searchInput.value = searchTerm;
+    if (searchInputMobile && target.id !== 'search-input-mobile')
+      searchInputMobile.value = searchTerm;
+    if (searchInputOverlay && target.id !== 'search-input-overlay')
+      searchInputOverlay.value = searchTerm;
 
-  updateSearchClearButtons();
+    updateSearchClearButtons();
 
-  // Clear previous overlay-close timeout
-  if (overlayCloseTimeout) {
-    clearTimeout(overlayCloseTimeout);
-    overlayCloseTimeout = null;
-  }
+    // Clear previous overlay-close timeout
+    if (overlayCloseTimeout) {
+      clearTimeout(overlayCloseTimeout);
+      overlayCloseTimeout = null;
+    }
 
-  debouncedSearch(target.id === 'search-input-overlay');
+    debouncedSearch(target.id === 'search-input-overlay');
+  });
 }
 
 const debouncedSearch = debounce((isOverlayInput: boolean) => {
@@ -203,7 +211,8 @@ const debouncedSearch = debounce((isOverlayInput: boolean) => {
 export function handleCategoryFilter(event: Event): void {
   const target = event.target as HTMLElement | null;
   const item = target?.closest('li');
-  if (item) {
+  if (!item) return;
+  applyFilterChange(() => {
     // Update active state in both desktop and mobile lists
     document.querySelectorAll('#categories-list li').forEach((li) => li.classList.remove('active'));
     document
@@ -227,13 +236,14 @@ export function handleCategoryFilter(event: Event): void {
     // Update search state and trigger search
     searchState.category = category;
     void performSearch();
-  }
+  });
 }
 
 export function handleTagFilter(event: Event): void {
   const target = event.target as HTMLElement | null;
   const item = target?.closest('li');
-  if (item) {
+  if (!item) return;
+  applyFilterChange(() => {
     // Update active state in both desktop and mobile lists
     document.querySelectorAll('#tags-list li').forEach((li) => li.classList.remove('active'));
     document
@@ -255,30 +265,10 @@ export function handleTagFilter(event: Event): void {
     // Update search state and trigger search
     searchState.tag = tag;
     void performSearch();
-  }
+  });
 }
 
-export function handleFavoritesFilter(event: Event): void {
-  const target = event.target as HTMLInputElement | null;
-  if (!target) return;
-  // Update search state and trigger search
-  searchState.favorites = target.checked;
-
-  // Sync both checkboxes (desktop and mobile)
-  const favoritesFilter = document.getElementById('favorites-filter') as HTMLInputElement | null;
-  const favoritesFilterMobile = document.getElementById(
-    'favorites-filter-mobile'
-  ) as HTMLInputElement | null;
-
-  if (favoritesFilter && target.id !== 'favorites-filter') {
-    favoritesFilter.checked = searchState.favorites;
-  }
-  if (favoritesFilterMobile && target.id !== 'favorites-filter-mobile') {
-    favoritesFilterMobile.checked = searchState.favorites;
-  }
-
-  void performSearch();
-}
+export const handleFavoritesFilter = checkboxFilterHandler('favorites-filter', 'favorites');
 
 /**
  * Prompts / Skills type filter (011-skill-packages). Composes with every
@@ -288,19 +278,21 @@ export function handleItemTypeFilter(event: Event): void {
   const target = event.target as HTMLSelectElement | null;
   if (!target) return;
   const value = target.value;
-  searchState.itemType = value === 'prompt' || value === 'skill' ? value : 'all';
+  target.value = searchState.itemType;
+  applyFilterChange(() => {
+    searchState.itemType = value === 'prompt' || value === 'skill' ? value : 'all';
 
-  // Keep every type selector (desktop header, mobile drawer) in step.
-  document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {
-    select.value = searchState.itemType;
+    // Keep every type selector (desktop header, mobile drawer) in step.
+    document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {
+      select.value = searchState.itemType;
+    });
+
+    if (isAnyFilterActive()) {
+      void performSearch();
+    } else {
+      void loadPrompts();
+    }
   });
-
-  if (isAnyFilterActive()) {
-    void performSearch();
-  } else {
-    closePromptEditorForListChange();
-    void loadPrompts();
-  }
 }
 
 /**
@@ -310,31 +302,16 @@ export function handleItemTypeFilter(event: Event): void {
  * buildSearchUrl() by prompt-filters.ts, so all filters narrow the result
  * set together rather than being mutually exclusive.
  */
-export function handleSharedWithMeFilter(event: Event): void {
-  const target = event.target as HTMLInputElement | null;
-  if (!target) return;
-  // Update search state and trigger search
-  searchState.sharedWithMe = target.checked;
-
-  // Sync both checkboxes (desktop and mobile)
-  const sharedWithMeFilter = document.getElementById(
-    'shared-with-me-filter'
-  ) as HTMLInputElement | null;
-  const sharedWithMeFilterMobile = document.getElementById(
-    'shared-with-me-filter-mobile'
-  ) as HTMLInputElement | null;
-
-  if (sharedWithMeFilter && target.id !== 'shared-with-me-filter') {
-    sharedWithMeFilter.checked = searchState.sharedWithMe;
-  }
-  if (sharedWithMeFilterMobile && target.id !== 'shared-with-me-filter-mobile') {
-    sharedWithMeFilterMobile.checked = searchState.sharedWithMe;
-  }
-
-  void performSearch();
-}
+export const handleSharedWithMeFilter = checkboxFilterHandler(
+  'shared-with-me-filter',
+  'sharedWithMe'
+);
 
 export function clearAllFilters(): void {
+  applyFilterChange(resetFilters);
+}
+
+function resetFilters(): void {
   // Reset search state
   searchState.searchTerm = '';
   searchState.category = 'all';
@@ -450,6 +427,5 @@ export function clearAllFilters(): void {
   }
 
   // Load all prompts
-  closePromptEditorForListChange();
   void loadPrompts();
 }

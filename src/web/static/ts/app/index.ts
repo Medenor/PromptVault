@@ -24,15 +24,18 @@ import { logout, hideAuthOnlyElements, fetchRoleAndRevealAdmin } from '@/utils/a
 import { APP_COMPONENT, guardOnlineOnly, reportAppIssue } from './shared';
 import { addTooltips, initializeFilterListKeyboardNavigation } from './keyboard-nav';
 import {
+  handlePromptEditorPopState,
   initLoadErrorRetry,
   lastSelectedPromptId,
   loadMorePrompts,
   loadPrompts,
   performSearch,
   promptCache,
+  requestPromptEditorClose,
   setPaginationControlsVisible,
   setPaginationPageSize,
 } from './prompt-list';
+import { isConfirmingPromptDiscard } from './prompt-editor-guard';
 import { createShareModal } from '@/components/share-modal';
 import { openSkillDetail } from '@/skills/skill-detail';
 import { openSkillImportDialog } from '@/skills/skill-import';
@@ -59,7 +62,6 @@ import {
   deletePrompt,
   editPrompt,
   handlePromptSubmit,
-  hidePromptEditor,
   setPromptEditorRefreshCallbacks,
   showNewPromptForm,
   toggleFavorite,
@@ -156,6 +158,7 @@ function hideModal(): void {
 
 // Keyboard Shortcuts (Phase 6)
 function handleKeyboardShortcuts(event: KeyboardEvent): void {
+  if (event.defaultPrevented || isConfirmingPromptDiscard()) return;
   // Ctrl/Cmd + H: Open version history for last selected prompt
   if ((event.ctrlKey || event.metaKey) && event.key === 'h') {
     event.preventDefault();
@@ -173,16 +176,13 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
   }
 
   // Escape: Close modals.
-  // For views that pushed a history entry (editor, version-history), use
-  // history.back() so the entry is cleaned up; only do so when the view is
-  // actually visible to avoid spurious back-navigations.
   if (event.key === 'Escape') {
     const versionHistoryModal = document.getElementById('version-history-modal');
     const promptEditor = document.getElementById('prompt-editor');
     if (versionHistoryModal && !versionHistoryModal.classList.contains('hidden')) {
       history.back();
     } else if (promptEditor && !promptEditor.classList.contains('hidden')) {
-      history.back();
+      requestPromptEditorClose();
     }
     hideDiffModal();
     hideRevertConfirmationModal();
@@ -395,8 +395,8 @@ function setupEventListeners(): void {
   // New prompt button (mobile)
   const newPromptBtnMobile = document.getElementById('new-prompt-btn-mobile');
   newPromptBtnMobile?.addEventListener('click', () => {
-    showNewPromptForm();
     closeMobileDrawer();
+    showNewPromptForm();
   });
 
   // Import skill buttons (011-skill-packages)
@@ -439,7 +439,7 @@ function setupEventListeners(): void {
     void handlePromptSubmit(event as SubmitEvent);
   });
   const cancelBtn = document.getElementById('cancel-btn-edit-modal');
-  cancelBtn?.addEventListener('click', () => history.back());
+  cancelBtn?.addEventListener('click', () => requestPromptEditorClose());
   const suggestTagsBtn = document.getElementById('suggest-tags-btn');
   suggestTagsBtn?.addEventListener('click', () => {
     void handleSuggestTags();
@@ -497,16 +497,16 @@ function setupEventListeners(): void {
   categoriesList?.addEventListener('click', handleCategoryFilter);
   const categoriesListMobile = document.getElementById('categories-list-mobile');
   categoriesListMobile?.addEventListener('click', (event) => {
-    handleCategoryFilter(event);
     closeMobileDrawer();
+    handleCategoryFilter(event);
   });
 
   const tagsList = document.getElementById('tags-list');
   tagsList?.addEventListener('click', handleTagFilter);
   const tagsListMobile = document.getElementById('tags-list-mobile');
   tagsListMobile?.addEventListener('click', (event) => {
-    handleTagFilter(event);
     closeMobileDrawer();
+    handleTagFilter(event);
   });
   initializeFilterListKeyboardNavigation();
 
@@ -539,16 +539,13 @@ function setupEventListeners(): void {
     btn.addEventListener('click', hideVersionHistoryModal);
   });
 
-  // Back button closes modals/editor instead of leaving the app.
-  // When popstate fires we've already moved back in history, so event.state is
-  // the *previous* entry — not our pushed one. Check what's visible instead.
+  // Browser Back closes the topmost app view.
   window.addEventListener('popstate', () => {
     const versionHistoryModal = document.getElementById('version-history-modal');
-    const promptEditor = document.getElementById('prompt-editor');
     if (versionHistoryModal && !versionHistoryModal.classList.contains('hidden')) {
       hideVersionHistoryModal();
-    } else if (promptEditor && !promptEditor.classList.contains('hidden')) {
-      hidePromptEditor();
+    } else {
+      handlePromptEditorPopState();
     }
   });
 

@@ -25,7 +25,15 @@ import {
   setSelectedTags,
 } from './tag-autocomplete';
 import { clearVersionCache } from './versions';
-import { promptCache } from './prompt-list';
+import { closePromptEditor, promptCache } from './prompt-list';
+import {
+  confirmPromptEditorDiscard,
+  getPromptEditorSession,
+  hasUnsavedPromptChanges,
+  isConfirmingPromptDiscard,
+  readPromptEditorFields,
+  startPromptEditorSession,
+} from './prompt-editor-guard';
 import type { PromptFieldError, PromptId } from './types';
 
 export interface PromptEditorRefreshCallbacks {
@@ -52,33 +60,33 @@ function requireCallbacks(): PromptEditorRefreshCallbacks {
 export function showNewPromptForm(): void {
   if (!guardOnlineOnly()) return;
 
-  const promptEditor = document.getElementById('prompt-editor');
-  const promptsList = document.getElementById('prompts-list');
-  const pullRefreshToolbar = document.getElementById('pull-refresh-toolbar');
-
-  history.pushState({ modal: 'editor' }, '');
-  showElement(promptEditor);
-  const promptForm = document.getElementById('prompt-form') as HTMLFormElement | null;
-  promptForm?.reset();
-  setSelectedTags([]);
-  const tagInput = getTagInputElement();
-  if (tagInput) {
-    tagInput.value = '';
-  }
-  hideElement(promptsList);
-  hideElement(pullRefreshToolbar);
-  requireCallbacks().setPaginationControlsVisible(false);
+  void confirmPromptEditorDiscard(() => {
+    openPromptEditor();
+    const form = document.querySelector<HTMLFormElement>('#prompt-form');
+    form?.reset();
+    if (form) {
+      delete form.dataset.mode;
+      delete form.dataset.id;
+    }
+    resetPromptEditorFields([]);
+    startPromptEditorSession();
+  });
 }
 
-export function hidePromptEditor(): void {
-  const promptEditor = document.getElementById('prompt-editor');
-  const promptsList = document.getElementById('prompts-list');
-  const pullRefreshToolbar = document.getElementById('pull-refresh-toolbar');
+function resetPromptEditorFields(tags: string[]): void {
+  clearPromptFormErrors();
+  setSelectedTags(tags);
+  const tagInput = getTagInputElement();
+  if (tagInput) tagInput.value = '';
+}
 
-  hideElement(promptEditor);
-  showElement(promptsList);
-  showElement(pullRefreshToolbar);
-  requireCallbacks().setPaginationControlsVisible(true);
+function openPromptEditor(): void {
+  const editor = document.getElementById('prompt-editor');
+  if (editor?.classList.contains('hidden')) history.pushState({ modal: 'editor' }, '');
+  showElement(editor);
+  hideElement(document.getElementById('prompts-list'));
+  hideElement(document.getElementById('pull-refresh-toolbar'));
+  requireCallbacks().setPaginationControlsVisible(false);
 }
 
 export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
@@ -91,11 +99,15 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
 
   if (!guardOnlineOnly()) return;
 
+  const session = getPromptEditorSession();
+  if (!session || session.saving) return;
+
   const tagInput = getTagInputElement();
   if (tagInput) {
     commitTagInput(tagInput);
   }
   const formData = new FormData(form);
+  const submittedFields = readPromptEditorFields();
   const isEditMode = form.dataset.mode === 'edit';
   const promptId = form.dataset.id;
 
@@ -148,6 +160,7 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
     return;
   }
 
+  session.saving = true;
   try {
     let url = '/api/prompts';
     let method = 'POST';
@@ -162,10 +175,20 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       body: formData,
     });
 
-    const responseData = (await response.json()) as { error?: string };
+    const responseData = (await response.json()) as { error?: string; prompt_id?: number };
 
     if (response.ok) {
-      history.back();
+      if (getPromptEditorSession() === session) {
+        session.baseline = submittedFields;
+        if (!isEditMode && responseData.prompt_id !== undefined) {
+          form.dataset.mode = 'edit';
+          form.dataset.id = String(responseData.prompt_id);
+        }
+        // Keep edits made after submission and honor any pending exit decision.
+        if (!hasUnsavedPromptChanges() && !isConfirmingPromptDiscard()) {
+          closePromptEditor();
+        }
+      }
       // Clear version cache for this prompt since a new version was created
       clearVersionCache(promptId);
       const callbacks = requireCallbacks();
@@ -177,9 +200,6 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       }
       void loadAvailableTags(); // Refresh tag counts for autocomplete
       void callbacks.loadTags(); // Refresh sidebar tag list
-      // Reset form mode
-      delete form.dataset.mode;
-      delete form.dataset.id;
     } else {
       showNotification(
         `${t('messages.error')}: ${responseData.error || t('messages.unknownError')}`,
@@ -192,6 +212,8 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       promptId: promptId || null,
     });
     showNotification(t('messages.error'), 'error');
+  } finally {
+    session.saving = false;
   }
 }
 
@@ -460,32 +482,30 @@ export async function editPrompt(id: PromptId): Promise<void> {
   }
 
   try {
-    // Show editor without resetting form
-    history.pushState({ modal: 'editor' }, '');
-    showElement(document.getElementById('prompt-editor'));
-    hideElement(document.getElementById('prompts-list'));
-    hideElement(document.getElementById('pull-refresh-toolbar'));
-    requireCallbacks().setPaginationControlsVisible(false);
+    await confirmPromptEditorDiscard(() => {
+      openPromptEditor();
 
-    // Populate form
-    const promptTitle = document.getElementById('prompt-title') as HTMLInputElement | null;
-    const promptContent = document.getElementById('prompt-content') as HTMLTextAreaElement | null;
-    const promptCategory = document.getElementById('prompt-category') as HTMLInputElement | null;
-    const commitMessage = document.getElementById('commit-message') as HTMLInputElement | null;
-    if (promptTitle) promptTitle.value = prompt.title || '';
-    if (promptContent) promptContent.value = prompt.prompt || '';
-    if (promptCategory) promptCategory.value = prompt.category || '';
-    setSelectedTags(prompt.tags ? prompt.tags : []);
-    if (commitMessage) commitMessage.value = ''; // Clear commit message for new edit
-    const semVerInput = document.getElementById('semantic-version') as HTMLInputElement | null;
-    if (semVerInput) semVerInput.value = prompt.semantic_version || '';
+      // Populate form
+      const promptTitle = document.getElementById('prompt-title') as HTMLInputElement | null;
+      const promptContent = document.getElementById('prompt-content') as HTMLTextAreaElement | null;
+      const promptCategory = document.getElementById('prompt-category') as HTMLInputElement | null;
+      const commitMessage = document.getElementById('commit-message') as HTMLInputElement | null;
+      if (promptTitle) promptTitle.value = prompt.title || '';
+      if (promptContent) promptContent.value = prompt.prompt || '';
+      if (promptCategory) promptCategory.value = prompt.category || '';
+      resetPromptEditorFields(prompt.tags ?? []);
+      if (commitMessage) commitMessage.value = ''; // Clear commit message for new edit
+      const semVerInput = document.getElementById('semantic-version') as HTMLInputElement | null;
+      if (semVerInput) semVerInput.value = prompt.semantic_version || '';
 
-    // Change form to update mode
-    const form = document.getElementById('prompt-form') as HTMLFormElement | null;
-    if (form) {
-      form.dataset.mode = 'edit';
-      form.dataset.id = id;
-    }
+      // Change form to update mode
+      const form = document.getElementById('prompt-form') as HTMLFormElement | null;
+      if (form) {
+        form.dataset.mode = 'edit';
+        form.dataset.id = id;
+      }
+      startPromptEditorSession();
+    });
   } catch (error) {
     reportAppIssue('loadPromptForEdit', error, { promptId: id });
   }

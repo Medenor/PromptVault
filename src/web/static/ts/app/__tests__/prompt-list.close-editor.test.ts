@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('i18next', () => ({ default: { t: vi.fn((key: string) => key), language: 'en' } }));
 
-import { closePromptEditorForListChange } from '../prompt-list';
+import { closePromptEditor } from '../prompt-list';
 
 function mount(editorHidden: boolean): void {
   document.body.innerHTML = `
@@ -18,14 +18,14 @@ function mount(editorHidden: boolean): void {
   `;
 }
 
-describe('closePromptEditorForListChange', () => {
+describe('closePromptEditor', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
   });
 
   it('hides an open editor and restores the list and toolbar', () => {
     mount(false);
-    closePromptEditorForListChange();
+    closePromptEditor();
     expect(document.getElementById('prompt-editor')?.classList.contains('hidden')).toBe(true);
     expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(false);
     expect(document.getElementById('pull-refresh-toolbar')?.classList.contains('hidden')).toBe(
@@ -35,7 +35,7 @@ describe('closePromptEditorForListChange', () => {
 
   it('leaves the page untouched when the editor is already closed', () => {
     mount(true);
-    closePromptEditorForListChange();
+    closePromptEditor();
     expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(true);
   });
 });

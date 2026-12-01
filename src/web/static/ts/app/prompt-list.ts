@@ -19,6 +19,11 @@ import { applyPromptColorStyles } from './colors';
 import { hideElement, reportAppIssue, showElement, toggleElement } from './shared';
 import { initializePromptsListKeyboardNavigation } from './keyboard-nav';
 import { buildSearchUrl, currentFilters, isAnyFilterActive, searchState } from './prompt-filters';
+import {
+  confirmPromptEditorDiscard,
+  endPromptEditorSession,
+  hasUnsavedPromptChanges,
+} from './prompt-editor-guard';
 import { createPromptElement, setLastSelectedPromptIdSetter } from './prompt-card';
 
 export let promptCache: Record<string, ItemResponse> = {};
@@ -49,7 +54,9 @@ export function updateLoadMoreControl(): void {
   if (!loadMoreBtn || !loadMoreContainer) {
     return;
   }
-  toggleElement(loadMoreContainer, paginationState.hasNext);
+  const editor = document.getElementById('prompt-editor');
+  const listVisible = !editor || editor.classList.contains('hidden');
+  toggleElement(loadMoreContainer, listVisible && paginationState.hasNext);
   loadMoreBtn.disabled = paginationState.isLoadingMore;
   loadMoreBtn.textContent = paginationState.isLoadingMore
     ? t('messages.loading')
@@ -135,19 +142,35 @@ export function setPaginationPageSize(size: PageSize): void {
 }
 
 /**
- * Close the prompt editor if it is open and restore the list view.
- * A new search/filter replaces the list, so an editor opened for a prompt
- * from the previous results must not stay visible.
+ * Close the editor after a successful save or an approved exit.
  */
-export function closePromptEditorForListChange(): void {
+export function closePromptEditor(): void {
   const promptEditor = document.getElementById('prompt-editor');
   if (!promptEditor || promptEditor.classList.contains('hidden')) {
     return;
   }
+  endPromptEditorSession();
   hideElement(promptEditor);
   showElement(document.getElementById('prompts-list'));
   showElement(document.getElementById('pull-refresh-toolbar'));
   setPaginationControlsVisible(true);
+  if (history.state?.modal === 'editor') history.back();
+}
+
+export function requestPromptEditorClose(afterClose?: () => void): void {
+  void confirmPromptEditorDiscard(() => {
+    closePromptEditor();
+    afterClose?.();
+  });
+}
+
+export function handlePromptEditorPopState(): void {
+  const editor = document.getElementById('prompt-editor');
+  if (!editor || editor.classList.contains('hidden') || history.state?.modal === 'editor') return;
+  // Back already moved to the list entry. Restore the editor entry before
+  // asking so that Keep editing also preserves the next Back action.
+  if (hasUnsavedPromptChanges()) history.pushState({ modal: 'editor' }, '');
+  requestPromptEditorClose();
 }
 
 export async function performSearch(): Promise<void> {
@@ -155,7 +178,6 @@ export async function performSearch(): Promise<void> {
     return; // Don't start new search if one is already running
   }
 
-  closePromptEditorForListChange();
   searchState.isLoading = true;
 
   // Any filter change (this is only called on filter change or initial
@@ -359,7 +381,8 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   // Hide empty states and show prompts container
   hideElement(promptsEmptyState);
   hideElement(searchEmptyState);
-  showElement(container);
+  const editor = document.getElementById('prompt-editor');
+  toggleElement(container, !editor || editor.classList.contains('hidden'));
 
   for (const [id, prompt] of Object.entries(prompts)) {
     const promptElement = createPromptElement(id, prompt);
