@@ -76,7 +76,9 @@ function translateCharCounter(
 
   const remaining = getRemainingChars(length, maxLength);
   const translationKey = remaining === 1 ? 'validation.charRemaining' : 'validation.charsRemaining';
-  const state = getValidationState(length, maxLength, required, true);
+  // Counters stay neutral until a limit is near or exceeded; an empty required
+  // field is not an error before the user interacts with it.
+  const state = getValidationState(length, maxLength, required && length > 0, true);
 
   counter.textContent = i18next.t(translationKey, { count: remaining });
   counter.className = `char-counter char-counter-${state}`;
@@ -245,6 +247,9 @@ export function refreshValidationText(): void {
         }
         counter.textContent = counterText;
       }
+      counter.className = `char-counter char-counter-${
+        tagCount > MAX_TAG_COUNT ? 'error' : tagCount >= MAX_TAG_COUNT * 0.9 ? 'warning' : 'valid'
+      }`;
     }
 
     if (duplicatesEl) {
@@ -672,6 +677,8 @@ if (document.readyState === 'loading') {
 } else {
   initAllValidations();
 }
+
+document.addEventListener('promptvault:editor-populated', refreshValidationText);
 
 // Refresh counters and error text when i18n initializes or language changes
 if (i18next.isInitialized) {
