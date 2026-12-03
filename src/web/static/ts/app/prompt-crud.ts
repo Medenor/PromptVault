@@ -504,6 +504,8 @@ export async function editPrompt(id: PromptId): Promise<void> {
         form.dataset.mode = 'edit';
         form.dataset.id = id;
       }
+      // Counters must reflect the loaded content before any typing.
+      document.dispatchEvent(new CustomEvent('promptvault:editor-populated'));
       startPromptEditorSession();
     });
   } catch (error) {

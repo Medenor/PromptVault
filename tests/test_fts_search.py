@@ -12,6 +12,7 @@ import sqlite3
 import uuid
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from src.db.models import Category, Prompt, User
@@ -365,3 +366,94 @@ class TestFallbackSanitizationAndPhrases:
 
         assert phrase_hit.id in result_ids
         assert words_out_of_order.id not in result_ids
+
+
+class TestSearchPageConsistency:
+    """Issue #140: rows and total come from one criteria set and one FTS lookup."""
+
+    def test_rows_and_total_agree_across_pages(self, fts_dialect_matrix: Session):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        for i in range(5):
+            _make_prompt(session, user, category, title=f"Widget {i}")
+        session.commit()
+
+        repo = PromptRepository(session)
+        seen = []
+        for offset in (0, 2, 4, 10):  # last offset is out of range
+            items, total = repo.search_page(query="widget", limit=2, offset=offset)
+            assert total == 5
+            seen += [p.id for p, _ in items]
+        assert len(seen) == len(set(seen)) == 5
+
+    def test_no_match_reports_zero_total(self, fts_dialect_matrix: Session):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        _make_prompt(session, user, _make_category(session), title="Something")
+        session.commit()
+
+        page = PromptRepository(session).search_page(query="nonexistentterm")
+        assert page.items == []
+        assert page.total == 0
+
+    def test_native_matching_runs_once_per_page_request(
+        self, fts_dialect_matrix: Session, monkeypatch
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        _make_prompt(session, user, _make_category(session), title="Widget")
+        session.commit()
+
+        repo = PromptRepository(session)
+        calls = []
+        original = repo._fts_matches
+        monkeypatch.setattr(
+            repo, "_fts_matches", lambda q: calls.append(q) or original(q)
+        )
+        repo.search_page(query="widget", limit=10)
+        assert len(calls) == 1
+
+    def test_fts_error_falls_back_for_rows_and_total(
+        self, fts_dialect_matrix: Session, monkeypatch
+    ):
+        from sqlalchemy.exc import OperationalError
+
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        _make_prompt(session, user, _make_category(session), title="Widget one")
+        session.commit()
+
+        repo = PromptRepository(session)
+
+        def boom(_query):
+            # A real failing statement: on PostgreSQL this aborts the
+            # transaction unless the lookup is isolated in a savepoint.
+            try:
+                session.execute(text("SELECT * FROM table_that_does_not_exist"))
+            except Exception as exc:
+                raise OperationalError("stmt", {}, exc) from exc
+
+        monkeypatch.setattr(repo, "_fts_matches", boom)
+        items, total = repo.search_page(query="widget")
+        assert total == 1
+        assert [p.title for p, _ in items] == ["Widget one"]
+        # Session remains usable after the fallback.
+        assert repo.count(query="widget") == 1
+
+    def test_unranked_and_case_sensitive_totals_match_rows(
+        self, fts_dialect_matrix: Session
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        for i in range(3):
+            _make_prompt(session, user, category, title=f"Gadget {i}")
+        _make_prompt(session, user, category, title="gadget lower")
+        session.commit()
+
+        repo = PromptRepository(session)
+        items, total = repo.search_page(query="Gadget", case_sensitive=True, limit=2)
+        assert (len(items), total) == (2, 3)
+        items, total = repo.search_page(query="gadget", ranked=False, limit=10)
+        assert (len(items), total) == (4, 4)

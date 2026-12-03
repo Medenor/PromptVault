@@ -148,16 +148,9 @@ async def list_prompts(
     visible_to_user_id = _visibility_scope(user)
     shared_only = filter == "shared-with-me"
     type_filter = _item_type_arg(item_type)
-    total_count = prompt_repo.count(
-        visible_to_user_id=visible_to_user_id,
-        shared_only=shared_only,
-        item_type=type_filter,
-    )
-    # Use search() rather than get_all() so results are stably ordered
-    # (get_all() has no ORDER BY, which makes OFFSET/LIMIT pagination
-    # non-deterministic across pages). No search query here, so search()
-    # takes the plain-listing path regardless of `ranked`.
-    prompts = prompt_repo.search(
+    # No search query here, so the plain-listing path applies regardless of
+    # `ranked`; results are stably ordered (get_all() has no ORDER BY).
+    prompts, total_count = prompt_repo.search_page(
         limit=limit,
         offset=(page - 1) * limit,
         visible_to_user_id=visible_to_user_id,
@@ -290,18 +283,7 @@ async def search_prompts(
     visible_to_user_id = _visibility_scope(user)
     shared_only = filter == "shared-with-me"
 
-    total_count = prompt_repo.count(
-        query=search_query,
-        category=category_filter,
-        tags=tag_filter,
-        favorite=favorite_filter,
-        case_sensitive=case_sensitive,
-        visible_to_user_id=visible_to_user_id,
-        shared_only=shared_only,
-        ranked=ranked,
-        item_type=_item_type_arg(item_type),
-    )
-    prompts = prompt_repo.search(
+    prompts, total_count = prompt_repo.search_page(
         query=search_query,
         category=category_filter,
         tags=tag_filter,

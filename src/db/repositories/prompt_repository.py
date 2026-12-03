@@ -41,6 +41,13 @@ class RankedMatch(NamedTuple):
     match_context: str | None
 
 
+class SearchPage(NamedTuple):
+    """One page of search rows plus the total for the same criteria."""
+
+    items: list[tuple[Prompt, str | None]]
+    total: int
+
+
 class PromptRepository(BaseRepository[Prompt]):
     """Repository for Prompt model with search and filtering.
 
@@ -251,6 +258,142 @@ class PromptRepository(BaseRepository[Prompt]):
             )
         )
 
+    def _resolve_fts(self, query: str) -> dict[int, RankedMatch] | None:
+        """Run native full-text matching once and decide on fallback.
+
+        Returns the match map (possibly empty: a valid query nothing matches),
+        or ``None`` when the caller must use substring matching — the query
+        sanitized to empty, or the engine raised an operational/parse error
+        (FR-010/FR-011).
+
+        On PostgreSQL a failed statement aborts the surrounding transaction,
+        so the lookup runs in a SAVEPOINT that is rolled back on error and the
+        fallback queries can still run.
+        """
+        try:
+            if active_dialect(self.session) == "postgresql":
+                with self.session.begin_nested():
+                    return self._fts_matches(query)
+            return self._fts_matches(query)
+        except OperationalError, ProgrammingError:
+            logger.warning(
+                "FTS query failed; falling back to substring search", exc_info=True
+            )
+            return None
+
+    def _substring_query(
+        self,
+        query: str | None,
+        category: str | None,
+        tags: list[str] | None,
+        favorite: bool | None,
+        case_sensitive: bool,
+        visible_to_user_id: str | None,
+        shared_only: bool,
+        item_type: str | None,
+    ):
+        """Build the substring/unranked query (also the FTS fallback)."""
+        q = self.session.query(Prompt)
+        if query:
+            q = self._apply_substring_query_filter(q, query, case_sensitive)
+        return self._apply_common_filters(
+            q, category, tags, favorite, visible_to_user_id, shared_only, item_type
+        )
+
+    def _search_page(
+        self,
+        query: str | None,
+        category: str | None,
+        tags: list[str] | None,
+        favorite: bool | None,
+        limit: int | None,
+        offset: int,
+        case_sensitive: bool,
+        visible_to_user_id: str | None,
+        shared_only: bool,
+        ranked: bool,
+        item_type: str | None,
+        with_total: bool,
+        with_rows: bool = True,
+    ) -> SearchPage:
+        """Build one page (and optionally the total) from a single criteria set."""
+        use_fts = bool(query) and ranked and not case_sensitive
+        matches = self._resolve_fts(query) if use_fts and query else None
+
+        if matches is not None:
+            if not matches:
+                return SearchPage([], 0)
+            q = self.session.query(Prompt).filter(Prompt.id.in_(matches.keys()))
+            q = self._apply_common_filters(
+                q, category, tags, favorite, visible_to_user_id, shared_only, item_type
+            )
+            prompts = q.all()
+            # Deterministic order: relevance (lower rank = more relevant), then
+            # id as a tiebreaker so OFFSET/LIMIT pagination is stable (FR-014).
+            prompts.sort(key=lambda p: (matches[p.id].rank, p.id))
+            page = prompts[offset:]
+            if limit:
+                page = page[:limit]
+            return SearchPage(
+                [(p, matches[p.id].match_context) for p in page], len(prompts)
+            )
+
+        q = self._substring_query(
+            query,
+            category,
+            tags,
+            favorite,
+            case_sensitive,
+            visible_to_user_id,
+            shared_only,
+            item_type,
+        )
+        total = q.count() if with_total else 0
+        if not with_rows:
+            return SearchPage([], total)
+        # Order by most recently updated (must come before limit/offset)
+        q = q.order_by(Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc())
+        q = q.offset(offset)
+        if limit:
+            q = q.limit(limit)
+        return SearchPage([(p, None) for p in q.all()], total)
+
+    def search_page(
+        self,
+        query: str | None = None,
+        category: str | None = None,
+        tags: list[str] | None = None,
+        favorite: bool | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+        case_sensitive: bool = False,
+        visible_to_user_id: str | None = None,
+        shared_only: bool = False,
+        ranked: bool = True,
+        item_type: str | None = None,
+    ) -> SearchPage:
+        """Return one page of results and the total for the same criteria.
+
+        Rows, snippets and total come from one criteria set and one
+        full-text lookup/fallback decision, so they cannot disagree. Empty and
+        out-of-range pages still report the real total. Arguments are those of
+        :meth:`search`.
+        """
+        return self._search_page(
+            query,
+            category,
+            tags,
+            favorite,
+            limit,
+            offset,
+            case_sensitive,
+            visible_to_user_id,
+            shared_only,
+            ranked,
+            item_type,
+            with_total=True,
+        )
+
     def search(
         self,
         query: str | None = None,
@@ -265,7 +408,7 @@ class PromptRepository(BaseRepository[Prompt]):
         ranked: bool = True,
         item_type: str | None = None,
     ) -> list[tuple[Prompt, str | None]]:
-        """Search prompts with multiple filters.
+        """Search prompts with multiple filters (rows only; see search_page()).
 
         Args:
             query: Text search in title, prompt content, and note
@@ -291,93 +434,21 @@ class PromptRepository(BaseRepository[Prompt]):
             List of (Prompt, match_context) tuples. ``match_context`` is a
             snippet with ``[[MATCH]]``/``[[/MATCH]]`` sentinels around hits,
             or None (no body snippet, ranked=False, or case_sensitive=True).
-
-        Example:
-            # Search for favorited marketing prompts
-            repo.search(query="email", category="Marketing", favorite=True)
         """
-        use_fts = query is not None and bool(query) and ranked and not case_sensitive
-
-        if use_fts and query is not None:
-            fts_result = self._try_fts_search(
-                query=query,
-                category=category,
-                tags=tags,
-                favorite=favorite,
-                limit=limit,
-                offset=offset,
-                visible_to_user_id=visible_to_user_id,
-                shared_only=shared_only,
-                item_type=item_type,
-            )
-            if fts_result is not None:
-                return fts_result
-            # Empty-after-sanitization or FTS error: fall through to substring path.
-
-        q = self.session.query(Prompt)
-
-        if query:
-            q = self._apply_substring_query_filter(q, query, case_sensitive)
-
-        q = self._apply_common_filters(
-            q, category, tags, favorite, visible_to_user_id, shared_only, item_type
-        )
-
-        # Order by most recently updated (must come before limit/offset)
-        q = q.order_by(Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc())
-
-        q = q.offset(offset)
-        if limit:
-            q = q.limit(limit)
-
-        return [(prompt, None) for prompt in q.all()]
-
-    def _try_fts_search(
-        self,
-        query: str,
-        category: str | None,
-        tags: list[str] | None,
-        favorite: bool | None,
-        limit: int | None,
-        offset: int,
-        visible_to_user_id: str | None,
-        shared_only: bool,
-        item_type: str | None = None,
-    ) -> list[tuple[Prompt, str | None]] | None:
-        """Attempt the ranked FTS path; returns None to signal fallback.
-
-        None means either the sanitized query was empty (FR-010/FR-011) or
-        the FTS engine raised an operational/parse error (FR-010) — in both
-        cases the caller falls back to the substring path.
-        """
-        try:
-            matches = self._fts_matches(query)
-        except OperationalError, ProgrammingError:
-            logger.warning(
-                "FTS query failed; falling back to substring search", exc_info=True
-            )
-            return None
-
-        if matches is None:
-            return None
-        if not matches:
-            return []
-
-        q = self.session.query(Prompt).filter(Prompt.id.in_(matches.keys()))
-        q = self._apply_common_filters(
-            q, category, tags, favorite, visible_to_user_id, shared_only, item_type
-        )
-
-        prompts = q.all()
-        # Deterministic order: relevance (lower rank = more relevant), then id
-        # as a tiebreaker so OFFSET/LIMIT pagination is stable (FR-014).
-        prompts.sort(key=lambda p: (matches[p.id].rank, p.id))
-
-        page = prompts[offset:]
-        if limit:
-            page = page[:limit]
-
-        return [(prompt, matches[prompt.id].match_context) for prompt in page]
+        return self._search_page(
+            query,
+            category,
+            tags,
+            favorite,
+            limit,
+            offset,
+            case_sensitive,
+            visible_to_user_id,
+            shared_only,
+            ranked,
+            item_type,
+            with_total=False,
+        ).items
 
     def count(
         self,
@@ -391,66 +462,27 @@ class PromptRepository(BaseRepository[Prompt]):
         ranked: bool = True,
         item_type: str | None = None,
     ) -> int:
-        """Count prompts matching the same filters as search().
+        """Count prompts matching the same criteria as search().
 
-        Mirrors search()'s filter-building logic exactly (minus limit/offset/
-        ordering) so total_count/total_pages reflect the same result set that
-        search() would page through (FR-008).
-
-        Args:
-            query: Text search in title, prompt content, and note
-            category: Filter by category name
-            tags: Filter by tag names (prompts with ANY of these tags)
-            favorite: Filter by favorite status (owned-only when
-                visible_to_user_id is set — see search())
-            case_sensitive: Enforce case-sensitive matching on query
-            visible_to_user_id: Scope results to this user's owned + shared +
-                legacy-public prompts (None = unscoped, e.g. admin)
-            shared_only: Narrow to prompts explicitly shared with
-                visible_to_user_id (excludes legacy_public and owned)
-            ranked: Use the FTS predicate (default True); must match search()
-            item_type: ``'prompt'``, ``'skill'`` or None for every item
-
-        Returns:
-            Total number of matching items
+        Count-only entry point (statistics, import/export); arguments are those
+        of :meth:`search`. Request paths that also need rows use
+        :meth:`search_page`.
         """
-        use_fts = query is not None and bool(query) and ranked and not case_sensitive
-
-        if use_fts and query is not None:
-            try:
-                matches = self._fts_matches(query)
-            except OperationalError, ProgrammingError:
-                logger.warning(
-                    "FTS count failed; falling back to substring count", exc_info=True
-                )
-                matches = None
-
-            if matches is not None:
-                if not matches:
-                    return 0
-                q = self.session.query(Prompt).filter(Prompt.id.in_(matches.keys()))
-                q = self._apply_common_filters(
-                    q,
-                    category,
-                    tags,
-                    favorite,
-                    visible_to_user_id,
-                    shared_only,
-                    item_type,
-                )
-                return q.count()
-            # Empty-after-sanitization or FTS error: fall through to substring path.
-
-        q = self.session.query(Prompt)
-
-        if query:
-            q = self._apply_substring_query_filter(q, query, case_sensitive)
-
-        q = self._apply_common_filters(
-            q, category, tags, favorite, visible_to_user_id, shared_only, item_type
-        )
-
-        return q.count()
+        return self._search_page(
+            query,
+            category,
+            tags,
+            favorite,
+            None,
+            0,
+            case_sensitive,
+            visible_to_user_id,
+            shared_only,
+            ranked,
+            item_type,
+            with_total=True,
+            with_rows=False,
+        ).total
 
     def get_with_relationships(self, prompt_id: int) -> Prompt | None:
         """Get a prompt with all relationships eagerly loaded.
