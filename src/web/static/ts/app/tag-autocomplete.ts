@@ -322,8 +322,9 @@ export function setupTagAutocomplete(): void {
   });
 
   // Blur event - close dropdown with delay to allow clicks
+  // Half-typed text is never committed on blur: only Enter, a comma or a
+  // picked suggestion adds a tag.
   tagInput.addEventListener('blur', () => {
-    commitTagInput(tagInput);
     setTimeout(() => {
       closeTagAutocomplete();
     }, 200);

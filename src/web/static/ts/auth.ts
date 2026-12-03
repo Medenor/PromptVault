@@ -61,13 +61,17 @@ function clearLiveError(inputId: string, errorId: string): void {
   }
 }
 
-function attachRequiredLiveValidation(inputId: string, errorId: string, message: string): void {
+function attachRequiredLiveValidation(
+  inputId: string,
+  errorId: string,
+  message: string | (() => string)
+): void {
   const input = document.getElementById(inputId) as HTMLInputElement | null;
   if (!input) return;
 
   input.addEventListener('blur', () => {
     if (!input.value.trim()) {
-      setLiveError(inputId, errorId, message);
+      setLiveError(inputId, errorId, typeof message === 'function' ? message() : message);
     } else {
       clearLiveError(inputId, errorId);
     }
@@ -737,12 +741,12 @@ function setupLoginForm(): void {
   attachRequiredLiveValidation(
     'username-or-email',
     'username-error',
-    t('auth.login.usernameRequired') || 'Username or email is required'
+    () => t('auth.login.usernameRequired') || 'Username or email is required'
   );
   attachRequiredLiveValidation(
     'password',
     'password-error',
-    t('auth.login.passwordRequired') || 'Password is required'
+    () => t('auth.login.passwordRequired') || 'Password is required'
   );
 }
 
