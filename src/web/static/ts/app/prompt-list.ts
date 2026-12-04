@@ -31,6 +31,7 @@ import {
   hasUnsavedPromptChanges,
 } from './prompt-editor-guard';
 import { createPromptElement, setLastSelectedPromptIdSetter } from './prompt-card';
+import { currentLibraryView, viewBaseFilter } from './library-view';
 
 export let promptCache: Record<string, ItemResponse> = {};
 export let lastSelectedPromptId: number | null = null; // Track the last selected prompt for keyboard shortcuts
@@ -277,7 +278,9 @@ function updateSearchResultsInfo(
       infoText = t('search.resultsCountWithTotal', { count: resultCount, total: totalCount });
     }
 
-    // Add active filter indicators
+    // Add active filter indicators. The view's own base filter (Favorites, Skills) is the
+    // page itself, not something the user applied, so it is not listed.
+    const base = viewBaseFilter(currentLibraryView());
     const activeFilters: string[] = [];
     if (filters.searchTerm) {
       activeFilters.push(
@@ -303,13 +306,13 @@ function updateSearchResultsInfo(
         })
       );
     }
-    if (filters.favorites) {
+    if (filters.favorites && !base.favorites) {
       activeFilters.push(t('search.filter.favorites'));
     }
     if (filters.caseSensitive) {
       activeFilters.push(t('search.filter.caseSensitive'));
     }
-    if (filters.itemType !== 'all') {
+    if (filters.itemType !== base.itemType) {
       activeFilters.push(
         t('search.filter.type', { type: t(`filters.itemType.${filters.itemType}`) })
       );

@@ -279,6 +279,14 @@ describe('document title', () => {
     expect(document.title).toBe(`PromptVault - tr:en:${key}`);
   });
 
+  it('names the view in the page even before the app has read it for its filters', () => {
+    startView('library');
+    mountPage('favorites');
+    initLibraryViewTitle();
+
+    expect(document.title).toBe('PromptVault - tr:en:views.favorites.title');
+  });
+
   it('follows the language when translations are refreshed', () => {
     startView('favorites');
     initLibraryViewTitle();

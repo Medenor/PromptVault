@@ -110,8 +110,8 @@ description: "Task list for App Shell with Persistent Navigation (#150)"
 - [X] T040 [US2] Remove the Favorites and Shared with me checkbox blocks from `src/web/templates/macros/index_sidebar.html` (the mobile twins are not carried over in T017).
 - [X] T041 [US2] Hide `#item-type-control` (the Type select) on the Skills view in `src/web/templates/index.html` and make `app/search.ts` ignore it there.
 - [X] T042 [US2] In `src/web/static/ts/sw.ts` extend `precacheShell` to warm `/favorites`, `/shared` and `/skills` as well as `/`. Add a case to `tests/e2e/offline-cache.spec.ts`: a visited view reloads offline.
-- [ ] T043 [US2] Verify FR-007a: search the templates, `src/web/static/ts/`, `sw.ts`, `docs/` and `docs-portal/` for any link, bookmark text or address that encodes `favorites` or `filter=shared-with-me` on the library, and record the result in the PR description. If one exists, add a redirect to the matching view that keeps the other parameters; otherwise no code is needed.
-- [ ] T044 [P] [US2] Create `tests/e2e/library-views.spec.ts`: each view loads at its address, survives reload, opens in a new tab, back/forward moves between visited views, and search inside Favorites stays within favorites.
+- [X] T043 [US2] Verify FR-007a: search the templates, `src/web/static/ts/`, `sw.ts`, `docs/` and `docs-portal/` for any link, bookmark text or address that encodes `favorites` or `filter=shared-with-me` on the library, and record the result in the PR description. If one exists, add a redirect to the matching view that keeps the other parameters; otherwise no code is needed.
+- [X] T044 [P] [US2] Create `tests/e2e/library-views.spec.ts`: each view loads at its address, survives reload, opens in a new tab, back/forward moves between visited views, and search inside Favorites stays within favorites.
 
 **Checkpoint**: US1 and US2 together are the main value of the issue. Run scenarios 3, 4 and 5.
 

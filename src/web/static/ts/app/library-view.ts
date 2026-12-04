@@ -95,6 +95,8 @@ export function applyLibraryViewTitle(view: LibraryView = currentView): void {
  * the language changes (`updateStaticTranslations` announces every refresh).
  */
 export function initLibraryViewTitle(): void {
+  // The title is set before the app reads the view for its filters, so read it here too.
+  currentView = readLibraryView();
   applyLibraryViewTitle();
   if (titleListenerAttached) return;
   titleListenerAttached = true;
