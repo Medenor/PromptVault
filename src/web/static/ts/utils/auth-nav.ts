@@ -58,13 +58,13 @@ export async function logout(component: string): Promise<void> {
   }
 }
 
-/** Ids of auth-only elements: the shell's log-out buttons and the sidebar's Shared with me filter. */
-const AUTH_ONLY_IDS = ['logout-btn', 'logout-btn-mobile', 'shared-with-me-filter-label'];
+/** Ids of auth-only elements: the shell's log-out buttons. */
+const AUTH_ONLY_IDS = ['logout-btn', 'logout-btn-mobile'];
 
 /**
  * Hide elements that only make sense when authentication is enabled
  * (log-out buttons, the Profile and Shared with me entries of the app shell,
- * the user block, and the sidebar's Shared with me filter).
+ * and the user block).
  *
  * The app shell macro already leaves these out when `auth_enabled` is false;
  * this is the client-side safety net for anonymous mode

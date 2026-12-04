@@ -69,14 +69,25 @@ describe('currentFilters / buildSearchUrl', () => {
     const url = buildSearchUrl(1, 25);
     expect(url).toContain('filter=shared-with-me');
   });
+
+  // The Favorites, Shared with me and Skills views (spec 012) set these through
+  // searchState; the API contract stays the same.
+  it('serialises the three view filters as favorites=true, filter=shared-with-me and item_type=skill', () => {
+    searchState.favorites = true;
+    searchState.sharedWithMe = true;
+    searchState.itemType = 'skill';
+    const params = new URL(buildSearchUrl(1, 25), 'http://x').searchParams;
+    expect(params.get('favorites')).toBe('true');
+    expect(params.get('filter')).toBe('shared-with-me');
+    expect(params.get('item_type')).toBe('skill');
+  });
 });
 
 describe('isAnyFilterActive', () => {
   beforeEach(() => {
+    resetSearchState();
     document.body.innerHTML = `
       <input id="search-input" value="" />
-      <input id="favorites-filter" type="checkbox" />
-      <input id="shared-with-me-filter" type="checkbox" />
       <ul id="categories-list"><li data-category="all" class="active"></li></ul>
       <ul id="tags-list"><li data-tag="all" class="active"></li></ul>
     `;
@@ -88,16 +99,6 @@ describe('isAnyFilterActive', () => {
 
   it('returns true when the search input has text', () => {
     (document.getElementById('search-input') as HTMLInputElement).value = 'abc';
-    expect(isAnyFilterActive()).toBe(true);
-  });
-
-  it('returns true when the favorites checkbox is checked', () => {
-    (document.getElementById('favorites-filter') as HTMLInputElement).checked = true;
-    expect(isAnyFilterActive()).toBe(true);
-  });
-
-  it('returns true when the shared-with-me checkbox is checked', () => {
-    (document.getElementById('shared-with-me-filter') as HTMLInputElement).checked = true;
     expect(isAnyFilterActive()).toBe(true);
   });
 

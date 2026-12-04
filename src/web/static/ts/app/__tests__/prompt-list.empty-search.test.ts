@@ -12,6 +12,7 @@ import { changeLanguage, updateStaticTranslations } from '@/utils/i18n';
 import en from '../../../locales/en.json';
 import fr from '../../../locales/fr.json';
 import { searchState } from '../prompt-filters';
+import { applyLibraryView } from '../library-view';
 import { performSearch } from '../prompt-list';
 
 vi.mock('@/utils/api', () => ({ apiGet: vi.fn() }));
@@ -24,7 +25,8 @@ describe('empty search results', () => {
       page.querySelector('#search-results-info')!,
       page.querySelector('#prompts-empty-state')!,
       page.querySelector('#search-empty-state')!,
-      page.querySelector('#prompts-list')!
+      page.querySelector('#prompts-list')!,
+      page.querySelector('#library-result-count')!
     );
     searchState.searchTerm = '';
     searchState.itemType = 'all';
@@ -61,5 +63,45 @@ describe('empty search results', () => {
     await performSearch();
 
     expect(document.getElementById('search-empty-title')?.textContent).toBe('Aucun résultat');
+  });
+
+  it.each(['favorites', 'shared', 'skills'] as const)(
+    'shows the view empty state, not "No results", on an empty %s view',
+    async (view) => {
+      const main = document.createElement('main');
+      main.id = 'main-content';
+      main.dataset.libraryView = view;
+      document.body.append(main);
+      applyLibraryView(searchState);
+
+      await performSearch();
+
+      expect(document.getElementById('prompts-empty-state')?.classList.contains('hidden')).toBe(
+        false
+      );
+      expect(document.getElementById('search-empty-state')?.classList.contains('hidden')).toBe(
+        true
+      );
+      // The view's own filter is still sent to the API.
+      expect(String(vi.mocked(apiGet).mock.calls.at(-1)?.[0])).toContain('/api/prompts/search');
+
+      // A user filter on top of the view is a search, so "No results" returns.
+      searchState.searchTerm = 'x';
+      await performSearch();
+      expect(document.getElementById('search-empty-state')?.classList.contains('hidden')).toBe(
+        false
+      );
+
+      main.remove();
+      searchState.favorites = false;
+      searchState.sharedWithMe = false;
+      applyLibraryView(searchState);
+    }
+  );
+
+  it('announces the item count in the live region', async () => {
+    vi.mocked(apiGet).mockResolvedValue({ prompts: {}, has_next: false, total_count: 3 });
+    await performSearch();
+    expect(document.getElementById('library-result-count')?.textContent).toBe('3 éléments');
   });
 });

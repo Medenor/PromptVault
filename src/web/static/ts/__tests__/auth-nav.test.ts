@@ -127,16 +127,15 @@ describe('hideAuthOnlyElements', () => {
     document.body.innerHTML = '';
   });
 
-  it('hides the shell log-out buttons and the sidebar Shared with me filter when present', () => {
+  it('hides the shell log-out buttons when present', () => {
     document.body.innerHTML = `
       <div id="logout-btn"></div>
       <div id="logout-btn-mobile"></div>
-      <div id="shared-with-me-filter-label"></div>
     `;
 
     hideAuthOnlyElements();
 
-    ['logout-btn', 'logout-btn-mobile', 'shared-with-me-filter-label'].forEach((id) => {
+    ['logout-btn', 'logout-btn-mobile'].forEach((id) => {
       expect(document.getElementById(id)?.style.display).toBe('none');
     });
   });

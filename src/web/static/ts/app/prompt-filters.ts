@@ -18,6 +18,7 @@ import {
 } from './colors';
 import { hideElement, reportAppIssue, showElement } from './shared';
 import { syncRovingTabindexForList } from './keyboard-nav';
+import { currentLibraryView, viewBaseFilter } from './library-view';
 import type { CategoryItem, TagItem } from './types';
 
 // Global search/filter state shared by the prompt list orchestrator.
@@ -87,12 +88,24 @@ export function hasActiveFilters(filters: AppliedFilters): boolean {
   );
 }
 
+/**
+ * True when a filter snapshot narrows the list beyond the current view's base
+ * filter (Favorites, Shared with me or Skills). Case sensitivity alone does not.
+ */
+export function hasUserFilters(filters: AppliedFilters): boolean {
+  const base = viewBaseFilter(currentLibraryView());
+  return !!(
+    filters.searchTerm.trim() ||
+    filters.favorites !== base.favorites ||
+    filters.sharedWithMe !== base.sharedWithMe ||
+    (filters.category && filters.category !== 'all') ||
+    (filters.tag && filters.tag !== 'all') ||
+    filters.itemType !== base.itemType
+  );
+}
+
 export function isAnyFilterActive(): boolean {
   const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
-  const favoritesFilter = document.getElementById('favorites-filter') as HTMLInputElement | null;
-  const sharedWithMeFilter = document.getElementById(
-    'shared-with-me-filter'
-  ) as HTMLInputElement | null;
   const selectedCategory = document
     .querySelector('#categories-list li.active')
     ?.getAttribute('data-category');
@@ -100,11 +113,9 @@ export function isAnyFilterActive(): boolean {
 
   return !!(
     (searchInput && searchInput.value.trim()) ||
-    (favoritesFilter && favoritesFilter.checked) ||
-    (sharedWithMeFilter && sharedWithMeFilter.checked) ||
     (selectedCategory && selectedCategory !== 'all') ||
     (selectedTag && selectedTag !== 'all') ||
-    searchState.itemType !== 'all'
+    searchState.itemType !== viewBaseFilter(currentLibraryView()).itemType
   );
 }
 

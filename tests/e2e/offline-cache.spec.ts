@@ -17,7 +17,7 @@ async function login(page: Page): Promise<void> {
       (response) =>
         response.url().includes('/api/auth/login') && response.request().method() === 'POST'
     ),
-    page.locator('button[type="submit"]').click(),
+    page.locator('#login-form button[type="submit"]').click(),
   ]);
 }
 
@@ -64,4 +64,28 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
 
     await context.setOffline(false);
   });
+
+  for (const view of ['favorites', 'shared', 'skills'] as const) {
+    test(`the ${view} view reloads offline from the warmed shell`, async ({ page, context }) => {
+      await login(page);
+      await page.goto(`/${view}`, { waitUntil: 'networkidle' });
+      await expect(page.locator('main#main-content')).toHaveAttribute('data-library-view', view);
+
+      // The install step warms every library view, so one online visit is enough.
+      await page.waitForFunction(async (path) => {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg?.active) return false;
+        return (await caches.match(path)) !== undefined;
+      }, `/${view}`);
+
+      await context.setOffline(true);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+
+      await expect(page.locator('#offline-indicator')).toBeVisible();
+      await expect(page.locator('main#main-content')).toHaveAttribute('data-library-view', view);
+      await expect(page.locator('#library-view-title')).toBeVisible();
+
+      await context.setOffline(false);
+    });
+  }
 });

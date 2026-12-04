@@ -42,14 +42,13 @@ import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
 import { initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
-import { loadCategories, loadTags } from './prompt-filters';
+import { loadCategories, loadTags, searchState } from './prompt-filters';
+import { applyLibraryView, initLibraryViewTitle } from './library-view';
 import { setPromptElementHandlers } from './prompt-card';
 import {
   clearAllFilters,
   handleCategoryFilter,
-  handleFavoritesFilter,
   handleItemTypeFilter,
-  handleSharedWithMeFilter,
   handleTagFilter,
   setupSearchEventListeners,
 } from './search';
@@ -535,19 +534,6 @@ function setupEventListeners(): void {
   tagsListMobile?.addEventListener('click', handleTagFilter);
   initializeFilterListKeyboardNavigation();
 
-  const favoritesFilter = document.getElementById('favorites-filter');
-  favoritesFilter?.addEventListener('change', handleFavoritesFilter);
-  const favoritesFilterMobile = document.getElementById('favorites-filter-mobile');
-  favoritesFilterMobile?.addEventListener('change', handleFavoritesFilter);
-
-  // "Shared with me" filter chip (007-prompt-sharing, US2). Inert in
-  // anonymous mode (AUTH_ENABLED=false) — hideAuthOnlyElements() hides the
-  // chip itself, so no listener guard is needed here.
-  const sharedWithMeFilter = document.getElementById('shared-with-me-filter');
-  sharedWithMeFilter?.addEventListener('change', handleSharedWithMeFilter);
-  const sharedWithMeFilterMobile = document.getElementById('shared-with-me-filter-mobile');
-  sharedWithMeFilterMobile?.addEventListener('change', handleSharedWithMeFilter);
-
   // Modal close
   const closeBtn = document.querySelector('.close');
   closeBtn?.addEventListener('click', hideModal);
@@ -659,6 +645,13 @@ function setupEventListeners(): void {
 }
 
 async function initializeApp(): Promise<void> {
+  // The library view (Library, Favorites, Shared with me, Skills) fixes a base
+  // filter. Read it once, before anything loads the list.
+  applyLibraryView(searchState);
+  document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {
+    select.value = searchState.itemType;
+  });
+
   // Event listeners (safe to setup before auth)
   setupEventListeners();
   initializeBulkActions({
@@ -747,6 +740,7 @@ setVersionRefreshCallbacks({
 initI18n(() => {
   try {
     updateStaticTranslations();
+    initLibraryViewTitle();
     void initializeApp();
   } catch (error) {
     reportAppIssue('initialize', error);

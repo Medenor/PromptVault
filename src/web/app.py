@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from src.config.auth_config import auth_settings
@@ -23,7 +23,7 @@ from src.web.middleware_setup import configure_middleware
 from src.web.models import FrontendLogEntry
 from src.web.monitoring import ValidationMonitor
 from src.web.routers.backup import init_backup_router
-from src.web.routers.pages import shell_context
+from src.web.routers.pages import LibraryView, shell_context
 from src.web.routing_setup import (
     configure_routing,
 )  # noqa: F401
@@ -370,25 +370,28 @@ async def log_frontend_error(entry: FrontendLogEntry, request: Request):
     return {"success": True}
 
 
-@app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    """Main page - redirects to login if not authenticated, otherwise shows prompts.
+def _library_page(request: Request, view: LibraryView) -> Response:
+    """Render one library view (``index.html``) or redirect when it is not available.
 
-    This endpoint checks for authentication via the Authorization header or cookies.
-    Unauthenticated users are redirected to /auth/login.
-    Authenticated users see the main prompt management interface.
+    All four library routes (``/``, ``/favorites``, ``/shared``, ``/skills``)
+    share this logic. Unauthenticated users are redirected to /auth/login;
+    authenticated users and anonymous-mode visitors get the page with
+    ``view`` set so the shell marks the matching link current and the template
+    carries ``data-library-view``.
 
     Args:
         request: FastAPI request object
+        view: Which library view to render
 
     Returns:
-        RedirectResponse to /auth/login if not authenticated
-        HTMLResponse with index.html if authenticated
+        RedirectResponse to ``/`` for ``shared`` in anonymous mode, or to
+        /auth/login if not authenticated; otherwise the rendered index.html.
     """
-    from fastapi.responses import RedirectResponse
-
     # In anonymous mode, serve the app directly without requiring authentication.
     if not auth_settings.auth_enabled:
+        # Nothing can be shared with an anonymous visitor: there is no account.
+        if view == "shared":
+            return RedirectResponse(url="/", status_code=302)
         assert data_service is not None, "configure_services() must run before requests"
         prompts = data_service.load_prompts()
         categories = data_service.get_categories()
@@ -401,7 +404,8 @@ async def home(request: Request):
                 "prompts": prompts,
                 "categories": categories,
                 "tags": tags,
-                **shell_context(view="library"),
+                **shell_context(view=view),
+                "library_view": view,
                 "auth_enabled": False,
             },
         )
@@ -448,7 +452,32 @@ async def home(request: Request):
             "prompts": prompts,
             "categories": categories,
             "tags": tags,
-            **shell_context(view="library"),
+            **shell_context(view=view),
+            "library_view": view,
             "auth_enabled": True,
         },
     )
+
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    """Library view: all items. Redirects to login if not authenticated."""
+    return _library_page(request, "library")
+
+
+@app.get("/favorites", response_class=HTMLResponse)
+async def favorites_page(request: Request):
+    """Library view: favorites. Same access rules as ``/``."""
+    return _library_page(request, "favorites")
+
+
+@app.get("/shared", response_class=HTMLResponse)
+async def shared_page(request: Request):
+    """Library view: shared with me. Redirects to ``/`` in anonymous mode."""
+    return _library_page(request, "shared")
+
+
+@app.get("/skills", response_class=HTMLResponse)
+async def skills_page(request: Request):
+    """Library view: skills. Same access rules as ``/``."""
+    return _library_page(request, "skills")

@@ -54,7 +54,7 @@ declare const self: {
 
 declare const caches: MinimalCacheStorage;
 
-const CACHE_VERSION = 'v27';
+const CACHE_VERSION = 'v28';
 const STATIC_CACHE = `promptvault-static-${CACHE_VERSION}`;
 const API_CACHE = `promptvault-api-${CACHE_VERSION}`;
 const CURRENT_CACHES = [STATIC_CACHE, API_CACHE];
@@ -93,20 +93,14 @@ const SUPPORTED_LOCALES = ['en', 'fr', 'es', 'de'];
 // JS/CSS bundle) go through our `fetch` handler below, so without this
 // precache step a first-ever visit leaves the offline caches empty and the
 // app is completely broken the moment connectivity drops, even though the
-// user just viewed it while online. Offline access is scoped to the main
-// prompt list (`/`) only — secondary pages (Import/Export, Manage
-// Categories/Tags, Backup Management) require connectivity and are blocked
-// client-side rather than precached, so only `/` needs warming here.
-async function precacheShell(): Promise<void> {
-  const cache = await caches.open(STATIC_CACHE);
-  const pageResponse = await fetch('/');
-  if (!pageResponse.ok) {
-    return;
-  }
-  await cache.put('/', pageResponse.clone());
+// user just viewed it while online. Offline access is scoped to the library
+// (`/` and its Favorites, Shared with me and Skills views, which share one
+// shell) — secondary pages (Import/Export, Manage Categories/Tags, Backup
+// Management) require connectivity and are blocked client-side rather than
+// precached, so only the library pages need warming here.
+const LIBRARY_VIEW_PATHS = ['/favorites', '/shared', '/skills'];
 
-  const html = await pageResponse.text();
-  const assetUrls = new Set<string>();
+function collectStaticAssetUrls(html: string, assetUrls: Set<string>): void {
   const attrPattern = /(?:src|href)="(\/static\/[^"]+)"/g;
   let match: RegExpExecArray | null;
   while ((match = attrPattern.exec(html)) !== null) {
@@ -115,6 +109,40 @@ async function precacheShell(): Promise<void> {
       assetUrls.add(assetUrl);
     }
   }
+}
+
+// Warm one extra library view. Best-effort: a redirect (Shared with me in
+// anonymous mode goes back to `/`, a signed-out visit goes to login) must not
+// be cached under the view's address, because a navigation cannot be answered
+// with a redirected response.
+async function precacheLibraryView(
+  cache: MinimalCache,
+  path: string,
+  assetUrls: Set<string>
+): Promise<void> {
+  try {
+    const response = await fetch(path);
+    if (!response.ok || response.redirected) {
+      return;
+    }
+    await cache.put(path, response.clone());
+    collectStaticAssetUrls(await response.text(), assetUrls);
+  } catch {
+    // Best-effort: one view failing must not block the others or the install.
+  }
+}
+
+async function precacheShell(): Promise<void> {
+  const cache = await caches.open(STATIC_CACHE);
+  const pageResponse = await fetch('/');
+  if (!pageResponse.ok) {
+    return;
+  }
+  await cache.put('/', pageResponse.clone());
+
+  const assetUrls = new Set<string>();
+  collectStaticAssetUrls(await pageResponse.text(), assetUrls);
+  await Promise.all(LIBRARY_VIEW_PATHS.map((path) => precacheLibraryView(cache, path, assetUrls)));
 
   for (const locale of SUPPORTED_LOCALES) {
     assetUrls.add(`/static/locales/${locale}.json`);

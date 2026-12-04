@@ -22,6 +22,7 @@ import {
   buildSearchUrl,
   currentFilters,
   hasActiveFilters,
+  hasUserFilters,
   type AppliedFilters,
 } from './prompt-filters';
 import {
@@ -97,6 +98,12 @@ function setListBusy(busy: boolean): void {
   promptsList.style.pointerEvents = busy ? 'none' : '';
 }
 
+/** Announce the number of items in the view's polite live region (views.resultCount). */
+function announceResultCount(count: number): void {
+  const region = document.getElementById('library-result-count');
+  if (region) setTranslatedText(region, 'views.resultCount', { count });
+}
+
 /**
  * Reload the list from page 1 for the active filters. Picks browse or search
  * itself; a newer call supersedes any request still in flight.
@@ -120,6 +127,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
     setListBusy(false);
     renderPrompts(promptCache);
+    announceResultCount(data.total_count ?? Object.keys(promptCache).length);
     updateLoadMoreControl();
     if (mode === 'search') {
       updateSearchResultsInfo(promptCache, data.total_count, filters);
@@ -319,18 +327,12 @@ function updateSearchResultsInfo(
   }
 
   // Update the clear filters buttons (sidebar and mobile Filters panel) to show result count
-  const hasActiveFilters =
-    resultCount !== totalCount ||
-    filters.searchTerm ||
-    filters.category !== 'all' ||
-    filters.tag !== 'all' ||
-    filters.favorites ||
-    filters.caseSensitive ||
-    filters.itemType !== 'all';
+  // The view's own base filter (Favorites, Shared with me, Skills) is not clearable.
+  const clearable = resultCount !== totalCount || hasUserFilters(filters) || filters.caseSensitive;
   for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) {
     const clearAllFiltersBtn = document.getElementById(id);
     if (!clearAllFiltersBtn) continue;
-    if (hasActiveFilters) {
+    if (clearable) {
       clearAllFiltersBtn.textContent = t('search.clearFiltersWithCount', { count: resultCount });
       showElement(clearAllFiltersBtn);
     } else {
@@ -357,7 +359,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
     const applied = paginationState.activeFilters;
     const query = applied.searchTerm;
 
-    if (hasActiveFilters(applied) || applied.caseSensitive) {
+    if (hasUserFilters(applied) || applied.caseSensitive) {
       const title = document.getElementById('search-empty-title');
       if (title) {
         setTranslatedText(

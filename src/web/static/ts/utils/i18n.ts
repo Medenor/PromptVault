@@ -81,6 +81,9 @@ export function updateStaticTranslations(): void {
       element.value = i18next.language;
     }
   });
+
+  // Lets code that owns text outside `data-i18n` (e.g. the document title) refresh it.
+  document.dispatchEvent(new Event('translations-updated'));
 }
 
 /**
