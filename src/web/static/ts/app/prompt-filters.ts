@@ -32,7 +32,6 @@ export const searchState: {
   caseSensitive: boolean;
   /** 011-skill-packages: show all items, only prompts, or only skills. */
   itemType: ItemTypeFilter;
-  isLoading: boolean;
 } = {
   searchTerm: '',
   category: 'all',
@@ -41,7 +40,6 @@ export const searchState: {
   sharedWithMe: false,
   caseSensitive: false,
   itemType: 'all',
-  isLoading: false,
 };
 
 export function currentFilters() {
@@ -56,19 +54,37 @@ export function currentFilters() {
   };
 }
 
-export function buildSearchUrl(page: number, pageSize: number): string {
+export type AppliedFilters = ReturnType<typeof currentFilters>;
+
+/** Build the search URL for an applied filter snapshot (defaults to the live filters). */
+export function buildSearchUrl(
+  page: number,
+  pageSize: number,
+  filters: AppliedFilters = currentFilters()
+): string {
   const params = new URLSearchParams();
-  if (searchState.searchTerm) params.append('search', searchState.searchTerm);
-  if (searchState.category && searchState.category !== 'all')
-    params.append('category', searchState.category);
-  if (searchState.tag && searchState.tag !== 'all') params.append('tag', searchState.tag);
-  if (searchState.favorites) params.append('favorites', 'true');
-  if (searchState.sharedWithMe) params.append('filter', 'shared-with-me');
-  if (searchState.caseSensitive) params.append('case_sensitive', 'true');
-  if (searchState.itemType !== 'all') params.append('item_type', searchState.itemType);
+  if (filters.searchTerm) params.append('search', filters.searchTerm);
+  if (filters.category && filters.category !== 'all') params.append('category', filters.category);
+  if (filters.tag && filters.tag !== 'all') params.append('tag', filters.tag);
+  if (filters.favorites) params.append('favorites', 'true');
+  if (filters.sharedWithMe) params.append('filter', 'shared-with-me');
+  if (filters.caseSensitive) params.append('case_sensitive', 'true');
+  if (filters.itemType !== 'all') params.append('item_type', filters.itemType);
   params.append('page', String(page));
   params.append('limit', String(pageSize));
   return `/api/prompts/search?${params.toString()}`;
+}
+
+/** True when a filter snapshot narrows the list (case sensitivity alone does not). */
+export function hasActiveFilters(filters: AppliedFilters): boolean {
+  return !!(
+    filters.searchTerm.trim() ||
+    filters.favorites ||
+    filters.sharedWithMe ||
+    (filters.category && filters.category !== 'all') ||
+    (filters.tag && filters.tag !== 'all') ||
+    filters.itemType !== 'all'
+  );
 }
 
 export function isAnyFilterActive(): boolean {

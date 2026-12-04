@@ -18,7 +18,12 @@ import {
 import { applyPromptColorStyles } from './colors';
 import { hideElement, reportAppIssue, showElement, toggleElement } from './shared';
 import { initializePromptsListKeyboardNavigation } from './keyboard-nav';
-import { buildSearchUrl, currentFilters, isAnyFilterActive, searchState } from './prompt-filters';
+import {
+  buildSearchUrl,
+  currentFilters,
+  hasActiveFilters,
+  type AppliedFilters,
+} from './prompt-filters';
 import {
   confirmPromptEditorDiscard,
   endPromptEditorSession,
@@ -63,29 +68,89 @@ export function updateLoadMoreControl(): void {
     : t('actions.loadMore');
 }
 
-export async function loadPrompts(): Promise<void> {
-  // Fresh load always resets to page 1 and replaces the current list.
-  paginationState = createInitialPaginationState(currentFilters(), paginationState.pageSize);
+/**
+ * The query the list currently displays: the filter snapshot, page size and
+ * endpoint captured when it was applied. Paging continues this query rather
+ * than re-reading the live controls.
+ */
+interface AppliedQuery {
+  filters: AppliedFilters;
+  pageSize: PageSize;
+  mode: 'browse' | 'search';
+}
+
+let appliedQuery: AppliedQuery | null = null;
+// Identity of the request that owns the list. Applying a new query bumps it;
+// any earlier response or failure is then ignored.
+let requestToken = 0;
+
+function queryUrl(query: AppliedQuery, page: number): string {
+  return query.mode === 'search'
+    ? buildSearchUrl(page, query.pageSize, query.filters)
+    : `/api/prompts?page=${page}&limit=${query.pageSize}`;
+}
+
+function setListBusy(busy: boolean): void {
+  const promptsList = document.getElementById('prompts-list');
+  if (!promptsList) return;
+  promptsList.style.opacity = busy ? '0.6' : '';
+  promptsList.style.pointerEvents = busy ? 'none' : '';
+}
+
+/**
+ * Reload the list from page 1 for the active filters. Picks browse or search
+ * itself; a newer call supersedes any request still in flight.
+ */
+export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): Promise<boolean> {
+  const filters = currentFilters();
+  const narrowed = hasActiveFilters(filters) || filters.caseSensitive;
+  const mode = !options.forceBrowse && narrowed ? 'search' : 'browse';
+  const query: AppliedQuery = { filters, pageSize: paginationState.pageSize, mode };
+  const token = ++requestToken;
+  appliedQuery = query;
+  paginationState = createInitialPaginationState(filters, query.pageSize);
+  setListBusy(mode === 'search');
+  updateLoadMoreControl();
 
   try {
-    const data = await apiGet<PromptListResponse>(
-      `/api/prompts?page=1&limit=${paginationState.pageSize}`
-    );
-
-    // Hide search results info when loading all prompts initially
-    const searchResultsInfo = document.getElementById('search-results-info');
-    if (searchResultsInfo) {
-      hideElement(searchResultsInfo);
-    }
+    const data = await apiGet<PromptListResponse>(queryUrl(query, 1));
+    if (token !== requestToken) return false;
 
     paginationState.hasNext = data.has_next;
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
+    setListBusy(false);
     renderPrompts(promptCache);
     updateLoadMoreControl();
+    if (mode === 'search') {
+      updateSearchResultsInfo(promptCache, data.total_count, filters);
+    } else {
+      hideElement(document.getElementById('search-results-info'));
+    }
   } catch (error) {
-    reportAppIssue('loadPrompts', error);
-    showLoadError();
+    if (token !== requestToken) return false;
+    setListBusy(false);
+    if (mode === 'search') {
+      reportAppIssue('searchPrompts', error, { filters });
+      showNotification(t('search.error'), 'error');
+      // Fallback to showing all prompts
+      void refreshPrompts({ forceBrowse: true });
+    } else {
+      reportAppIssue('loadPrompts', error);
+      showLoadError();
+    }
   }
+  return true;
+}
+
+/** Reload the list for the active filters (kept for existing callers). */
+export async function loadPrompts(): Promise<void> {
+  await refreshPrompts();
+}
+
+/** Apply the current filters from page 1 (alias of {@link refreshPrompts}). */
+/** Resolves true when this call's query was still the applied one at completion. */
+export function performSearch(): Promise<boolean> {
+  return refreshPrompts();
 }
 
 /**
@@ -110,30 +175,33 @@ export function initLoadErrorRetry(): void {
 }
 
 export async function loadMorePrompts(): Promise<void> {
-  if (!canLoadMore(paginationState)) {
+  const query = appliedQuery;
+  if (!query || !canLoadMore(paginationState)) {
     return;
   }
 
-  paginationState.isLoadingMore = true;
+  const token = requestToken;
+  const state = paginationState;
+  state.isLoadingMore = true;
   updateLoadMoreControl();
 
   try {
-    const nextPage = paginationState.currentPage + 1;
-    const isFiltered = isAnyFilterActive();
-    const endpoint = isFiltered
-      ? buildSearchUrl(nextPage, paginationState.pageSize)
-      : `/api/prompts?page=${nextPage}&limit=${paginationState.pageSize}`;
-    const data = await apiGet<PromptListResponse>(endpoint);
+    const nextPage = state.currentPage + 1;
+    const data = await apiGet<PromptListResponse>(queryUrl(query, nextPage));
+    if (token !== requestToken) return;
 
-    paginationState.currentPage = nextPage;
-    paginationState.hasNext = data.has_next;
+    state.currentPage = nextPage;
+    state.hasNext = data.has_next;
     promptCache = mergePrompts(promptCache, data.prompts || {}, 'append');
     renderPrompts(promptCache);
   } catch (error) {
+    if (token !== requestToken) return;
     reportAppIssue('loadMorePrompts', error);
   } finally {
-    paginationState.isLoadingMore = false;
-    updateLoadMoreControl();
+    if (token === requestToken) {
+      state.isLoadingMore = false;
+      updateLoadMoreControl();
+    }
   }
 }
 
@@ -173,65 +241,11 @@ export function handlePromptEditorPopState(): void {
   requestPromptEditorClose();
 }
 
-export async function performSearch(): Promise<void> {
-  if (searchState.isLoading) {
-    return; // Don't start new search if one is already running
-  }
-
-  searchState.isLoading = true;
-
-  // Any filter change (this is only called on filter change or initial
-  // search) resets pagination to page 1 and replaces the current list.
-  paginationState = createInitialPaginationState(currentFilters(), paginationState.pageSize);
-
-  try {
-    // Show loading state
-    const promptsList = document.getElementById('prompts-list');
-    if (promptsList) {
-      promptsList.style.opacity = '0.6';
-      promptsList.style.pointerEvents = 'none';
-    }
-
-    // Make API call with automatic token refresh
-    const data = await apiGet<PromptListResponse>(buildSearchUrl(1, paginationState.pageSize));
-
-    paginationState.hasNext = data.has_next;
-    promptCache = mergePrompts({}, data.prompts || {}, 'replace');
-
-    // Update prompts list
-    renderPrompts(promptCache);
-    updateLoadMoreControl();
-
-    // Update result count and handle empty results
-    updateSearchResultsInfo(promptCache, data.total_count);
-  } catch (error) {
-    reportAppIssue('searchPrompts', error, {
-      filters: {
-        searchTerm: searchState.searchTerm,
-        category: searchState.category,
-        tag: searchState.tag,
-        favorites: searchState.favorites,
-        caseSensitive: searchState.caseSensitive,
-        itemType: searchState.itemType,
-      },
-    });
-    showNotification(t('search.error'), 'error');
-
-    // Fallback to showing all prompts
-    void loadPrompts();
-  } finally {
-    searchState.isLoading = false;
-
-    // Remove loading state
-    const promptsList = document.getElementById('prompts-list');
-    if (promptsList) {
-      promptsList.style.opacity = '';
-      promptsList.style.pointerEvents = '';
-    }
-  }
-}
-
-function updateSearchResultsInfo(prompts: Record<string, ItemResponse>, totalCount: number): void {
+function updateSearchResultsInfo(
+  prompts: Record<string, ItemResponse>,
+  totalCount: number,
+  filters: AppliedFilters
+): void {
   const resultCount = Object.keys(prompts || {}).length;
   const searchResultsInfo = document.getElementById('search-results-info');
   if (resultCount === 0) {
@@ -254,39 +268,39 @@ function updateSearchResultsInfo(prompts: Record<string, ItemResponse>, totalCou
 
     // Add active filter indicators
     const activeFilters: string[] = [];
-    if (searchState.searchTerm) {
+    if (filters.searchTerm) {
       activeFilters.push(
         t('search.filter.search', {
-          term: searchState.searchTerm,
+          term: filters.searchTerm,
           interpolation: { escapeValue: false },
         })
       );
     }
-    if (searchState.category && searchState.category !== 'all') {
+    if (filters.category && filters.category !== 'all') {
       activeFilters.push(
         t('search.filter.category', {
-          category: searchState.category,
+          category: filters.category,
           interpolation: { escapeValue: false },
         })
       );
     }
-    if (searchState.tag && searchState.tag !== 'all') {
+    if (filters.tag && filters.tag !== 'all') {
       activeFilters.push(
         t('search.filter.tag', {
-          tag: searchState.tag,
+          tag: filters.tag,
           interpolation: { escapeValue: false },
         })
       );
     }
-    if (searchState.favorites) {
+    if (filters.favorites) {
       activeFilters.push(t('search.filter.favorites'));
     }
-    if (searchState.caseSensitive) {
+    if (filters.caseSensitive) {
       activeFilters.push(t('search.filter.caseSensitive'));
     }
-    if (searchState.itemType !== 'all') {
+    if (filters.itemType !== 'all') {
       activeFilters.push(
-        t('search.filter.type', { type: t(`filters.itemType.${searchState.itemType}`) })
+        t('search.filter.type', { type: t(`filters.itemType.${filters.itemType}`) })
       );
     }
 
@@ -306,12 +320,12 @@ function updateSearchResultsInfo(prompts: Record<string, ItemResponse>, totalCou
   if (clearAllFiltersBtn) {
     if (
       resultCount !== totalCount ||
-      searchState.searchTerm ||
-      searchState.category !== 'all' ||
-      searchState.tag !== 'all' ||
-      searchState.favorites ||
-      searchState.caseSensitive ||
-      searchState.itemType !== 'all'
+      filters.searchTerm ||
+      filters.category !== 'all' ||
+      filters.tag !== 'all' ||
+      filters.favorites ||
+      filters.caseSensitive ||
+      filters.itemType !== 'all'
     ) {
       clearAllFiltersBtn.textContent = t('search.clearFiltersWithCount', { count: resultCount });
       showElement(clearAllFiltersBtn);
@@ -336,10 +350,10 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   // Handle case when there are no prompts at all
   if (Object.keys(prompts).length === 0) {
     // Determine if this is a search/filter result or truly no prompts
-    const query = paginationState.activeFilters.searchTerm;
-    const hasActiveFilters = query || isAnyFilterActive() || searchState.caseSensitive;
+    const applied = paginationState.activeFilters;
+    const query = applied.searchTerm;
 
-    if (hasActiveFilters) {
+    if (hasActiveFilters(applied) || applied.caseSensitive) {
       const title = document.getElementById('search-empty-title');
       if (title) {
         setTranslatedText(

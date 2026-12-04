@@ -69,16 +69,16 @@ describe('item type in the search URL', () => {
 });
 
 describe('handleItemTypeFilter', () => {
-  it('stores the choice, syncs every selector and searches', () => {
+  it('stores the choice, syncs every selector and refreshes the list', () => {
     const [a, b] = mountSelects();
     a.value = 'skill';
     handleItemTypeFilter({ target: a } as unknown as Event);
     expect(searchState.itemType).toBe('skill');
     expect(b.value).toBe('skill');
-    expect(performSearchMock).toHaveBeenCalledTimes(1);
+    expect(loadPromptsMock).toHaveBeenCalledTimes(1);
   });
 
-  it('reloads the plain list when going back to All', () => {
+  it('refreshes the list when going back to All', () => {
     const [a] = mountSelects();
     searchState.itemType = 'skill';
     a.value = 'all';

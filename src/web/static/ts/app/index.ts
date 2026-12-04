@@ -29,7 +29,6 @@ import {
   lastSelectedPromptId,
   loadMorePrompts,
   loadPrompts,
-  performSearch,
   promptCache,
   requestPromptEditorClose,
   setPaginationControlsVisible,
@@ -40,7 +39,7 @@ import { createShareModal } from '@/components/share-modal';
 import { openSkillDetail } from '@/skills/skill-detail';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initNewMenu } from './new-menu';
-import { isAnyFilterActive, loadCategories, loadTags } from './prompt-filters';
+import { loadCategories, loadTags } from './prompt-filters';
 import { setPromptElementHandlers } from './prompt-card';
 import {
   clearAllFilters,
@@ -126,11 +125,7 @@ async function checkAdminAccess(): Promise<void> {
 
 /** Reload the list and the sidebar counts after a skill changed. */
 function refreshAfterSkillChange(): void {
-  if (isAnyFilterActive()) {
-    void performSearch();
-  } else {
-    void loadPrompts();
-  }
+  void loadPrompts();
   void loadTags();
   void loadCategories();
 }
@@ -408,11 +403,7 @@ function setupEventListeners(): void {
     pullRefreshIndicator?.classList.remove('flex');
   };
   const refreshPrompts = async (): Promise<void> => {
-    if (isAnyFilterActive()) {
-      await performSearch();
-    } else {
-      await loadPrompts();
-    }
+    await loadPrompts();
   };
 
   if (promptsList) {
@@ -665,11 +656,7 @@ function setupEventListeners(): void {
     const target = event.target as HTMLSelectElement | null;
     const value = Number(target?.value) as PageSize;
     setPaginationPageSize(value);
-    if (isAnyFilterActive()) {
-      void performSearch();
-    } else {
-      void loadPrompts();
-    }
+    void loadPrompts();
   });
 
   // Setup scroll indicators for scrollable containers
@@ -749,8 +736,6 @@ setPromptElementHandlers({
 });
 
 setPromptEditorRefreshCallbacks({
-  isAnyFilterActive,
-  performSearch,
   loadPrompts,
   loadTags,
   setPaginationControlsVisible,

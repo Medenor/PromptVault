@@ -57,8 +57,6 @@ import type { PromptResponse } from '@/types/api/responses';
 
 function makeCallbacks(): PromptEditorRefreshCallbacks {
   return {
-    isAnyFilterActive: vi.fn(() => false),
-    performSearch: vi.fn(async () => {}),
     loadPrompts: vi.fn(async () => {}),
     loadTags: vi.fn(async () => {}),
     setPaginationControlsVisible: vi.fn(),
