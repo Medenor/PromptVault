@@ -1,6 +1,6 @@
 # Feature Specification: App Shell with Persistent Navigation
 
-**Feature Branch**: `Medenor/feat-app-shell-with-persistent-navigation` (spec number `012-app-shell-navigation`)
+**Feature Branch**: `012-app-shell-navigation`
 
 **Created**: 2026-12-04
 
@@ -167,7 +167,7 @@ Every new or changed label (navigation items, settings group, account menu, draw
 - The dark theme and the light theme both show the current-location marker with sufficient contrast.
 - Opening a prompt from Favorites and then going back returns to the Favorites view, not the main library.
 - A page that loads slowly still renders the shell first, so the user can navigate away.
-- A screen reader user switching from Library to Favorites hears the new view and its result count, and focus is not thrown to the top of the page or lost.
+- A screen reader user switching from Library to Favorites loads a new page: the new document title and the page heading name the view, and focus starts at the top of the page, as on any page load. Within a view, a search or filter change announces the new result count without moving focus.
 - Both the desktop navigation and the drawer exist in the page: only the one in use is reachable by keyboard and screen reader.
 - Forced-colors mode strips background colours: the current-page marker and focus ring must still be visible.
 - Keyboard shortcuts introduced for navigation elsewhere in the app (for example the recent shortcuts work) keep working and do not collide with the new shell.
@@ -194,7 +194,7 @@ Every new or changed label (navigation items, settings group, account menu, draw
 - **FR-009**: Search, category and tag filtering MUST apply within the currently selected view.
 - **FR-010**: Favorites and Shared with me MUST be removed from the search options. "Case sensitive" and the other search options MUST NOT appear alongside view choices.
 - **FR-011**: Each view MUST show a meaningful empty state when it has no items.
-- **FR-012**: The Shared with me item MUST be hidden when authentication is disabled or the visitor is not signed in, matching how the current filter is hidden.
+- **FR-012**: The Shared with me item MUST be hidden when authentication is disabled or the visitor is not signed in, matching how the current filter is hidden. In that mode a direct request for the Shared with me address redirects to the Library.
 
 **Settings group and account menu**
 
@@ -220,7 +220,7 @@ Every new or changed label (navigation items, settings group, account menu, draw
 **Accessibility (target: WCAG 2.2 level AA)**
 
 - **FR-027**: The shell MUST meet WCAG 2.2 level AA. Where the project's automated accessibility thresholds are stricter, those apply.
-- **FR-028**: The primary navigation, settings group and account items MUST be exposed as labelled navigation landmarks, with the shell in a header landmark and the page content in a single main landmark. The desktop navigation and the drawer MUST NOT both be exposed to assistive technology at the same time: whichever is not in use MUST be removed from the accessibility tree and the tab order.
+- **FR-028**: The primary navigation and the Admin sections navigation MUST be exposed as labelled navigation landmarks, with the shell in a header landmark and the page content in a single main landmark. The Settings and Account menus MUST be labelled disclosure groups of links that expose their expanded or collapsed state. The desktop navigation and the drawer MUST NOT both be exposed to assistive technology at the same time: whichever is not in use MUST be removed from the accessibility tree and the tab order.
 - **FR-029**: The settings group and the account menu MUST have defined keyboard behaviour: Enter or Space opens them, Escape closes them and returns focus to the control that opened them, arrow keys move between items, and Tab leaves the menu without trapping focus.
 - **FR-030**: Each view and each page MUST set a distinct document title that names the current view or page. When the user switches between the library views, the new view and its result count MUST be announced to screen reader users without moving focus unexpectedly.
 - **FR-031**: Every touch and pointer target in the shell MUST be at least 24 by 24 CSS pixels with adequate spacing. In the mobile drawer, targets MUST be at least 44 by 44 CSS pixels.
@@ -230,7 +230,7 @@ Every new or changed label (navigation items, settings group, account menu, draw
 
 **Localisation and tests**
 
-- **FR-025**: Every new or changed string, including accessible names, MUST exist in all four supported locales.
+- **FR-025**: Every new or changed string, including accessible names, MUST exist in all four supported locales. This includes the document titles of the four library views, which are set from the translations once the language is loaded; the static English title in the page source is only the fallback before that.
 - **FR-026**: Template snapshots affected by the new shell MUST be regenerated, and the existing test suites and coverage gates MUST continue to pass.
 
 ### Key Entities *(include if feature involves data)*
@@ -247,7 +247,7 @@ No data is added, changed or migrated.
 
 - **SC-001**: 100 % of application pages, including every admin and settings page, render the same shell, checked by an automated test that visits each page type.
 - **SC-002**: The number of top-level controls in the header drops from 8 equal-weight buttons to at most one primary action, four primary navigation items, one settings entry point and one account entry point.
-- **SC-003**: A user can reach any settings or admin page from any other page in at most two interactions, with no back link needed.
+- **SC-003**: A user can reach any settings page, and the Admin area, from any other page in at most two interactions, with no back link needed. A further admin page is one more interaction through the Admin sections navigation.
 - **SC-004**: Favorites, Shared with me and Skills each keep their view after a reload and when their address is opened in a new tab, in 100 % of automated checks.
 - **SC-005**: 100 % of navigation items that lead to a page open correctly in a new tab.
 - **SC-006**: In an automated accessibility check of every page type, the shell reports no violations, and exactly one item is marked as the current page wherever the page belongs to a navigation item.
@@ -259,7 +259,7 @@ No data is added, changed or migrated.
 ## Assumptions
 
 - The four supported locales are the ones the application ships today. No new language is added.
-- A Skills view can be built on the existing skill item type from feature 011. If a skill filter is not yet available to the library listing, adding it is part of this feature.
+- A Skills view builds on the existing skill item type from feature 011. The library listing already filters by item type, so no new listing filter is needed.
 - The existing mobile drawer can be reworked into the shell's drawer instead of being kept as a second, separate navigation.
 - "Library" means the unfiltered list of all items (prompts and skills), which today is the main page.
 - The deployment may run with authentication disabled. In that mode the shell hides account-only items exactly as the current header does.
@@ -268,11 +268,13 @@ No data is added, changed or migrated.
 - Existing access control for admin and other protected pages is unchanged. The shell only reflects it.
 - Where existing keyboard shortcuts overlap with new navigation controls, the existing shortcuts are kept and the shell adapts.
 
+- Terms: the "Settings group" and the "Settings menu" are the same control. "Back to main menu" in this spec is the link the code calls "Back to Main" (`nav.backToMain`).
+
 ## Open Questions
 
-None block the specification. The following are settled by the design gate (FR-022) rather than by this document:
+None. The three layout questions were settled by the approved mockup (2026-12-04):
 
-- Where the documentation link and the external link currently in the header belong.
-- Whether Organize is one entry leading to two pages or two entries.
-- The visual layout of the admin secondary navigation (its existence is fixed by FR-002a).
-- Whether the desktop navigation is a top bar, a side rail, or both.
+- The desktop navigation is a top bar, not a side rail.
+- Organize is a group of two links (Categories, Tags) in the Settings menu until #159 merges the pages.
+- Documentation and any external link move to the foot of the Settings menu as an external link.
+- The admin secondary navigation is a band under the shared bar (FR-002a).
