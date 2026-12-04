@@ -20,7 +20,7 @@ Today the top of each page is built differently:
 
 This feature gives the application one shell, the same header and navigation on every page. It turns the views people think of as places (Library, Favorites, Shared with me, Skills) into addressable pages and moves management pages into a clearly separate settings group. It is a structural change to navigation and page chrome. It adds no new data and does not change what any page does once opened.
 
-**Design gate**: the issue requires a mockup of the shell (primary navigation, settings group, account menu) at desktop width and at 390 px, including the mobile drawer, to be agreed before implementation starts. The plan phase MUST NOT begin until that mockup is approved (see FR-022). The proposed mockup is [mockup/index.html](mockup/index.html), pending approval.
+**Design gate**: the issue requires a mockup of the shell (primary navigation, settings group, account menu) at desktop width and at 390 px, including the mobile drawer, to be agreed before implementation starts. The plan phase MUST NOT begin until that mockup is approved (see FR-022). The proposed mockup is [mockup/index.html](mockup/index.html), approved by the project owner on 2026-12-04.
 
 **Out of scope**:
 
