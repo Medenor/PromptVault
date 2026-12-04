@@ -379,19 +379,6 @@
 
           {{ index_prompt_editor.prompt_editor(categories) }}
         </main>
-
-        <!-- Floating action button: New Prompt (mobile only, FR-006) -->
-        <button
-          type="button"
-          id="new-prompt-fab"
-          class="md:hidden fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 transition-all hover:scale-105 active:scale-95 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-          aria-label="Create new prompt"
-          data-i18n="[aria-label]actions.newPromptFab"
-        >
-          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
-        </button>
       </div>
 
       {{ index_footer.site_footer() }}

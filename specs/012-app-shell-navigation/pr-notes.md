@@ -113,3 +113,7 @@ Done by the repository owner (2026-12-04) with VoiceOver in Safari on macOS: rea
 ## T002 init_test_admin.py
 
 Run on a scratch copy of the migrated database (test users removed first): the first run created test_admin_ui (admin) and test_user_ui (viewer), a second run exited 0 and left 2 test users (idempotent). The runners themselves were confirmed by the T064/T066 runs. Note: the script default for test_user_ui is TestUser@Pass123456, while the scratch DBs used in T064/T066 had test_user_ui with TestAdmin@Pass123456.
+
+## Floating "+" button removed
+
+The mobile floating New Prompt button (#new-prompt-fab, key actions.newPromptFab) was removed at the owner's request: the shell's New menu replaces it. Specs updated (prompt-editor-discard smoke, tablet-landscape, gestures-a11y, mobile-aria-audit); index snapshot regenerated. Scratch-DB runs: 119 Pixel 7 specs pass; gestures-a11y "Edit visible / Delete reachable" and "Edit opens editor" fail only because the scratch DB's first card is a skill (no edit button), unrelated to this change. tests/smoke/prompt-editor-discard.spec.ts was updated but not run.

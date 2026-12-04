@@ -443,10 +443,6 @@ function setupEventListeners(): void {
     select.addEventListener('change', handleItemTypeFilter);
   });
 
-  // New prompt floating action button (mobile, FR-006)
-  const newPromptFab = document.getElementById('new-prompt-fab');
-  newPromptFab?.addEventListener('click', showNewPromptForm);
-
   // Logout button
   const logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn) {

@@ -84,7 +84,12 @@ test('mobile + protects an open draft and starts a fresh prompt after discard', 
   authenticatedPage: page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const addPrompt = page.locator('#new-prompt-fab');
+  const addPrompt = {
+    click: async () => {
+      await page.locator('#new-menu-btn').click();
+      await page.locator('#new-prompt-btn').click();
+    },
+  };
   const title = page.locator('#prompt-title');
   await addPrompt.click();
   await title.fill('Mobile draft');

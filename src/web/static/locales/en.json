@@ -80,7 +80,6 @@
     "saveAll": "Save All",
     "undo": "Undo",
     "refreshPrompts": "Refresh prompt list",
-    "newPromptFab": "Create new prompt",
     "bulkDeletePrompts": "Delete selected prompts",
     "copyPrompt": "Copy prompt",
     "editPrompt": "Edit prompt",

@@ -80,7 +80,6 @@
     "saveAll": "Tout enregistrer",
     "undo": "Annuler",
     "refreshPrompts": "Actualiser la liste des prompts",
-    "newPromptFab": "Créer un nouveau prompt",
     "bulkDeletePrompts": "Supprimer les prompts sélectionnés",
     "copyPrompt": "Copier le prompt",
     "editPrompt": "Modifier le prompt",

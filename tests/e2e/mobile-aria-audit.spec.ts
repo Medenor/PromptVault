@@ -153,25 +153,6 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
     await expect(searchToggle).toBeFocused();
   });
 
-  test('floating action button has an accessible name and meets touch-target size', async ({
-    page,
-  }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
-    const fab = page.locator('#new-prompt-fab');
-    await expect(fab).toBeVisible();
-
-    const accessibleName = await fab.getAttribute('aria-label');
-    expect(accessibleName).toBeTruthy();
-
-    const box = await fab.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-
-    const results = await new AxeBuilder({ page }).include('#new-prompt-fab').analyze();
-    expect(results.violations).toEqual([]);
-  });
-
   test('swipe-revealed delete confirmation is an accessible, labeled dialog', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     // Skill cards have no swipe-to-delete, so use the first prompt card.

@@ -80,7 +80,6 @@
     "saveAll": "Guardar todo",
     "undo": "Deshacer",
     "refreshPrompts": "Actualizar lista de prompts",
-    "newPromptFab": "Crear nuevo prompt",
     "bulkDeletePrompts": "Eliminar los prompts seleccionados",
     "copyPrompt": "Copiar el prompt",
     "editPrompt": "Editar el prompt",
