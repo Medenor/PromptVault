@@ -22,7 +22,6 @@ function resetSearchState(): void {
   searchState.sharedWithMe = false;
   searchState.itemType = 'all';
   searchState.caseSensitive = false;
-  searchState.isLoading = false;
 }
 
 describe('currentFilters / buildSearchUrl', () => {

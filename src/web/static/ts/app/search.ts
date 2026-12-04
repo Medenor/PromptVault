@@ -11,7 +11,7 @@ import { hideElement, toggleElement } from './shared';
 import { syncFilterListsRovingTabindex } from './keyboard-nav';
 import { loadPrompts, performSearch, requestPromptEditorClose } from './prompt-list';
 import { hasUnsavedPromptChanges } from './prompt-editor-guard';
-import { isAnyFilterActive, searchState } from './prompt-filters';
+import { searchState } from './prompt-filters';
 
 // How long the search overlay stays open, with no typing, after results load
 // before auto-closing (FR-016). Kept well above the search debounce so the
@@ -197,11 +197,11 @@ function handleSearchInput(event: Event): void {
 }
 
 const debouncedSearch = debounce((isOverlayInput: boolean) => {
-  void performSearch().then(() => {
+  void performSearch().then((applied) => {
     // Auto-close the full-screen overlay after results have been visible
     // and idle for a bit, so the user can see the filtered list without an
     // extra manual dismiss (FR-016) but isn't rushed off it while reading.
-    if (isOverlayInput && isSearchOverlayOpen()) {
+    if (applied && isOverlayInput && isSearchOverlayOpen()) {
       overlayCloseTimeout = setTimeout(() => {
         closeSearchOverlay();
       }, SEARCH_OVERLAY_AUTO_CLOSE_MS);
@@ -288,11 +288,7 @@ export function handleItemTypeFilter(event: Event): void {
       select.value = searchState.itemType;
     });
 
-    if (isAnyFilterActive()) {
-      void performSearch();
-    } else {
-      void loadPrompts();
-    }
+    void loadPrompts();
   });
 }
 
@@ -321,7 +317,6 @@ function resetFilters(): void {
   searchState.sharedWithMe = false;
   searchState.caseSensitive = false;
   searchState.itemType = 'all';
-  searchState.isLoading = false;
 
   // Reset UI elements (desktop)
   document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {

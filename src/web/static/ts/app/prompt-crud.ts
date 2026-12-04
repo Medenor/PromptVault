@@ -37,8 +37,6 @@ import {
 import type { PromptFieldError, PromptId } from './types';
 
 export interface PromptEditorRefreshCallbacks {
-  isAnyFilterActive: () => boolean;
-  performSearch: () => Promise<void>;
   loadPrompts: () => Promise<void>;
   loadTags: () => Promise<void>;
   setPaginationControlsVisible: (visible: boolean) => void;
@@ -193,11 +191,7 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       clearVersionCache(promptId);
       const callbacks = requireCallbacks();
       // Preserve filter state when refreshing the list
-      if (callbacks.isAnyFilterActive()) {
-        void callbacks.performSearch();
-      } else {
-        void callbacks.loadPrompts();
-      }
+      void callbacks.loadPrompts();
       void loadAvailableTags(); // Refresh tag counts for autocomplete
       void callbacks.loadTags(); // Refresh sidebar tag list
     } else {
@@ -547,11 +541,7 @@ export async function deletePrompt(id: PromptId): Promise<void> {
     // If we get here, delete succeeded (apiFetch throws on error)
     const callbacks = requireCallbacks();
     // Preserve filter state when refreshing the list
-    if (callbacks.isAnyFilterActive()) {
-      void callbacks.performSearch();
-    } else {
-      void callbacks.loadPrompts();
-    }
+    void callbacks.loadPrompts();
     void loadAvailableTags(); // Refresh tag counts for autocomplete
     void callbacks.loadTags(); // Refresh sidebar tag list
   } catch (error) {
