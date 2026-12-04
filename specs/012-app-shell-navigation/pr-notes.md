@@ -105,3 +105,7 @@ No code or snapshot changes were needed.
 ## T064 SC-009 hands-on check
 
 Done by the repository owner (2026-12-04) on the throwaway dev environment: manual quickstart scenarios and the first-time-user check passed. No issues reported.
+
+## T065 VoiceOver pass (SC-010)
+
+Done by the repository owner (2026-12-04) with VoiceOver in Safari on macOS: reaching Favorites, opening Backups, switching language and logging out passed. Safari skips links on plain Tab by default; Option+Tab (or the "Press Tab to highlight each item" setting) reaches them, so that is browser behaviour, not a defect. iOS VoiceOver was not run.
