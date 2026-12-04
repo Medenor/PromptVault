@@ -101,3 +101,7 @@ Run on the branch head (clean tree) with JWT keys present. Browser runs used `ma
 | `npm run test:a11y` full matrix | not run | needs firefox and webkit browsers (not installed); chromium shell spec run above |
 
 No code or snapshot changes were needed.
+
+## T064 SC-009 hands-on check
+
+Done by the repository owner (2026-12-04) on the throwaway dev environment: manual quickstart scenarios and the first-time-user check passed. No issues reported.
