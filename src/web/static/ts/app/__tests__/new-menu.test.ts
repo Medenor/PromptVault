@@ -103,20 +103,4 @@ describe('initNewMenu', () => {
     expect(handler).toHaveBeenCalledTimes(1);
     expect(menu().classList.contains('hidden')).toBe(true);
   });
-
-  it('also wires the secondary "More" dropdown independently', () => {
-    document.body.insertAdjacentHTML(
-      'beforeend',
-      `<button id="more-menu-btn" aria-expanded="false">More</button>
-       <div id="more-menu" role="menu" class="hidden"><a role="menuitem" href="#x">Docs</a></div>`
-    );
-    initNewMenu();
-    const more = document.getElementById('more-menu-btn') as HTMLElement;
-    const moreMenu = document.getElementById('more-menu') as HTMLElement;
-    more.click();
-    expect(moreMenu.classList.contains('hidden')).toBe(false);
-    expect(menu().classList.contains('hidden')).toBe(true);
-    key(more, 'Escape');
-    expect(moreMenu.classList.contains('hidden')).toBe(true);
-  });
 });

@@ -264,11 +264,15 @@ async def profile_page(request: Request, user: User = Depends(get_current_active
     Template Context:
         - request: FastAPI request object
         - user: User model instance with profile data
+        - shell context: see ``shell_context`` (settings > profile)
     """
     return templates.TemplateResponse(
         request,
         "auth/profile.html",
-        {"user": user, "auth_enabled": auth_settings.auth_enabled},
+        {
+            "user": user,
+            **shell_context(section="settings", item="profile"),
+        },
     )
 
 
@@ -297,11 +301,15 @@ async def profile_page_alias(
     Template Context:
         - request: FastAPI request object
         - user: User model instance with profile data
+        - shell context: see ``shell_context`` (settings > profile)
     """
     return templates.TemplateResponse(
         request,
         "auth/profile.html",
-        {"user": user, "auth_enabled": auth_settings.auth_enabled},
+        {
+            "user": user,
+            **shell_context(section="settings", item="profile"),
+        },
     )
 
 
@@ -336,7 +344,7 @@ async def manage_categories_page(
     return templates.TemplateResponse(
         request,
         "manage_categories.html",
-        {"auth_enabled": auth_settings.auth_enabled},
+        shell_context(section="settings", item="categories"),
     )
 
 
@@ -348,7 +356,7 @@ async def manage_tags_page(
     return templates.TemplateResponse(
         request,
         "manage_tags.html",
-        {"auth_enabled": auth_settings.auth_enabled},
+        shell_context(section="settings", item="tags"),
     )
 
 
@@ -387,7 +395,7 @@ async def import_export_page(request: Request):
             "favorite_prompts": favorite_prompts,
             "total_categories": unique_categories,
             "total_tags": unique_tags,
-            "auth_enabled": auth_settings.auth_enabled,
+            **shell_context(section="settings", item="import-export"),
         },
     )
 
@@ -406,7 +414,7 @@ async def backup_management_page(request: Request):
         "backup_management.html",
         {
             "backup_stats": stats,
-            "auth_enabled": auth_settings.auth_enabled,
+            **shell_context(section="settings", item="backups"),
         },
     )
 
@@ -438,12 +446,16 @@ async def admin_users_page(request: Request, admin: User = Depends(get_admin_use
 
     Template Context:
         - request: FastAPI request object
-        - user: Admin user instance (for header/navigation)
+        - user: Admin user instance
+        - shell context: see ``shell_context`` (admin section)
     """
     return templates.TemplateResponse(
         request,
         "admin/users.html",
-        {"user": admin, "auth_enabled": auth_settings.auth_enabled},
+        {
+            "user": admin,
+            **shell_context(section="admin", item="admin-users", is_admin_page=True),
+        },
     )
 
 
@@ -469,10 +481,14 @@ async def admin_sessions_page(request: Request, admin: User = Depends(get_admin_
 
     Template Context:
         - request: FastAPI request object
-        - user: Admin user instance (for header/navigation)
+        - user: Admin user instance
+        - shell context: see ``shell_context`` (admin section)
     """
     return templates.TemplateResponse(
         request,
         "admin/sessions.html",
-        {"user": admin, "auth_enabled": auth_settings.auth_enabled},
+        {
+            "user": admin,
+            **shell_context(section="admin", item="admin-sessions", is_admin_page=True),
+        },
     )

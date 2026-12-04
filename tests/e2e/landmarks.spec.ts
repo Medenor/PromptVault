@@ -7,7 +7,11 @@ test.describe('Landmark Regions & ARIA Labels Verification', () => {
     { url: '/', name: 'Home Page' },
     { url: '/manage-categories', name: 'Manage Categories' },
     { url: '/manage-tags', name: 'Manage Tags' },
+    { url: '/backup-management', name: 'Backup Management' },
+    { url: '/import-export', name: 'Import/Export' },
+    { url: '/auth/profile', name: 'Profile' },
     { url: '/admin/users', name: 'Admin Users Page' },
+    { url: '/admin/sessions', name: 'Admin Sessions Page' },
   ];
 
   testPages.forEach(({ url, name }) => {
@@ -39,14 +43,20 @@ test.describe('Landmark Regions & ARIA Labels Verification', () => {
       const navs = page.locator('nav[aria-label]');
       const count = await navs.count();
 
-      if (count > 0) {
-        for (let i = 0; i < count; i++) {
-          const nav = navs.nth(i);
-          const ariaLabel = await nav.getAttribute('aria-label');
-          expect(ariaLabel).toBeTruthy();
-          expect(ariaLabel?.length).toBeGreaterThan(0);
-        }
+      const labels: string[] = [];
+      for (let i = 0; i < count; i++) {
+        const nav = navs.nth(i);
+        const ariaLabel = await nav.getAttribute('aria-label');
+        expect(ariaLabel).toBeTruthy();
+        expect(ariaLabel?.length).toBeGreaterThan(0);
+        labels.push(ariaLabel as string);
       }
+
+      // Every nav landmark on a page has its own label (spec 012, FR-028).
+      expect(new Set(labels).size).toBe(labels.length);
+
+      // No bare nav without a label.
+      expect(await page.locator('nav').count()).toBe(count);
     });
   });
 });

@@ -5,8 +5,7 @@
 <html lang="en">
   <head>
     {% import "macros/scripts.html" as scripts %}
-    {% import "macros/mobile_drawer.html" as drawer %}
-    {% import "macros/page_header.html" as page_header %}
+    {% import "macros/app_shell.html" as app_shell %}
     {% import "macros/page_footer.html" as page_footer %}
     <meta charset="UTF-8" />
     <script src="/static/theme.js"></script>
@@ -26,10 +25,8 @@
     <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
   <body class="bg-gray-50 min-h-screen dark:bg-gray-900">
-    <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
     <div class="min-h-screen flex flex-col">
-      {% call page_header.site_header(truncate_title=True) %}{{ drawer.toggle_button() }}{% endcall %}
-      {{ drawer.full_nav_drawer() }}
+      {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
       <!-- Main Content -->
       <main id="main-content" role="main" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">

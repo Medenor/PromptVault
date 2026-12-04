@@ -11,7 +11,7 @@
 import '../../css/tailwind-globals.css';
 import { reportError } from '@/telemetry';
 import { initI18n, updateStaticTranslations } from '@/utils/i18n';
-import { initMobileNav } from '@/mobile-nav';
+import { initSecondaryNav } from '@/utils/secondary-nav';
 import { debounce } from '@/utils/debounce';
 import { initAdminTotpPolicy } from '../admin-2fa-policy';
 import {
@@ -106,7 +106,7 @@ function setupPagination(): void {
 function initializeAdminUsersPage(): void {
   updateStaticTranslations();
 
-  initMobileNav();
+  initSecondaryNav({ component: 'admin-users', requireAuth: true });
 
   const refreshBtn = document.getElementById('refresh-users-btn');
   if (refreshBtn) {

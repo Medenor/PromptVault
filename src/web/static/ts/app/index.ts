@@ -16,7 +16,7 @@ import { setupScrollIndicators } from '@/utils/dom';
 import { html, raw } from '@/utils/safe-html';
 import { showNotification } from '@/utils/notifications';
 import { createModal } from '@components';
-import { closeMobileDrawer, initKeyboardSafeScroll, initMobileNav } from '@/mobile-nav';
+import { initKeyboardSafeScroll, initMobileNav } from '@/mobile-nav';
 import { initSearchOverlay, openSearchOverlay } from '@/search-overlay';
 import { initShellMenu } from '@/shell-menu';
 import { initOfflineIndicator, registerServiceWorker } from '@/sw-register';
@@ -41,6 +41,7 @@ import { openSkillDetail } from '@/skills/skill-detail';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
 import { initNewMenu } from './new-menu';
+import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags } from './prompt-filters';
 import { setPromptElementHandlers } from './prompt-card';
 import {
@@ -424,31 +425,19 @@ function setupEventListeners(): void {
     void refreshPrompts().finally(hideRefreshLoading);
   });
 
-  // Desktop "New" dropdown (New prompt / Import skill)
+  // Shell "New" dropdown (New prompt / Import skill)
   initNewMenu();
   // App shell Settings and Account menus, plus the offline guard for online-only links
   initShellMenu();
   initLoadErrorRetry();
 
-  // New prompt button
+  // New menu items of the app shell (one set at every width)
   const newPromptBtn = document.getElementById('new-prompt-btn');
   newPromptBtn?.addEventListener('click', showNewPromptForm);
 
-  // New prompt button (mobile)
-  const newPromptBtnMobile = document.getElementById('new-prompt-btn-mobile');
-  newPromptBtnMobile?.addEventListener('click', () => {
-    closeMobileDrawer();
-    showNewPromptForm();
-  });
-
-  // Import skill buttons (011-skill-packages)
+  // Import skill (011-skill-packages)
   const importSkillBtn = document.getElementById('import-skill-btn');
   importSkillBtn?.addEventListener('click', importSkill);
-  const importSkillBtnMobile = document.getElementById('import-skill-btn-mobile');
-  importSkillBtnMobile?.addEventListener('click', () => {
-    importSkill();
-    closeMobileDrawer();
-  });
 
   // Type filter (Prompts / Skills)
   document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {
@@ -538,18 +527,12 @@ function setupEventListeners(): void {
   const categoriesList = document.getElementById('categories-list');
   categoriesList?.addEventListener('click', handleCategoryFilter);
   const categoriesListMobile = document.getElementById('categories-list-mobile');
-  categoriesListMobile?.addEventListener('click', (event) => {
-    closeMobileDrawer();
-    handleCategoryFilter(event);
-  });
+  categoriesListMobile?.addEventListener('click', handleCategoryFilter);
 
   const tagsList = document.getElementById('tags-list');
   tagsList?.addEventListener('click', handleTagFilter);
   const tagsListMobile = document.getElementById('tags-list-mobile');
-  tagsListMobile?.addEventListener('click', (event) => {
-    closeMobileDrawer();
-    handleTagFilter(event);
-  });
+  tagsListMobile?.addEventListener('click', handleTagFilter);
   initializeFilterListKeyboardNavigation();
 
   const favoritesFilter = document.getElementById('favorites-filter');
@@ -693,6 +676,10 @@ async function initializeApp(): Promise<void> {
   void loadPrompts();
   void loadCategories();
   void loadTags();
+
+  // "New" from another page arrives as /?new=prompt or /?new=skill (research R14).
+  // Run the same handlers as the New menu items, then drop the parameter.
+  consumeNewActionParam({ prompt: showNewPromptForm, skill: importSkill });
 }
 
 // Share modal targets a single prompt, so a fresh instance is built per

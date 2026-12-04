@@ -23,6 +23,7 @@ from src.web.middleware_setup import configure_middleware
 from src.web.models import FrontendLogEntry
 from src.web.monitoring import ValidationMonitor
 from src.web.routers.backup import init_backup_router
+from src.web.routers.pages import shell_context
 from src.web.routing_setup import (
     configure_routing,
 )  # noqa: F401
@@ -400,6 +401,7 @@ async def home(request: Request):
                 "prompts": prompts,
                 "categories": categories,
                 "tags": tags,
+                **shell_context(view="library"),
                 "auth_enabled": False,
             },
         )
@@ -446,6 +448,7 @@ async def home(request: Request):
             "prompts": prompts,
             "categories": categories,
             "tags": tags,
+            **shell_context(view="library"),
             "auth_enabled": True,
         },
     )

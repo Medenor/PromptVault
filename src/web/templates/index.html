@@ -129,7 +129,7 @@
     <script src="https://cdn.jsdelivr.net/npm/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
   <body class="bg-gray-50 dark:bg-gray-900">
-    {% import "macros/index_header.html" as index_header %}
+    {% import "macros/app_shell.html" as app_shell %}
     {% import "macros/index_sidebar.html" as index_sidebar %}
     {% import "macros/index_mobile_drawer.html" as index_mobile_drawer %}
     {% import "macros/index_prompt_list.html" as index_prompt_list %}
@@ -140,7 +140,6 @@
     {% import "macros/revert_confirmation_modal.html" as revert_confirmation_modal %}
     {% import "macros/bulk_delete_modal.html" as bulk_delete_modal %}
     {% import "macros/bulk_tag_modal.html" as bulk_tag_modal %}
-    <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
     <div id="keyboard-navigation-announcer" class="sr-only" aria-live="polite"></div>
 
     <div class="app min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
@@ -155,8 +154,8 @@
         You're offline. Viewing cached prompts — changes will sync when you're back online.
       </div>
 
-      <!-- Header -->
-      {{ index_header.site_header() }}
+      <!-- App shell: header, primary navigation and the single mobile drawer (also renders the skip link) -->
+      {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
       <div class="flex">
         {{ index_sidebar.desktop_sidebar(categories, tags) }}

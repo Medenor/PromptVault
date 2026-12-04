@@ -136,7 +136,7 @@ export function focusFirstElement(container: HTMLElement | null): void {
 
   const focusableSelectors = [
     'button:not([disabled])',
-    '[href]',
+    'a[href], area[href]',
     'input:not([disabled])',
     'select:not([disabled])',
     'textarea:not([disabled])',
@@ -208,7 +208,7 @@ export function manageModalFocus(
 
 const FOCUS_TRAP_SELECTORS = [
   'button:not([disabled])',
-  '[href]',
+  'a[href], area[href]',
   'input:not([disabled])',
   'select:not([disabled])',
   'textarea:not([disabled])',

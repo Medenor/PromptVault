@@ -345,6 +345,25 @@ describe('createFocusTrap', () => {
     expect(preventDefaultSpy).not.toHaveBeenCalled();
   });
 
+  it('treats a link as the last element even when it contains an SVG <use href> icon', () => {
+    document.body.innerHTML = `
+      <div id="container">
+        <button id="first">First</button>
+        <a id="docs" href="/docs">Docs<svg><use href="#icon"></use></svg></a>
+      </div>
+      <button id="outside">Outside</button>
+    `;
+    container = document.getElementById('container') as HTMLElement;
+    const firstBtn = document.getElementById('first') as HTMLElement;
+    (document.getElementById('docs') as HTMLElement).focus();
+    createFocusTrap(container);
+    const focusSpy = vi.spyOn(firstBtn, 'focus');
+
+    fireTab(false);
+
+    expect(focusSpy).toHaveBeenCalled();
+  });
+
   it('ignores non-Tab keys', () => {
     first.focus();
     createFocusTrap(container);

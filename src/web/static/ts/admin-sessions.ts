@@ -15,7 +15,7 @@ import { showNotification } from '@/utils/notifications';
 import { apiGet, apiDelete, APIRequestError } from '@/utils/api';
 import { createTypeahead } from '@/utils/typeahead';
 import { announceToScreenReader } from '@/utils/focus-management';
-import { initMobileNav } from '@/mobile-nav';
+import { initSecondaryNav } from '@/utils/secondary-nav';
 import { debounce } from '@/utils/debounce';
 import { html, raw } from '@/utils/safe-html';
 
@@ -539,7 +539,7 @@ function setupConfirmRevokeModal(): void {
 function initializeAdminSessionsPage(): void {
   updateStaticTranslations();
 
-  initMobileNav();
+  initSecondaryNav({ component: 'admin-sessions', requireAuth: true });
 
   const refreshBtn = document.getElementById('refresh-sessions-btn');
   if (refreshBtn) {

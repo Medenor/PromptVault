@@ -5,17 +5,15 @@
  */
 
 /**
- * Desktop header dropdowns: "New" (New prompt / Import skill) and "More"
- * (Import/Export, Backup, Documentation; shown only between md and xl) keep
- * the header on a single line.
+ * The app shell's "New" dropdown (New prompt / Import skill), shown at every width.
  *
  * The menu items keep their own ids (#new-prompt-btn, #import-skill-btn) and
  * click handlers; open/close and keyboard behaviour live in `utils/dropdown.ts`.
+ * The Settings and Account menus are wired by `shell-menu.ts`.
  */
 
 import { initDropdown } from '@/utils/dropdown';
 
 export function initNewMenu(): void {
   initDropdown('new-menu-btn', 'new-menu');
-  initDropdown('more-menu-btn', 'more-menu');
 }

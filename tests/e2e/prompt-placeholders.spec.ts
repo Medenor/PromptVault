@@ -23,14 +23,9 @@ async function login(page: Page): Promise<void> {
 }
 
 async function openNewPromptForm(page: Page): Promise<void> {
-  const desktopMenu = page.locator('#new-menu-btn');
-  if (await desktopMenu.isVisible()) {
-    await desktopMenu.click();
-    await page.locator('#new-prompt-btn').click();
-    return;
-  }
-  await page.locator('#mobile-menu-toggle').click();
-  await page.locator('#new-prompt-btn-mobile').click();
+  // The shell's New menu is visible at every width.
+  await page.locator('#new-menu-btn').click();
+  await page.locator('#new-prompt-btn').click();
   await expect(page.locator('#prompt-editor')).toBeVisible();
 }
 
@@ -47,9 +42,15 @@ async function createPrompt(page: Page, title: string, content: string): Promise
  * and new prompts are not guaranteed to appear on the first page. */
 async function findPromptCard(page: Page, title: string): Promise<Locator> {
   const desktopSearch = page.locator('#search-input');
-  const searchInput = (await desktopSearch.isVisible())
-    ? desktopSearch
-    : page.locator('#search-input-mobile');
+  let searchInput = desktopSearch;
+  if (!(await desktopSearch.isVisible())) {
+    // Narrow screens: the search field lives in the collapsible Filters panel.
+    const panelToggle = page.locator('#filters-panel-toggle');
+    if ((await panelToggle.getAttribute('aria-expanded')) !== 'true') {
+      await panelToggle.click();
+    }
+    searchInput = page.locator('#search-input-mobile');
+  }
   await searchInput.fill(title);
   await page.waitForTimeout(500);
   const card = page.locator('.prompt-item', { hasText: title }).first();

@@ -5,7 +5,7 @@
 <html lang="en">
   <head>
     {% import "macros/scripts.html" as scripts %}
-    {% import "macros/mobile_drawer.html" as drawer %}
+    {% import "macros/app_shell.html" as app_shell %}
     {% import "macros/page_footer.html" as page_footer %}
     <meta charset="UTF-8" />
     <script src="/static/theme.js"></script>
@@ -28,67 +28,8 @@
     <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
   <body class="bg-gray-50 min-h-screen dark:bg-gray-900">
-    <a href="#main-content" class="skip-link" tabindex="0" data-i18n="nav.skipToMainContent"
-      >Skip to main content</a
-    >
     <div class="min-h-screen flex flex-col">
-      <!-- Header -->
-      <header class="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-b border-gray-200 dark:border-gray-700" role="banner" aria-label="Site header">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex items-center justify-between gap-2 h-16">
-            <div class="flex items-center space-x-4 min-w-0">
-              <a
-                href="/"
-                class="inline-flex flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 dark:focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-800 rounded-lg"
-                aria-label="PromptVault home"
-                data-i18n="[aria-label]accessibility.labels.home"
-              >
-                <img
-                  src="/static/images/promptvault_logo_frontend.webp"
-                  alt=""
-                  aria-hidden="true"
-                  class="h-14 w-14 border-2 border-gray-400 rounded-lg flex-shrink-0 dark:border-gray-600"
-                />
-              </a>
-              <div class="text-2xl font-bold truncate">PromptVault Admin</div>
-            </div>
-            <nav
-              class="hidden md:flex items-center space-x-3 flex-shrink-0"
-              role="navigation"
-              aria-label="Admin page navigation"
-              data-i18n="[aria-label]accessibility.labels.adminPageNavigation"
-            >
-              {% include 'macros/language_selector.html' %}
-              <button
-                type="button"
-                onclick="window.location.href = '/admin/users'"
-                class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all whitespace-nowrap dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-                data-i18n="admin.nav.users"
-              >
-                Users
-              </button>
-              <button
-                type="button"
-                onclick="window.location.href = '/auth/profile'"
-                class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all whitespace-nowrap dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-                data-i18n="admin.nav.profile"
-              >
-                Profile
-              </button>
-              <button
-                type="button"
-                onclick="window.location.href = '/'"
-                class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all whitespace-nowrap dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-                data-i18n="nav.backToMain"
-              >
-                Back to Main
-              </button>
-            </nav>
-            {{ drawer.toggle_button() }}
-          </div>
-        </div>
-      </header>
-      {{ drawer.admin_nav_drawer('users') }}
+      {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
       <!-- Main Content -->
       <main

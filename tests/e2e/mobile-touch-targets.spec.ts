@@ -7,10 +7,10 @@ import { test, expect } from '@playwright/test';
 const MIN_TOUCH_TARGET = 44;
 
 test.describe('Mobile touch target sizing (SC-002)', () => {
-  test('header hamburger and search triggers are >= 44x44px', async ({ page }) => {
+  test('header hamburger, search and New triggers are >= 44x44px', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    for (const selector of ['#mobile-menu-toggle', '#mobile-search-toggle']) {
+    for (const selector of ['#mobile-menu-toggle', '#mobile-search-toggle', '#new-menu-btn']) {
       const box = await page.locator(selector).boundingBox();
       expect(box, `${selector} should have a bounding box`).not.toBeNull();
       expect(box!.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
@@ -28,13 +28,13 @@ test.describe('Mobile touch target sizing (SC-002)', () => {
     expect(box!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
 
-  test('drawer nav action buttons meet the minimum height', async ({ page }) => {
+  test('drawer navigation links meet the minimum height', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.locator('#mobile-menu-toggle').click();
 
     const drawer = page.locator('#mobile-sidebar');
-    for (const label of ['New Prompt', 'Import/Export', 'Backup']) {
-      const box = await drawer.getByRole('button', { name: label }).boundingBox();
+    for (const label of ['Library', 'Skills', 'Import/Export', 'Backups']) {
+      const box = await drawer.getByRole('link', { name: label }).boundingBox();
       expect(box, `${label} should have a bounding box`).not.toBeNull();
       expect(box!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     }
