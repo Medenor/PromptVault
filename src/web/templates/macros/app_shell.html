@@ -1,0 +1,487 @@
+{# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. #}
+{#
+  App shell (spec 012): the one header, navigation and mobile drawer that every signed-in page renders.
+
+  Usage (inside the page's `.app` wrapper, before <main>):
+
+    {% import "macros/app_shell.html" as app_shell %}
+    {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
+
+  Arguments (see specs/012-app-shell-navigation/data-model.md, "Shell context"):
+    view          library | favorites | shared | skills | none. Marks the primary item current. When set, the
+                  New menu items are the existing buttons (#new-prompt-btn, #import-skill-btn) and the compact
+                  bar shows the search toggle; otherwise the New items are links to /?new=prompt and /?new=skill.
+    section       settings | admin | none. Marks the Settings trigger current (data-section="current").
+                  "admin" also renders the Admin sections band.
+    item          key of the current page inside its group: categories, tags, import-export, backups, profile,
+                  admin-users, admin-sessions.
+    auth_enabled  false removes Shared with me, Profile, Log out, Admin and the user block; the Account trigger
+                  becomes a Language trigger.
+    is_admin_page true on /admin/*: the Admin entry renders visible instead of waiting for the role check.
+
+  Fixed ids used by scripts: settings-menu-btn / settings-menu and account-menu-btn / account-menu
+  (shell-menu.ts), new-menu-btn / new-menu, mobile-menu-toggle / mobile-sidebar / sidebar-backdrop /
+  sidebar-close (mobile-nav.ts), logout-btn / logout-btn-mobile, admin-btn / admin-btn-mobile (on the <li>
+  that carries `hidden`), mobile-search-toggle.
+#}
+
+{# ---- shared class strings (Tailwind scans this file) ---- #}
+{% set bar_item = 'flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-600 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-600 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight]' %}
+{% set menu_panel = 'hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100' %}
+{% set menu_item = 'group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700' %}
+{% set menu_label = 'px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400' %}
+{% set menu_sep = 'my-1.5 h-px bg-gray-200 dark:bg-gray-700' %}
+{% set drawer_item = 'group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]' %}
+{% set drawer_label = 'px-2 pb-0.5 pt-2.5 text-xs font-medium text-gray-600 dark:text-gray-400' %}
+{% set icon_button = 'inline-flex h-11 w-11 items-center justify-center rounded-md bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600' %}
+
+{# One inline SVG icon from the sprite rendered once by shell(). Decorative: hidden from assistive technology. #}
+{% macro _icon(name, size='h-5 w-5') -%}
+<svg class="{{ size }} shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro _check() -%}
+<span class="ml-auto inline-flex shrink-0" data-shell-check>{{ _icon('check') }}</span>
+{%- endmacro %}
+
+{# Icon sprite. Rendered once, outside the accessibility tree. #}
+{% macro _sprite() %}
+<svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="shell-icon-library" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8 1-3.4 13.2-3.8-1z"/></symbol>
+    <symbol id="shell-icon-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+    <symbol id="shell-icon-inbox" viewBox="0 0 24 24"><path d="M4 13l2-7h12l2 7v5H4zM4 13h5l1 2h4l1-2h5"/></symbol>
+    <symbol id="shell-icon-skill" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12L4 7.5M12 12v9"/></symbol>
+    <symbol id="shell-icon-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="shell-icon-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+    <symbol id="shell-icon-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+    <symbol id="shell-icon-swap" viewBox="0 0 24 24"><path d="M7 4v13m0 0l-3-3m3 3l3-3M17 20V7m0 0l-3 3m3-3l3 3"/></symbol>
+    <symbol id="shell-icon-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+    <symbol id="shell-icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="shell-icon-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.3 8-8 9-4.7-1-8-4.5-8-9V6z"/></symbol>
+    <symbol id="shell-icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="shell-icon-logout" viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="shell-icon-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="shell-icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="shell-icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="shell-icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="shell-icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="shell-icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="shell-icon-docs" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5"/></symbol>
+    <symbol id="shell-icon-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+  </defs>
+</svg>
+{% endmacro %}
+
+{# Primary bar item (desktop). `current` renders aria-current="page". #}
+{% macro _primary_link(href, icon, i18n_key, text, current) %}
+<li class="flex">
+  <a
+    href="{{ href }}"
+    class="{{ bar_item }} h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+    {% if current %}aria-current="page"{% endif %}
+  >
+    {{ _icon(icon) }}<span data-i18n="{{ i18n_key }}">{{ text }}</span>
+  </a>
+</li>
+{% endmacro %}
+
+{# Link inside the Settings or Account disclosure panels. Online-only pages carry data-requires-online. #}
+{% macro _menu_link(href, icon, i18n_key, text, current, current_value='page', online=True) %}
+<li>
+  <a
+    href="{{ href }}"
+    class="{{ menu_item }}"
+    {% if online %}data-requires-online{% endif %}
+    {% if current %}aria-current="{{ current_value }}"{% endif %}
+  >
+    {{ _icon(icon) }}<span data-i18n="{{ i18n_key }}">{{ text }}</span>{% if current %}{{ _check() }}{% endif %}
+  </a>
+</li>
+{% endmacro %}
+
+{# Row of the drawer. Same destinations as the desktop menus, 44 px high. #}
+{% macro _drawer_link(href, icon, i18n_key, text, current, current_value='page', online=True) %}
+<li>
+  <a
+    href="{{ href }}"
+    class="{{ drawer_item }}"
+    {% if online %}data-requires-online{% endif %}
+    {% if current %}aria-current="{{ current_value }}"{% endif %}
+  >
+    {{ _icon(icon) }}<span data-i18n="{{ i18n_key }}">{{ text }}</span>{% if current %}{{ _check() }}{% endif %}
+  </a>
+</li>
+{% endmacro %}
+
+{# The four languages as pressed-state buttons. `style` is "menu" (rows with the language name) or "drawer" (segmented EN FR ES DE). #}
+{% macro _language_group(style) %}
+{% set languages = [('en', 'English', 'EN'), ('fr', 'Français', 'FR'), ('es', 'Español', 'ES'), ('de', 'Deutsch', 'DE')] %}
+{% if style == 'drawer' %}
+<div role="group" aria-label="Language" data-i18n="[aria-label]accessibility.labels.language" class="grid grid-cols-4 gap-1 px-2 pb-1.5 pt-0.5">
+  {% for code, name, short in languages %}
+  <button
+    type="button"
+    lang="{{ code }}"
+    data-lang="{{ code }}"
+    aria-pressed="false"
+    aria-label="{{ name }}"
+    class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+  >{{ short }}</button>
+  {% endfor %}
+</div>
+{% else %}
+<div role="group" aria-label="Language" data-i18n="[aria-label]accessibility.labels.language">
+  {% for code, name, short in languages %}
+  <button type="button" lang="{{ code }}" data-lang="{{ code }}" aria-pressed="false" class="language-option {{ menu_item }}">
+    {{ _icon('globe') }}<span>{{ name }}</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check>{{ _icon('check') }}</span>
+  </button>
+  {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro shell(view=None, section=None, item=None, auth_enabled=True, is_admin_page=False) %}
+{% set in_settings = section in ['settings', 'admin'] %}
+{% set is_admin_section = section == 'admin' %}
+{# Same markup serves every page: the search toggle and button-style New items only exist where the library view lives. #}
+<a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
+{{ _sprite() }}
+
+<header class="relative z-30 border-b border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" role="banner">
+  <div class="mx-auto flex h-15 items-stretch gap-3 px-4 md:h-16 md:px-4 lg:gap-6 lg:px-6">
+    <a
+      href="/"
+      class="flex items-center gap-3 self-center rounded-lg text-xl font-bold whitespace-nowrap text-gray-900 hover:text-gray-900 dark:text-gray-100 dark:hover:text-gray-100"
+      aria-label="PromptVault home"
+      data-i18n="[aria-label]accessibility.labels.home"
+    >
+      <img
+        src="/static/images/promptvault_logo_frontend.webp"
+        alt=""
+        aria-hidden="true"
+        class="h-10 w-10 shrink-0 rounded-lg border-2 border-gray-400 dark:border-gray-600"
+      />
+      <span class="hidden lg:inline" data-shell-brand-name>PromptVault</span>
+    </a>
+
+    {# Primary navigation: desktop only (below 768 px the drawer is the only navigation exposed). #}
+    <nav class="hidden md:block" aria-label="Primary" data-i18n="[aria-label]accessibility.labels.primaryNavigation">
+      <ul class="flex h-full gap-0.5">
+        {{ _primary_link('/', 'library', 'nav.views.library', 'Library', view == 'library') }}
+        {{ _primary_link('/favorites', 'star', 'nav.views.favorites', 'Favorites', view == 'favorites') }}
+        {% if auth_enabled %}
+        {{ _primary_link('/shared', 'inbox', 'nav.views.sharedWithMe', 'Shared with me', view == 'shared') }}
+        {% endif %}
+        {{ _primary_link('/skills', 'skill', 'nav.views.skills', 'Skills', view == 'skills') }}
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-stretch gap-2">
+      {% if view %}
+      <button
+        type="button"
+        id="mobile-search-toggle"
+        class="{{ icon_button }} self-center md:hidden"
+        aria-label="Search prompts"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="mobile-search-overlay"
+        data-i18n="[aria-label]nav.searchPlaceholder"
+      >
+        {{ _icon('search', 'h-6 w-6') }}
+      </button>
+      {% endif %}
+
+      {# New: the single blue primary action, on every width. #}
+      <div class="relative flex self-center">
+        <button
+          type="button"
+          id="new-menu-btn"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="new-menu"
+          class="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-md bg-blue-700 px-3.5 text-sm font-semibold text-white hover:bg-blue-800 md:h-10 md:px-3 dark:bg-blue-600 dark:hover:bg-blue-500 forced-colors:[border:1px_solid_ButtonText]"
+        >
+          {{ _icon('plus') }}<span data-i18n="nav.new">New</span>{{ _icon('down', 'hidden h-5 w-5 md:block') }}
+        </button>
+        <div
+          id="new-menu"
+          role="menu"
+          aria-labelledby="new-menu-btn"
+          class="{{ menu_panel }} min-w-48"
+        >
+          {% if view %}
+          <button type="button" id="new-prompt-btn" role="menuitem" class="{{ menu_item }}">
+            <span data-i18n="nav.newPrompt">New Prompt</span>
+          </button>
+          <button type="button" id="import-skill-btn" role="menuitem" class="{{ menu_item }}">
+            <span data-i18n="nav.importSkill">Import skill</span>
+          </button>
+          {% else %}
+          <a href="/?new=prompt" role="menuitem" class="{{ menu_item }}">
+            <span data-i18n="nav.newPrompt">New Prompt</span>
+          </a>
+          <a href="/?new=skill" role="menuitem" class="{{ menu_item }}">
+            <span data-i18n="nav.importSkill">Import skill</span>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Settings: a disclosure of links, desktop only. #}
+      <div class="relative hidden md:flex">
+        <button
+          type="button"
+          id="settings-menu-btn"
+          class="{{ bar_item }} h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+          aria-expanded="false"
+          aria-controls="settings-menu"
+          {% if in_settings %}data-section="current"{% endif %}
+        >
+          {{ _icon('sliders') }}<span class="sr-only lg:not-sr-only" data-i18n="nav.settings">Settings</span>{{ _icon('down', 'h-4 w-4') }}
+        </button>
+        <ul
+          id="settings-menu"
+          class="{{ menu_panel }}"
+          aria-label="Settings"
+          data-i18n="[aria-label]accessibility.labels.settingsMenu"
+        >
+          <li role="presentation" class="{{ menu_label }}" data-i18n="nav.organize">Organize</li>
+          {{ _menu_link('/manage-categories', 'folder', 'nav.categories', 'Categories', item == 'categories') }}
+          {{ _menu_link('/manage-tags', 'tag', 'nav.tags', 'Tags', item == 'tags') }}
+          <li role="presentation" class="{{ menu_sep }}"></li>
+          {{ _menu_link('/import-export', 'swap', 'nav.importExport', 'Import/Export', item == 'import-export') }}
+          {{ _menu_link('/backup-management', 'db', 'nav.backupManagement', 'Backups', item == 'backups') }}
+          {% if auth_enabled %}
+          {{ _menu_link('/auth/profile', 'user', 'nav.profile', 'Profile', item == 'profile') }}
+          {# Hidden until the role check reveals it; the server-side admin check stays the access control. #}
+          <li id="admin-btn" data-admin-only {% if not is_admin_page %}hidden{% endif %}>
+            <a
+              href="/admin/users"
+              class="{{ menu_item }}"
+              data-requires-online
+              {% if is_admin_section %}aria-current="true"{% endif %}
+            >
+              {{ _icon('shield') }}<span data-i18n="nav.admin">Admin</span>{% if is_admin_section %}{{ _check() }}{% endif %}
+            </a>
+          </li>
+          {% endif %}
+          <li role="presentation" class="{{ menu_sep }}"></li>
+          <li>
+            <a
+              href="http://localhost:7876"
+              class="{{ menu_item }}"
+              data-docs-portal-link
+              aria-label="Documentation (opens the documentation site)"
+              data-i18n="[aria-label]nav.documentationExternal"
+            >
+              {{ _icon('docs') }}<span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-gray-600 dark:text-gray-400">{{ _icon('ext') }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      {# Account (Language only when authentication is disabled): a disclosure of links and buttons, desktop only. #}
+      <div class="relative hidden md:flex">
+        <button
+          type="button"
+          id="account-menu-btn"
+          class="{{ bar_item }} h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+          aria-expanded="false"
+          aria-controls="account-menu"
+        >
+          {% if auth_enabled %}
+          <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gray-400 bg-gray-100 text-gray-900 dark:border-gray-500 dark:bg-gray-700 dark:text-gray-100" aria-hidden="true">{{ _icon('user', 'h-4 w-4') }}</span>
+          <span class="sr-only lg:not-sr-only" data-i18n="nav.account">Account</span>
+          {% else %}
+          {{ _icon('globe') }}<span class="sr-only lg:not-sr-only" data-i18n="nav.language">Language</span>
+          {% endif %}
+          {{ _icon('down', 'h-4 w-4') }}
+        </button>
+        {% if auth_enabled %}
+        <div
+          id="account-menu"
+          role="group"
+          class="{{ menu_panel }}"
+          aria-label="Account"
+          data-i18n="[aria-label]accessibility.labels.accountMenu"
+        >
+          {# User block: filled in by script from /api/auth/me (textContent only). #}
+          <div class="flex items-center gap-3 px-3 py-2">
+            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gray-400 bg-gray-100 dark:border-gray-500 dark:bg-gray-700" aria-hidden="true">{{ _icon('user', 'h-4 w-4') }}</span>
+            <div class="min-w-0">
+              <p id="account-user-name" class="truncate text-sm font-semibold leading-tight" data-i18n="nav.account">Account</p>
+              <p id="account-user-role" class="truncate text-xs text-gray-600 empty:hidden dark:text-gray-400"></p>
+            </div>
+          </div>
+          <div class="{{ menu_sep }}" role="presentation"></div>
+          <ul>
+            {{ _menu_link('/auth/profile', 'user', 'nav.profile', 'Profile', item == 'profile') }}
+          </ul>
+          <p class="{{ menu_label }}" data-i18n="nav.language">Language</p>
+          {{ _language_group('menu') }}
+          <div class="{{ menu_sep }}" role="presentation"></div>
+          <button type="button" id="logout-btn" class="{{ menu_item }}">
+            {{ _icon('logout') }}<span data-i18n="nav.logout">Log out</span>
+          </button>
+        </div>
+        {% else %}
+        <div
+          id="account-menu"
+          role="group"
+          class="{{ menu_panel }}"
+          aria-label="Language"
+          data-i18n="[aria-label]accessibility.labels.language"
+        >
+          {{ _language_group('menu') }}
+        </div>
+        {% endif %}
+      </div>
+
+      {# Compact bar trigger for the drawer (below 768 px). #}
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        class="{{ icon_button }} self-center md:hidden"
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls="mobile-sidebar"
+        data-i18n="[aria-label]accessibility.labels.openMenu"
+      >
+        {{ _icon('menu', 'h-6 w-6') }}
+      </button>
+    </div>
+  </div>
+
+  {# Admin sections band: admin pages only, at every width (two equal tabs on narrow screens). #}
+  {% if is_admin_section %}
+  <nav
+    class="grid grid-cols-2 border-t border-gray-200 bg-gray-100 md:flex md:h-11 md:items-stretch md:gap-3 md:px-6 dark:border-gray-700 dark:bg-gray-700"
+    aria-label="Admin sections"
+    data-i18n="[aria-label]accessibility.labels.adminSections"
+  >
+    <span class="hidden items-center pr-1 text-sm font-semibold text-gray-600 md:flex dark:text-gray-300" data-i18n="nav.adminSections">Admin</span>
+    <a
+      href="/admin/users"
+      class="{{ bar_item }} h-12 justify-center hover:bg-gray-200 md:h-full md:justify-start dark:hover:bg-gray-600"
+      data-requires-online
+      {% if item == 'admin-users' %}aria-current="page"{% endif %}
+    ><span data-i18n="admin.nav.users">Users</span></a>
+    <a
+      href="/admin/sessions"
+      class="{{ bar_item }} h-12 justify-center hover:bg-gray-200 md:h-full md:justify-start dark:hover:bg-gray-600"
+      data-requires-online
+      {% if item == 'admin-sessions' %}aria-current="page"{% endif %}
+    ><span data-i18n="admin.nav.sessions">Sessions</span></a>
+  </nav>
+  {% endif %}
+</header>
+
+{# Drawer (below 768 px): the same destinations, groups and order as the desktop bar. Closed state is `inert` plus
+   `translate-x-full`; mobile-nav.ts removes both to open it. From 768 px up it is display:none. #}
+<div id="sidebar-backdrop" class="fixed inset-0 z-40 hidden bg-black/50 transition-opacity duration-300 md:hidden"></div>
+<aside
+  id="mobile-sidebar"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="mobile-sidebar-title"
+  inert
+  class="fixed inset-y-0 right-0 z-50 flex w-81 max-w-[85vw] translate-x-full flex-col border-l border-gray-200 bg-white text-gray-900 shadow-xl transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+>
+  <div class="flex h-15 shrink-0 items-center justify-between border-b border-gray-200 pl-4 pr-2 dark:border-gray-700">
+    <h2 id="mobile-sidebar-title" class="text-lg font-semibold" data-i18n="nav.menu">Menu</h2>
+    <button
+      type="button"
+      id="sidebar-close"
+      class="inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+      aria-label="Close sidebar"
+      data-i18n="[aria-label]accessibility.labels.closeSidebar"
+    >
+      {{ _icon('close', 'h-6 w-6') }}
+    </button>
+  </div>
+  <div class="flex-1 overflow-y-auto px-2 pb-2 pt-1">
+    <nav aria-label="Primary actions (mobile)" data-i18n="[aria-label]accessibility.labels.primaryActionsMobile">
+      <ul>
+        {{ _drawer_link('/', 'library', 'nav.views.library', 'Library', view == 'library', online=False) }}
+        {{ _drawer_link('/favorites', 'star', 'nav.views.favorites', 'Favorites', view == 'favorites', online=False) }}
+        {% if auth_enabled %}
+        {{ _drawer_link('/shared', 'inbox', 'nav.views.sharedWithMe', 'Shared with me', view == 'shared', online=False) }}
+        {% endif %}
+        {{ _drawer_link('/skills', 'skill', 'nav.views.skills', 'Skills', view == 'skills', online=False) }}
+      </ul>
+
+      <div role="group" aria-labelledby="drawer-settings-label">
+        <p id="drawer-settings-label" class="{{ drawer_label }}" data-i18n="nav.settings">Settings</p>
+        <p class="{{ drawer_label }} pt-1" data-i18n="nav.organize">Organize</p>
+        <ul>
+          {{ _drawer_link('/manage-categories', 'folder', 'nav.categories', 'Categories', item == 'categories') }}
+          {{ _drawer_link('/manage-tags', 'tag', 'nav.tags', 'Tags', item == 'tags') }}
+        </ul>
+        <ul>
+          {{ _drawer_link('/import-export', 'swap', 'nav.importExport', 'Import/Export', item == 'import-export') }}
+          {{ _drawer_link('/backup-management', 'db', 'nav.backupManagement', 'Backups', item == 'backups') }}
+          {% if auth_enabled %}
+          {{ _drawer_link('/auth/profile', 'user', 'nav.profile', 'Profile', item == 'profile') }}
+          <li id="admin-btn-mobile" data-admin-only {% if not is_admin_page %}hidden{% endif %}>
+            <a
+              href="/admin/users"
+              class="{{ drawer_item }}"
+              data-requires-online
+              {% if is_admin_section %}aria-current="true"{% endif %}
+            >
+              {{ _icon('shield') }}<span data-i18n="nav.admin">Admin</span>{% if is_admin_section %}{{ _check() }}{% endif %}
+            </a>
+            {% if is_admin_section %}
+            <ul>
+              <li>
+                <a href="/admin/users" class="{{ drawer_item }} min-h-10 pl-10" data-requires-online {% if item == 'admin-users' %}aria-current="page"{% endif %}>
+                  <span data-i18n="admin.nav.users">Users</span>{% if item == 'admin-users' %}{{ _check() }}{% endif %}
+                </a>
+              </li>
+              <li>
+                <a href="/admin/sessions" class="{{ drawer_item }} min-h-10 pl-10" data-requires-online {% if item == 'admin-sessions' %}aria-current="page"{% endif %}>
+                  <span data-i18n="admin.nav.sessions">Sessions</span>{% if item == 'admin-sessions' %}{{ _check() }}{% endif %}
+                </a>
+              </li>
+            </ul>
+            {% endif %}
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div role="group" aria-labelledby="drawer-account-label">
+        <p id="drawer-account-label" class="{{ drawer_label }}" data-i18n="{{ 'nav.account' if auth_enabled else 'nav.language' }}">{{ 'Account' if auth_enabled else 'Language' }}</p>
+        {{ _language_group('drawer') }}
+        {% if auth_enabled %}
+        <ul>
+          <li>
+            <button type="button" id="logout-btn-mobile" class="{{ drawer_item }}">
+              {{ _icon('logout') }}<span data-i18n="nav.logout">Log out</span>
+            </button>
+          </li>
+        </ul>
+        {% endif %}
+      </div>
+
+      <ul class="mt-1">
+        <li>
+          <a
+            href="http://localhost:7876"
+            class="{{ drawer_item }}"
+            data-docs-portal-link
+            aria-label="Documentation (opens the documentation site)"
+            data-i18n="[aria-label]nav.documentationExternal"
+          >
+            {{ _icon('docs') }}<span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-gray-600 dark:text-gray-400">{{ _icon('ext') }}</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</aside>
+{% endmacro %}

@@ -11,6 +11,16 @@ vi.mock('@/mobile-nav', () => ({
   initMobileNav: (...args: unknown[]) => initMobileNav(...args),
 }));
 
+const initShellMenu = vi.fn();
+vi.mock('@/shell-menu', () => ({
+  initShellMenu: (...args: unknown[]) => initShellMenu(...args),
+}));
+
+const initDropdown = vi.fn();
+vi.mock('@/utils/dropdown', () => ({
+  initDropdown: (...args: unknown[]) => initDropdown(...args),
+}));
+
 const clearOfflineDataOnLogout = vi.fn();
 vi.mock('@/sw-register', () => ({
   clearOfflineDataOnLogout: (...args: unknown[]) => clearOfflineDataOnLogout(...args),
@@ -38,6 +48,8 @@ describe('initSecondaryNav', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     initMobileNav.mockClear();
+    initShellMenu.mockClear();
+    initDropdown.mockClear();
     clearOfflineDataOnLogout.mockClear();
     apiGet.mockClear();
     reportError.mockClear();
@@ -54,6 +66,19 @@ describe('initSecondaryNav', () => {
     initSecondaryNav({ component: 'test-page' });
 
     expect(initMobileNav).toHaveBeenCalledTimes(1);
+  });
+
+  it('wires the Settings and Account menus on every secondary page', () => {
+    initSecondaryNav({ component: 'test-page' });
+
+    expect(initShellMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it('wires the New menu of the shell, which the library wires through initNewMenu instead', () => {
+    initSecondaryNav({ component: 'test-page' });
+
+    expect(initDropdown).toHaveBeenCalledTimes(1);
+    expect(initDropdown).toHaveBeenCalledWith('new-menu-btn', 'new-menu');
   });
 
   it('does not wire logout/admin-access checks when requireAuth is false', () => {

@@ -18,6 +18,7 @@ import { showNotification } from '@/utils/notifications';
 import { createModal } from '@components';
 import { closeMobileDrawer, initKeyboardSafeScroll, initMobileNav } from '@/mobile-nav';
 import { initSearchOverlay, openSearchOverlay } from '@/search-overlay';
+import { initShellMenu } from '@/shell-menu';
 import { initOfflineIndicator, registerServiceWorker } from '@/sw-register';
 import { attachPullToRefresh } from '@/gestures';
 import { logout, hideAuthOnlyElements, fetchRoleAndRevealAdmin } from '@/utils/auth-nav';
@@ -421,6 +422,8 @@ function setupEventListeners(): void {
 
   // Desktop "New" dropdown (New prompt / Import skill)
   initNewMenu();
+  // App shell Settings and Account menus, plus the offline guard for online-only links
+  initShellMenu();
   initLoadErrorRetry();
 
   // New prompt button

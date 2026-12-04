@@ -42,6 +42,7 @@ Example Usage:
 """
 
 import os
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -78,6 +79,46 @@ templates.env.globals["use_vite_assets"] = (
     lambda: os.getenv("USE_VITE_ASSETS", "false").lower() == "true"
 )
 templates.env.globals["app_version"] = get_app_version()
+
+LibraryView = Literal["library", "favorites", "shared", "skills"]
+ShellSection = Literal["settings", "admin"]
+
+
+def shell_context(
+    *,
+    view: LibraryView | None = None,
+    section: ShellSection | None = None,
+    item: str | None = None,
+    is_admin_page: bool = False,
+) -> dict[str, Any]:
+    """Build the app shell template context for a signed-in page.
+
+    The shell macro (``macros/app_shell.html``) reads these values to mark the
+    current location and to hide items that do not apply.
+
+    Args:
+        view: Library view that is current (``library``, ``favorites``,
+            ``shared`` or ``skills``), or ``None`` on non-library pages.
+        section: Group trigger that is current (``settings`` or ``admin``),
+            or ``None``. Admin pages use ``admin``.
+        item: Key of the current page inside its group (for example
+            ``backups`` or ``admin-users``), or ``None``.
+        is_admin_page: True on ``/admin/*`` pages so the Admin entry renders
+            visible without waiting for the role check.
+
+    Returns:
+        dict[str, Any]: ``view``, ``section``, ``item``, ``is_admin_page`` and
+        ``auth_enabled`` (from the auth settings), ready to merge into a
+        template context.
+    """
+    return {
+        "view": view,
+        "section": section,
+        "item": item,
+        "is_admin_page": is_admin_page,
+        "auth_enabled": auth_settings.auth_enabled,
+    }
+
 
 # ============================================================================
 # Authentication Pages (Public)

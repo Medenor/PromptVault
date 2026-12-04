@@ -58,49 +58,69 @@ export async function logout(component: string): Promise<void> {
   }
 }
 
+/** Ids of auth-only elements: the shell's log-out buttons and the legacy header/drawer account chrome. */
+const AUTH_ONLY_IDS = [
+  'logout-btn',
+  'logout-btn-mobile',
+  'profile-btn',
+  'mobile-drawer-account-section',
+  'shared-with-me-filter-label',
+  'shared-with-me-filter-label-mobile',
+];
+
 /**
  * Hide elements that only make sense when authentication is enabled
- * (profile/logout buttons, mobile drawer account section, profile links,
- * and — 007-prompt-sharing — the "Shared with me" filter chip, since
- * sharing has no meaning without per-user accounts).
+ * (log-out buttons, the Profile and Shared with me entries of the app shell,
+ * the user block, and the legacy profile button and drawer account section).
+ *
+ * The app shell macro already leaves these out when `auth_enabled` is false;
+ * this is the client-side safety net for anonymous mode
+ * (`window.__AUTH_ENABLED__ === false`). Shell entries are matched by
+ * `[data-auth-only]` or by their destination (`/auth/profile`, `/shared`), and
+ * the surrounding `<li>` is hidden with them so no empty row remains.
  */
 export function hideAuthOnlyElements(): void {
-  const idsToHide = [
-    'profile-btn',
-    'logout-btn',
-    'mobile-drawer-account-section',
-    'shared-with-me-filter-label',
-    'shared-with-me-filter-label-mobile',
-  ];
-  idsToHide.forEach((id) => {
+  AUTH_ONLY_IDS.forEach((id) => {
     const el = document.getElementById(id);
     if (el) {
       el.style.display = 'none';
     }
   });
-  // Hide profile navigation links (desktop button + mobile dropdown entries).
+
+  const entries = document.querySelectorAll<HTMLElement>(
+    '[data-auth-only], a[href="/auth/profile"], a[href="/shared"]'
+  );
+  entries.forEach((el) => {
+    const row = el.closest('li') ?? el;
+    row.style.display = 'none';
+  });
+
+  // Legacy profile navigation links (button/anchor with an inline onclick).
   document.querySelectorAll<HTMLElement>('[onclick*="/auth/profile"]').forEach((el) => {
     el.style.display = 'none';
   });
 }
 
 /**
- * Reveal the admin-only nav buttons (desktop + mobile) when the given role
- * is 'admin'. Secondary pages may not render the desktop `#admin-btn` at
- * all, only `#admin-btn-mobile` — both lookups tolerate a missing element.
+ * Reveal the admin-only entries (Settings menu and drawer) when the given
+ * role is 'admin'. The shell renders them as `<li id="admin-btn" hidden>` and
+ * `<li id="admin-btn-mobile" hidden>`, so the `hidden` attribute is removed;
+ * the inline `display` is cleared too for legacy markup that used it. This is
+ * a convenience only: the server still enforces admin access on `/admin/*`.
+ * Pages may render only one of the two entries; each lookup tolerates a
+ * missing element.
  */
 export function revealAdminButtons(role: string | undefined): void {
   if (role !== 'admin') {
     return;
   }
-  const adminBtn = document.getElementById('admin-btn');
-  const adminBtnMobile = document.getElementById('admin-btn-mobile');
-  if (adminBtn) {
-    adminBtn.style.display = '';
-  }
-  if (adminBtnMobile) {
-    adminBtnMobile.style.display = '';
-  }
+  const entries = new Set<HTMLElement>(
+    document.querySelectorAll<HTMLElement>('#admin-btn, #admin-btn-mobile, [data-admin-only]')
+  );
+  entries.forEach((el) => {
+    el.removeAttribute('hidden');
+    el.style.display = '';
+  });
 }
 
 /**

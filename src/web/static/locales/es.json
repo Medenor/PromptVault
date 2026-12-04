@@ -17,7 +17,7 @@
     "caseSensitive": "Sensible a mayúsculas",
     "clearFilters": "Limpiar todos los filtros",
     "importExport": "Importar/Exportar",
-    "backupManagement": "Copia de seguridad",
+    "backupManagement": "Copias de seguridad",
     "documentation": "Documentación",
     "profile": "Perfil",
     "admin": "Administración",
@@ -31,7 +31,17 @@
     "perPage": "Por página:",
     "importSkill": "Importar skill",
     "more": "Más",
-    "new": "Nuevo"
+    "new": "Nuevo",
+    "views": {
+      "library": "Biblioteca",
+      "favorites": "Favoritos",
+      "sharedWithMe": "Compartidos conmigo",
+      "skills": "Skills"
+    },
+    "settings": "Ajustes",
+    "organize": "Organizar",
+    "adminSections": "Administración",
+    "documentationExternal": "Documentación (abre el sitio de documentación)"
   },
   "actions": {
     "add": "Añadir",
@@ -845,7 +855,12 @@
       "adminPageNavigationMobile": "Navegacion de pagina de administracion (movil)",
       "toggleMenu": "Alternar menu",
       "togglePasswordVisibility": "Mostrar u ocultar contrasena",
-      "mainNavigation": "Navegación principal"
+      "mainNavigation": "Navegación principal",
+      "primaryNavigation": "Principal",
+      "settingsMenu": "Ajustes",
+      "accountMenu": "Cuenta",
+      "adminSections": "Secciones de administración",
+      "language": "Idioma"
     },
     "keyboardHelp": {
       "title": "Atajos de teclado y puntos de referencia",
@@ -1024,6 +1039,27 @@
       "prompt": "Prompts",
       "skill": "Skills"
     }
+  },
+  "views": {
+    "library": {
+      "title": "Biblioteca",
+      "empty": "Aún no hay elementos. Crea un prompt o importa un skill para empezar."
+    },
+    "favorites": {
+      "title": "Favoritos",
+      "empty": "Aún no hay favoritos. Usa la estrella de un prompt o skill para guardarlo aquí."
+    },
+    "shared": {
+      "title": "Compartidos conmigo",
+      "empty": "Todavía no se ha compartido nada contigo."
+    },
+    "skills": {
+      "title": "Skills",
+      "empty": "Aún no hay skills. Usa Nuevo y luego Importar skill para añadir uno."
+    },
+    "resultCount_one": "{{count}} elemento",
+    "resultCount_many": "{{count}} elementos",
+    "resultCount_other": "{{count}} elementos"
   },
   "footer": {
     "sourceCode": "Código fuente en GitHub"

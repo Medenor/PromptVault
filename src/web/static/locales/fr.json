@@ -17,11 +17,11 @@
     "caseSensitive": "Sensible à la casse",
     "clearFilters": "Effacer tous les filtres",
     "importExport": "Importer/Exporter",
-    "backupManagement": "Sauvegarde",
+    "backupManagement": "Sauvegardes",
     "documentation": "Documentation",
     "profile": "Profil",
     "admin": "Administration",
-    "logout": "Déconnexion",
+    "logout": "Se déconnecter",
     "backToMain": "Retour au menu principal",
     "skipToMainContent": "Aller au contenu principal",
     "home": "Accueil",
@@ -31,7 +31,17 @@
     "perPage": "Par page :",
     "importSkill": "Importer un skill",
     "more": "Plus",
-    "new": "Nouveau"
+    "new": "Nouveau",
+    "views": {
+      "library": "Bibliothèque",
+      "favorites": "Favoris",
+      "sharedWithMe": "Partagés avec moi",
+      "skills": "Skills"
+    },
+    "settings": "Paramètres",
+    "organize": "Organiser",
+    "adminSections": "Administration",
+    "documentationExternal": "Documentation (ouvre le site de documentation)"
   },
   "actions": {
     "add": "Ajouter",
@@ -845,7 +855,12 @@
       "adminPageNavigationMobile": "Navigation des pages d'administration (mobile)",
       "toggleMenu": "Basculer le menu",
       "togglePasswordVisibility": "Afficher ou masquer le mot de passe",
-      "mainNavigation": "Navigation principale"
+      "mainNavigation": "Navigation principale",
+      "primaryNavigation": "Principale",
+      "settingsMenu": "Paramètres",
+      "accountMenu": "Compte",
+      "adminSections": "Sections d'administration",
+      "language": "Langue"
     },
     "keyboardHelp": {
       "title": "Raccourcis clavier et repères",
@@ -1024,6 +1039,27 @@
       "prompt": "Prompts",
       "skill": "Skills"
     }
+  },
+  "views": {
+    "library": {
+      "title": "Bibliothèque",
+      "empty": "Aucun élément pour l'instant. Créez un prompt ou importez un skill pour commencer."
+    },
+    "favorites": {
+      "title": "Favoris",
+      "empty": "Aucun favori pour l'instant. Utilisez l'étoile d'un prompt ou d'un skill pour le garder ici."
+    },
+    "shared": {
+      "title": "Partagés avec moi",
+      "empty": "Rien n'a encore été partagé avec vous."
+    },
+    "skills": {
+      "title": "Skills",
+      "empty": "Aucun skill pour l'instant. Utilisez Nouveau, puis Importer un skill, pour en ajouter un."
+    },
+    "resultCount_one": "{{count}} élément",
+    "resultCount_many": "{{count}} éléments",
+    "resultCount_other": "{{count}} éléments"
   },
   "footer": {
     "sourceCode": "Code source sur GitHub"

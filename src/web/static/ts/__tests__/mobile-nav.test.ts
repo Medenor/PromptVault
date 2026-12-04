@@ -18,7 +18,7 @@ function renderDrawerMarkup(): void {
   document.body.innerHTML = `
     <button id="mobile-menu-toggle" aria-label="Open menu">Menu</button>
     <div id="sidebar-backdrop" class="hidden"></div>
-    <aside id="mobile-sidebar" class="-translate-x-full" role="dialog" aria-modal="true">
+    <aside id="mobile-sidebar" class="translate-x-full" inert role="dialog" aria-modal="true">
       <button id="sidebar-close" aria-label="Close sidebar">Close</button>
       <button id="sidebar-toggle">Toggle</button>
       <nav>
@@ -50,7 +50,8 @@ describe('mobile-nav drawer', () => {
     const drawer = document.getElementById('mobile-sidebar')!;
     const backdrop = document.getElementById('sidebar-backdrop')!;
 
-    expect(drawer.classList.contains('-translate-x-full')).toBe(false);
+    expect(drawer.classList.contains('translate-x-full')).toBe(false);
+    expect(drawer.hasAttribute('inert')).toBe(false);
     expect(backdrop.classList.contains('hidden')).toBe(false);
     expect(document.body.style.overflow).toBe('hidden');
     expect(isMobileDrawerOpen()).toBe(true);
@@ -63,7 +64,8 @@ describe('mobile-nav drawer', () => {
     const drawer = document.getElementById('mobile-sidebar')!;
     const backdrop = document.getElementById('sidebar-backdrop')!;
 
-    expect(drawer.classList.contains('-translate-x-full')).toBe(true);
+    expect(drawer.classList.contains('translate-x-full')).toBe(true);
+    expect(drawer.hasAttribute('inert')).toBe(true);
     expect(backdrop.classList.contains('hidden')).toBe(true);
     expect(document.body.style.overflow).toBe('');
     expect(isMobileDrawerOpen()).toBe(false);
@@ -148,10 +150,170 @@ describe('mobile-nav drawer', () => {
     expect(isMobileDrawerOpen()).toBe(false);
   });
 
+  it('keeps the closed drawer inert from start-up, even if the markup forgot the attribute', () => {
+    const drawer = document.getElementById('mobile-sidebar')!;
+    drawer.removeAttribute('inert');
+
+    initMobileNav();
+
+    expect(drawer.hasAttribute('inert')).toBe(true);
+    expect(isMobileDrawerOpen()).toBe(false);
+  });
+
+  it('opens from the trigger click and closes from it again', () => {
+    initMobileNav();
+    const toggle = document.getElementById('mobile-menu-toggle')!;
+
+    toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(isMobileDrawerOpen()).toBe(true);
+
+    toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(isMobileDrawerOpen()).toBe(false);
+  });
+
+  it('does not lose the closed state after a second open and close', () => {
+    openMobileDrawer();
+    closeMobileDrawer();
+    openMobileDrawer();
+    closeMobileDrawer();
+
+    const drawer = document.getElementById('mobile-sidebar')!;
+    expect(drawer.classList.contains('translate-x-full')).toBe(true);
+    expect(drawer.hasAttribute('inert')).toBe(true);
+  });
+
   it('does nothing when drawer markup is missing', () => {
     document.body.innerHTML = '';
     expect(() => openMobileDrawer()).not.toThrow();
     expect(() => closeMobileDrawer()).not.toThrow();
+    expect(() => initMobileNav()).not.toThrow();
+  });
+});
+
+describe('mobile-nav legacy left-hand drawer', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <button id="mobile-menu-toggle">Menu</button>
+      <div id="sidebar-backdrop" class="hidden"></div>
+      <aside id="mobile-sidebar" class="-translate-x-full"><button>Item</button></aside>
+    `;
+  });
+
+  afterEach(() => {
+    closeMobileDrawer();
+    document.body.style.overflow = '';
+  });
+
+  it('opens and closes using its own translate class', () => {
+    initMobileNav();
+    const drawer = document.getElementById('mobile-sidebar')!;
+    expect(isMobileDrawerOpen()).toBe(false);
+
+    openMobileDrawer();
+    expect(isMobileDrawerOpen()).toBe(true);
+    expect(drawer.classList.contains('-translate-x-full')).toBe(false);
+    expect(drawer.hasAttribute('inert')).toBe(false);
+
+    closeMobileDrawer();
+    expect(drawer.classList.contains('-translate-x-full')).toBe(true);
+    expect(drawer.classList.contains('translate-x-full')).toBe(false);
+    expect(drawer.hasAttribute('inert')).toBe(true);
+  });
+});
+
+describe('mobile-nav breakpoint (768 px)', () => {
+  type ChangeListener = (event: MediaQueryListEvent) => void;
+  let listeners: ChangeListener[];
+  let queries: string[];
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    renderDrawerMarkup();
+    listeners = [];
+    queries = [];
+    window.matchMedia = vi.fn().mockImplementation((query: string) => {
+      queries.push(query);
+      return {
+        matches: false,
+        media: query,
+        addEventListener: (_type: string, cb: ChangeListener) => listeners.push(cb),
+        removeEventListener: (_type: string, cb: ChangeListener) => {
+          listeners = listeners.filter((l) => l !== cb);
+        },
+      };
+    }) as unknown as typeof window.matchMedia;
+  });
+
+  afterEach(() => {
+    closeMobileDrawer();
+    document.body.style.overflow = '';
+    window.matchMedia = originalMatchMedia;
+  });
+
+  function crossBreakpoint(matches: boolean): void {
+    listeners.forEach((cb) => cb({ matches } as MediaQueryListEvent));
+  }
+
+  it('watches the 768 px breakpoint', () => {
+    initMobileNav();
+
+    expect(queries).toEqual(['(min-width: 768px)']);
+    expect(listeners).toHaveLength(1);
+  });
+
+  it('closes an open drawer, unlocks scroll and re-inerts it when the viewport reaches 768 px', () => {
+    initMobileNav();
+    openMobileDrawer(document.getElementById('mobile-menu-toggle'));
+    expect(document.body.style.overflow).toBe('hidden');
+
+    crossBreakpoint(true);
+
+    const drawer = document.getElementById('mobile-sidebar')!;
+    expect(isMobileDrawerOpen()).toBe(false);
+    expect(drawer.hasAttribute('inert')).toBe(true);
+    expect(document.getElementById('sidebar-backdrop')!.classList.contains('hidden')).toBe(true);
+    expect(document.body.style.overflow).toBe('');
+    expect(document.getElementById('mobile-menu-toggle')!.getAttribute('aria-expanded')).toBe(
+      'false'
+    );
+  });
+
+  it('does not return focus to the (now hidden) trigger when closing on a breakpoint change', () => {
+    vi.useFakeTimers();
+    try {
+      initMobileNav();
+      const toggle = document.getElementById('mobile-menu-toggle')!;
+      const focusSpy = vi.spyOn(toggle, 'focus');
+      openMobileDrawer(toggle);
+
+      crossBreakpoint(true);
+      vi.runAllTimers();
+
+      expect(focusSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('leaves an open drawer alone when the viewport shrinks below 768 px', () => {
+    initMobileNav();
+    openMobileDrawer();
+
+    crossBreakpoint(false);
+
+    expect(isMobileDrawerOpen()).toBe(true);
+  });
+
+  it('does not stack breakpoint listeners when initialised again', () => {
+    initMobileNav();
+    initMobileNav();
+
+    expect(listeners).toHaveLength(1);
+  });
+
+  it('still initialises when matchMedia is unavailable', () => {
+    (window as unknown as { matchMedia?: unknown }).matchMedia = undefined;
+
     expect(() => initMobileNav()).not.toThrow();
   });
 });
