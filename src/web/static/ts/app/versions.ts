@@ -5,7 +5,7 @@
  */
 
 import { apiGet, apiPostForm } from '@/utils/api';
-import { t } from '@/utils/i18n';
+import { getCurrentLanguage, setTranslatedText, t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
 import { attachSwipeReveal } from '@/gestures';
 import {
@@ -32,6 +32,7 @@ let versionHistoryModalTrigger: HTMLElement | null = null;
 let diffModalTrigger: HTMLElement | null = null;
 let revertConfirmationModalTrigger: HTMLElement | null = null;
 
+let currentVersionPromptTitle = '';
 let currentVersionPromptId: number | null = null;
 const selectedVersions: Set<string> = new Set();
 let versionCache: Record<string, VersionCacheEntry> = {}; // Cache for version history
@@ -60,7 +61,10 @@ function focusFirstModalElement(modal: HTMLElement): void {
   }
 }
 
-export function showVersionHistoryModal(promptId: number): void {
+export function showVersionHistoryModal(promptId: number, promptTitle = ''): void {
+  currentVersionPromptTitle = promptTitle;
+  const title = document.getElementById('version-history-prompt-title');
+  if (title) title.textContent = promptTitle;
   currentVersionPromptId = promptId;
   selectedVersions.clear();
   // Store trigger element for focus return
@@ -119,12 +123,15 @@ async function loadVersionHistory(promptId: number): Promise<void> {
     const cacheKey = `versions_${promptId}`;
     if (versionCache[cacheKey] && Date.now() - versionCache[cacheKey].timestamp < CACHE_DURATION) {
       const cachedData = versionCache[cacheKey].data;
-      renderVersionHistory(cachedData.versions || []);
+      allVersions = cachedData.versions || [];
+      renderVersionHistory(allVersions);
       updateCompareButton();
       return;
     }
 
     const data = await apiGet<VersionHistoryResponse>(`/api/prompts/${promptId}/versions`);
+
+    if (currentVersionPromptId !== promptId) return;
 
     // Cache the result
     versionCache[cacheKey] = {
@@ -273,7 +280,7 @@ function createVersionItem(
     if (isNaN(date.getTime())) {
       timestamp = 'Invalid Date';
     } else {
-      timestamp = date.toLocaleString();
+      timestamp = date.toLocaleString(getCurrentLanguage());
     }
   } catch {
     timestamp = 'Invalid Date';
@@ -298,7 +305,7 @@ function createVersionItem(
         <div class="text-xs text-gray-600 dark:text-gray-300 mb-1">${t('version.author')}: ${escapeHtml(version.author)}</div>
         <div class="text-sm text-gray-700 dark:text-gray-300 mb-3">${escapeHtml(version.message)}</div>
         <div class="flex gap-2">
-            ${!isLatest ? `<button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-700 text-white hover:bg-red-800 transition-all hover:scale-105 active:scale-95" onclick="showRevertConfirmation('${version.version_id}')" data-i18n="version.revert">` + t('version.revert') + `</button>` : ''}
+            ${!isLatest ? `<button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 transition-all hover:scale-105 active:scale-95" onclick="showRevertConfirmation('${version.version_id}')" data-i18n="version.revert">` + t('version.revert') + `</button>` : ''}
             <button class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100 hover:bg-blue-200 dark:hover:bg-blue-800 transition-all hover:scale-105 active:scale-95" onclick="selectVersionForComparison('${version.version_id}')" data-i18n="version.select">` +
     t('version.select') +
     `</button>
@@ -353,6 +360,16 @@ function updateCompareButton(): void {
 export function showRevertConfirmation(versionId: string): void {
   // Store trigger element for focus return
   revertConfirmationModalTrigger = (event as unknown as { target: HTMLElement }).target || null;
+  const index = allVersions.findIndex((version) => version.version_id === versionId);
+  const version = allVersions[index];
+  const target = document.getElementById('revert-target');
+  if (target && version) {
+    setTranslatedText(target, 'version.revertTarget', {
+      title: currentVersionPromptTitle,
+      number: allVersions.length - index,
+      date: new Date(version.timestamp).toLocaleString(getCurrentLanguage()),
+    });
+  }
   showElement(document.getElementById('revert-confirmation-modal'));
   // Move focus to first focusable element in modal
   const modal = document.getElementById('revert-confirmation-modal');

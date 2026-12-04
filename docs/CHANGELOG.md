@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Revert, history, sharing, and backup dialogs clarify which prompt or data is affected. Empty backup lists hide Delete All, and the system account is protected from deletion (#146).
+
 - Improved contrast, target sizes, accessible labels, and version selection cues on sign-in, library, and management pages (#149).
 - Localized missing UI labels and empty states in all four languages and corrected French result counts. An empty search now shows one message with the query and offers actions to clear filters or create a prompt (#148).
 - The prompt editor asks before discarding unsaved changes, including when you change filters, press Back, or leave the page (#143).

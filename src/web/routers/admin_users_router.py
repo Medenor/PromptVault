@@ -44,7 +44,7 @@ from sqlalchemy.orm import Session
 from src.config.auth_config import AuthConfig
 from src.db.models.user import User
 from src.db.repositories.session_repository import SessionRepository
-from src.db.repositories.user_repository import UserRepository
+from src.db.repositories.user_repository import DEFAULT_USER_USERNAME, UserRepository
 from src.db.session import get_db
 from src.services.auth.password_service import PasswordService
 from src.services.exceptions import (
@@ -612,6 +612,12 @@ async def delete_user(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"User with ID {user_id} not found",
+        )
+
+    if user.username == DEFAULT_USER_USERNAME:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot delete the system account",
         )
 
     # Store username for logging

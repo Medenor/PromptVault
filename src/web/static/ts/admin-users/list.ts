@@ -170,7 +170,10 @@ export function renderUsersTable(
               >
                 Edit
               </button>
-              <button
+              ${
+                user.username === 'system'
+                  ? ''
+                  : `<button
                 class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium focus:outline-2 focus:outline-red-500 focus:outline-offset-1"
                 data-action="delete-user"
                 data-user-id="${user.id}"
@@ -179,7 +182,8 @@ export function renderUsersTable(
                 data-i18n="actions.delete"
               >
                 Delete
-              </button>
+              </button>`
+              }
             </div>
           </td>
         </tr>

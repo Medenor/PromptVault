@@ -287,7 +287,8 @@
     "select": "Seleccionar",
     "revert": "Revertir",
     "confirmRevert": "Confirmar reversión",
-    "revertWarning": "¿Está seguro de que desea revertir a esta versión? Esto creará una nueva versión con el contenido revertido.",
+    "revertWarning": "Al revertir, se crea una nueva versión y se conserva el historial.",
+    "revertTarget": "Restaurar la versión n.º {{number}} de «{{title}}» del {{date}}.",
     "commitMessage": "Mensaje de confirmación",
     "commitMessagePlaceholder": "Describa sus cambios...",
     "revertMessagePlaceholder": "Describa por qué está revirtiendo...",
@@ -415,7 +416,7 @@
     "newestBackup": "Copia de seguridad más reciente:",
     "oldestBackup": "Copia de seguridad más antigua:",
     "confirmRestore": "Confirmar restauración",
-    "restoreWarning": "¿Está seguro de que desea restaurar desde esta copia de seguridad? Esto reemplazará sus datos actuales.",
+    "restoreWarning": "La restauración reemplaza tus datos actuales. La aplicación intenta guardarlos automáticamente en una copia de seguridad antes de restaurar.",
     "restoreInProgress": "Restaurando la copia de seguridad... por favor espere.",
     "restoreRedirect": "Restauración completada. Redirigiendo a la aplicación principal...",
     "restoreBtn": "Restaurar",
@@ -872,6 +873,8 @@
     "editUnavailable": "Esta acción necesita conexión a internet. Vuelve a conectarte para continuar."
   },
   "sharing": {
+    "promptTitle": "Compartir «{{title}}»",
+    "picker_minimum": "Escribe al menos {{count}} caracteres.",
     "title": "Compartir prompt",
     "share": "Compartir",
     "grant": "Conceder acceso",

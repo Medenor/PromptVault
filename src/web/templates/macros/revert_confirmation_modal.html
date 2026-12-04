@@ -3,7 +3,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 
 {% macro revert_confirmation_modal() %}
 <!-- Revert Confirmation Modal -->
-<div id="revert-confirmation-modal" aria-modal="true" aria-labelledby="revert-confirmation-title" role="dialog" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+<div id="revert-confirmation-modal" aria-modal="true" aria-labelledby="revert-confirmation-title" aria-describedby="revert-target revert-warning" role="dialog" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
   <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
     <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
       <h2 id="revert-confirmation-title" class="text-xl font-bold text-gray-900 dark:text-gray-100" data-i18n="version.confirmRevert">Confirm Revert</h2>
@@ -18,9 +18,9 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       </button>
     </div>
     <div class="p-6">
-      <p class="text-sm text-gray-700 dark:text-gray-300 mb-4" data-i18n="version.revertWarning">
-        Are you sure you want to revert to this version? This will create a new version with the
-        reverted content.
+      <p id="revert-target" class="mb-2 wrap-anywhere font-semibold text-gray-900 dark:text-gray-100"></p>
+      <p id="revert-warning" class="text-sm text-gray-700 dark:text-gray-300 mb-4" data-i18n="version.revertWarning">
+        Reverting creates a new version and keeps the existing history.
       </p>
       <div>
         <label for="revert-commit-message" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2" data-i18n="version.commitMessage">
@@ -59,7 +59,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       <button
         type="button"
         id="confirm-revert-btn"
-        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+        class="px-4 py-2 text-sm font-semibold rounded-lg bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
         data-i18n="version.revert"
       >
         Revert

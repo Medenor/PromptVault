@@ -4,6 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+import i18next from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('i18next', () => ({
@@ -63,7 +64,7 @@ function baseDom(): void {
   })) as unknown as typeof window.matchMedia;
 
   document.body.innerHTML = `
-    <div id="version-history-modal" class="hidden"></div>
+    <div id="version-history-modal" class="hidden"><p id="version-history-prompt-title"></p></div>
     <div id="version-list"></div>
     <input id="version-search" />
     <div id="version-carousel-nav" class="hidden"></div>
@@ -72,7 +73,7 @@ function baseDom(): void {
     <select id="diff-v1-selector"></select>
     <select id="diff-v2-selector"></select>
     <div id="diff-view"></div>
-    <div id="revert-confirmation-modal" class="hidden"></div>
+    <div id="revert-confirmation-modal" class="hidden"><p id="revert-target"></p></div>
     <button id="confirm-revert-btn"></button>
     <input id="revert-commit-message" />
   `;
@@ -91,7 +92,7 @@ function makeCallbacks(): VersionRefreshCallbacks {
 // remember which element to return focus to. Simulate that by invoking them
 // from inside an actual click handler instead of calling them directly.
 function invokeFromClick(trigger: HTMLElement, fn: () => void): void {
-  trigger.addEventListener('click', fn);
+  trigger.addEventListener('click', fn, { once: true });
   trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 }
 
@@ -169,6 +170,33 @@ describe('showRevertConfirmation / performRevert', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     baseDom();
+  });
+
+  it('identifies the revert target when reopening cached history', async () => {
+    clearVersionCache(5);
+    apiGetMock.mockResolvedValueOnce({
+      versions: [makeVersion({ version_id: 'v2', version_number: 2 }), makeVersion()],
+    });
+    invokeFromClick(document.body, () => showVersionHistoryModal(5, 'Release notes'));
+    await Promise.resolve();
+    await Promise.resolve();
+    hideVersionHistoryModal();
+
+    invokeFromClick(document.body, () => showVersionHistoryModal(5, 'Updated title'));
+    invokeFromClick(document.body, () => showRevertConfirmation('v1'));
+
+    expect(document.getElementById('version-history-prompt-title')?.textContent).toBe(
+      'Updated title'
+    );
+    expect(i18next.t).toHaveBeenCalledWith(
+      'version.revertTarget',
+      expect.objectContaining({
+        title: 'Updated title',
+        number: 1,
+        date: new Date(makeVersion().timestamp).toLocaleString('en'),
+      })
+    );
+    expect(apiGetMock).toHaveBeenCalledTimes(1);
   });
 
   it('wires the confirm button to call the revert API and refresh callbacks', async () => {

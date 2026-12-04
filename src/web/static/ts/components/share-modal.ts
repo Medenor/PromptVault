@@ -26,7 +26,7 @@ import { createSelectInput } from './form';
 import { createButton } from './button';
 import { grantShare, listShares, revokeShare, searchUsers, unGrandfatherPrompt } from '@/utils/api';
 import { debounce } from '@/utils/debounce';
-import { t } from '@/utils/i18n';
+import { setTranslatedText, t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -183,7 +183,13 @@ export function createShareModal(
   const selectedHint = document.createElement('p');
   selectedHint.className = 'text-sm text-gray-500 mt-1 hidden dark:text-gray-300';
 
-  pickerWrapper.append(pickerLabel, pickerInput, resultsList, selectedHint);
+  const searchHint = document.createElement('p');
+  searchHint.id = 'share-modal-search-hint';
+  searchHint.className = 'mt-1 text-sm text-gray-600 dark:text-gray-300';
+  setTranslatedText(searchHint, 'sharing.picker_minimum', { count: MIN_QUERY_LENGTH });
+  pickerInput.setAttribute('aria-describedby', searchHint.id);
+
+  pickerWrapper.append(pickerLabel, pickerInput, resultsList, searchHint, selectedHint);
 
   function clearSelection(): void {
     selectedUser = null;
@@ -333,7 +339,7 @@ export function createShareModal(
 
   footer.append(cancelButton, submitButton);
 
-  body.append(pickerWrapper, permissionWrapper, errorMessage, footer, grantsSection);
+  body.append(pickerWrapper, permissionWrapper, errorMessage, grantsSection, footer);
 
   function showError(message: string): void {
     errorMessage.textContent = message;
@@ -392,11 +398,16 @@ export function createShareModal(
     title: t('sharing.title'),
     content: body,
     size: 'md',
-    ariaLabel: t('sharing.title'),
     onClose: () => {
       resetForm();
     },
   });
+
+  const heading = modal.element.querySelector('h2');
+  if (heading) {
+    heading.classList.add('min-w-0', 'wrap-anywhere');
+    setTranslatedText(heading, 'sharing.promptTitle', { title: prompt.title });
+  }
 
   return {
     ...modal,

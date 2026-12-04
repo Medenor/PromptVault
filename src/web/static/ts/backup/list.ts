@@ -89,6 +89,10 @@ export function renderBackupList(backups: BackupItem[]): void {
   const container = document.getElementById('backup-list');
   if (!container) return;
 
+  document
+    .getElementById('delete-all-backups-btn')
+    ?.classList.toggle('hidden', backups.length === 0);
+
   if (backups.length === 0) {
     // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
     container.innerHTML = `<div class="text-gray-500 text-sm dark:text-gray-400">${escapeHtml(t('backup.noBackupsFound'))}</div>`;

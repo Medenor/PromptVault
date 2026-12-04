@@ -287,7 +287,8 @@
     "select": "Sélectionner",
     "revert": "Revenir",
     "confirmRevert": "Confirmer le retour",
-    "revertWarning": "Êtes-vous sûr de vouloir revenir à cette version? Cela créera une nouvelle version avec le contenu restauré.",
+    "revertWarning": "Cette opération crée une nouvelle version et conserve l’historique.",
+    "revertTarget": "Restaurer la version nº {{number}} du prompt « {{title}} » datée du {{date}}.",
     "commitMessage": "Message de commit",
     "commitMessagePlaceholder": "Décrivez vos modifications...",
     "revertMessagePlaceholder": "Décrivez pourquoi vous revenez...",
@@ -415,7 +416,7 @@
     "newestBackup": "Sauvegarde la plus récente:",
     "oldestBackup": "Sauvegarde la plus ancienne:",
     "confirmRestore": "Confirmer la restauration",
-    "restoreWarning": "Êtes-vous sûr de vouloir restaurer depuis cette sauvegarde? Cela remplacera vos données actuelles.",
+    "restoreWarning": "La restauration remplace vos données actuelles. L’application tente d’abord de les sauvegarder automatiquement.",
     "restoreInProgress": "Restauration de la sauvegarde... veuillez patienter.",
     "restoreRedirect": "Restauration terminée. Redirection vers l'application principale...",
     "restoreBtn": "Restaurer",
@@ -872,6 +873,8 @@
     "editUnavailable": "Cette action nécessite une connexion internet. Reconnectez-vous pour continuer."
   },
   "sharing": {
+    "promptTitle": "Partager « {{title}} »",
+    "picker_minimum": "Saisissez au moins {{count}} caractères.",
     "title": "Partager le prompt",
     "share": "Partager",
     "grant": "Accorder l'accès",

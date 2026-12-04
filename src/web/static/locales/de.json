@@ -285,7 +285,8 @@
     "select": "Auswählen",
     "revert": "Zurücksetzen",
     "confirmRevert": "Zurücksetzen bestätigen",
-    "revertWarning": "Sind Sie sicher, dass Sie zu dieser Version zurückkehren möchten? Dies erstellt eine neue Version mit dem wiederhergestellten Inhalt.",
+    "revertWarning": "Beim Zurücksetzen wird eine neue Version erstellt. Der bisherige Verlauf bleibt erhalten.",
+    "revertTarget": "Version Nr. {{number}} von „{{title}}“ vom {{date}} wiederherstellen.",
     "commitMessage": "Commit-Nachricht",
     "commitMessagePlaceholder": "Beschreiben Sie Ihre Änderungen...",
     "revertMessagePlaceholder": "Beschreiben Sie, warum Sie zurücksetzen...",
@@ -413,7 +414,7 @@
     "newestBackup": "Neueste Sicherung:",
     "oldestBackup": "Älteste Sicherung:",
     "confirmRestore": "Wiederherstellung bestätigen",
-    "restoreWarning": "Sind Sie sicher, dass Sie aus dieser Sicherung wiederherstellen möchten? Dies ersetzt Ihre aktuellen Daten.",
+    "restoreWarning": "Beim Wiederherstellen werden Ihre aktuellen Daten ersetzt. Die App versucht vorher automatisch, Ihre aktuellen Daten zu sichern.",
     "restoreInProgress": "Sicherung wird wiederhergestellt... bitte warten.",
     "restoreRedirect": "Wiederherstellung abgeschlossen. Weiterleitung zur Hauptanwendung...",
     "restoreBtn": "Wiederherstellen",
@@ -870,6 +871,8 @@
     "editUnavailable": "Für diese Aktion ist eine Internetverbindung erforderlich. Stelle die Verbindung wieder her, um fortzufahren."
   },
   "sharing": {
+    "promptTitle": "„{{title}}“ teilen",
+    "picker_minimum": "Geben Sie mindestens {{count}} Zeichen ein.",
     "title": "Prompt teilen",
     "share": "Teilen",
     "grant": "Zugriff gewähren",
