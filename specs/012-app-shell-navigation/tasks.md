@@ -176,7 +176,7 @@ description: "Task list for App Shell with Persistent Navigation (#150)"
 
 - [X] T058 [P] [US6] Create `src/web/static/ts/__tests__/shell-i18n-keys.test.ts`: every `data-i18n` key used in `src/web/templates/macros/app_shell.html` exists in `en.json`, `fr.json`, `es.json` and `de.json`.
 - [X] T059 [US6] Remove the dead keys (`nav.backToMain`, `nav.showFavorites`, `nav.showAll`, `nav.more`; keep `sharing.shared_with_me` if still used) from all four locale files after a repository-wide search shows no remaining use; run `npm run test:unit -- locale-parity`.
-- [ ] T060 [US6] Regenerate the template snapshots: delete the four files under `tests/snapshots/`, run `python3 -m pytest tests/test_template_snapshots.py` once to write the new baselines, run it again to confirm it passes, and review the diffs line by line.
+- [X] T060 [US6] Regenerate the template snapshots: delete the four files under `tests/snapshots/`, run `python3 -m pytest tests/test_template_snapshots.py` once to write the new baselines, run it again to confirm it passes, and review the diffs line by line.
 
 ---
 
