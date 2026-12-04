@@ -187,7 +187,7 @@ description: "Task list for App Shell with Persistent Navigation (#150)"
 - [X] T063 [P] Check that the shell matches `specs/012-app-shell-navigation/mockup/index.html` at 1280 px and 390 px in light and dark (capture with `impeccable shot`); fix drift.
 - [ ] T064 Run all 13 scenarios in `quickstart.md` in light and dark and tick the done checklist in that file. Add the SC-009 hands-on check: with the approved mockup beside the app, a first-time user finds Backups, Favorites and Log out on the first try; record who ran it and the result in the PR.
 - [ ] T065 Manual screen-reader pass (VoiceOver on macOS and iOS): reach Favorites, open Backups, switch language and log out, on the desktop shell and the drawer (SC-010); record the result in the PR.
-- [ ] T066 Run `make lint`, `make test`, `npm run test:a11y`, and the targeted Playwright specs; confirm backend and frontend coverage are at or above 85 % and not below the T001 baseline.
+- [X] T066 Run `make lint`, `make test`, `npm run test:a11y`, and the targeted Playwright specs; confirm backend and frontend coverage are at or above 85 % and not below the T001 baseline.
 - [X] T067 Update `specs/012-app-shell-navigation/spec.md` Open Questions to record the mockup decisions (top bar, Organize as a group of two links, Documentation in the Settings menu) and tick any remaining items in `checklists/requirements.md`.
 
 ---

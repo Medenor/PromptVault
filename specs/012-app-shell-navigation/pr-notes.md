@@ -82,3 +82,22 @@ Two Vitest cases were added to `src/web/static/ts/__tests__/dropdown.test.ts` (w
 - SC-010 / T065: VoiceOver on macOS and iOS (reach Favorites, open Backups, switch language, log out, on the desktop shell and the drawer; "current page" is announced for the current item).
 - Judgement call on the floating "+" button at 390 px (see T063).
 - Optional: a real-device look at greyscale (scenario 7 was checked with a greyscale filter and forced-colors emulation only).
+
+## T066 final verification
+
+Run on the branch head (clean tree) with JWT keys present. Browser runs used `make dev` with env overrides as make arguments on a scratch copy of the migrated database (ports 7900/7903, host `e2e.localhost`, login `test_admin_ui` / `test_user_ui`, rate limiting off); servers stopped afterwards, `data/`, `data-dev`, docker-compose and the container on :7876 untouched.
+
+| Command | Result | Numbers |
+|---|---|---|
+| `make lint` | only the known baseline failure | black, ruff, mypy (160 files), pytest collect, no-print, eslint and tsc pass; prettier fails on the same 16 `.claude/skills/**` files as the baseline and nothing else |
+| `make check-file-sizes check-sw-cache-version` | pass | warnings only (largest `src/web/static/ts/app/versions.ts`, 735 lines) |
+| `make test` (backend) | pass | 3085 passed, 46 skipped, 0 failed; coverage 89.74 % (baseline 89.64 %, gate 85 %) |
+| `make test` (frontend, Vitest) | pass | 69 files, 787 tests passed; statements 97.55 % (baseline 97.31 %), branches 88.12 % (baseline 87.11 %), functions 96.72 %, gate 85 % |
+| `npm run test:a11y:hygiene` | fails, pre-existing | 4 findings, all in `visual-landmark-check.spec.ts` (hardcoded credentials, hardcoded local URL, missing tag) and `keyboard-audit.spec.ts` (missing tag); neither file changed on this branch, `shell-navigation.spec.ts` is clean |
+| Playwright `--project='Pixel 7'`: library-views, mobile-shell, mobile-nav, mobile-touch-targets, mobile-aria-audit, offline-cache | pass | 145 of 145, including "cached prompts remain viewable offline" (failed at baseline in the T064 note; passes now) |
+| Playwright `tests/accessibility/shell-navigation.spec.ts --project=chromium` (ACCESSIBILITY_* creds) | pass | 41 of 41 |
+| Playwright `mobile-filters.spec.ts --project='Pixel 7'` (server with `AUTH_ENABLED=false`) | pass with `--workers=1` | 7 of 7. With the default parallel workers 2 tests fail (list counts off by one or two) because `beforeAll` seeds a prompt per worker with the same title and token, so the "exactly one match" and total-count assertions see another worker's seed. Test-isolation flaw in the spec added with T017, not a product bug; not changed here |
+| `tests/e2e/landmarks.spec.ts` | not run | hardcodes `localhost:8003`; covered by T064 scenarios 1 and 2 and `shell-navigation.spec.ts` |
+| `npm run test:a11y` full matrix | not run | needs firefox and webkit browsers (not installed); chromium shell spec run above |
+
+No code or snapshot changes were needed.
