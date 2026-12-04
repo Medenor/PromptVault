@@ -117,3 +117,7 @@ Run on a scratch copy of the migrated database (test users removed first): the f
 ## Floating "+" button removed
 
 The mobile floating New Prompt button (#new-prompt-fab, key actions.newPromptFab) was removed at the owner's request: the shell's New menu replaces it. Specs updated (prompt-editor-discard smoke, tablet-landscape, gestures-a11y, mobile-aria-audit); index snapshot regenerated. Scratch-DB runs: 119 Pixel 7 specs pass; gestures-a11y "Edit visible / Delete reachable" and "Edit opens editor" fail only because the scratch DB's first card is a skill (no edit button), unrelated to this change. tests/smoke/prompt-editor-discard.spec.ts was updated but not run.
+
+## T073 Spec-kit scaffolding on the branch
+
+The `.gitignore` change (`.claude/*` with `!.claude/skills/`), `.claude/skills/speckit-*/SKILL.md` and `.specify/feature.json` come from separate, earlier commits (`2a6de69 chore: track spec-kit skills in .claude/skills` and the spec commit `ae194ae`), made by the repository owner, not from feature work. Recorded as intentional; they are the source of the known prettier failure on `.claude/skills/**` (baseline, see T001). They can be dropped from the PR if the owner prefers a separate one.

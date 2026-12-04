@@ -185,3 +185,51 @@ class TestAnonymousMode:
         assert "/shared" not in hrefs
         assert "/auth/profile" not in hrefs
         assert not [n for n in root.walk() if n.get("id") == "logout-btn"]
+
+
+@pytest.mark.usefixtures("anonymous_mode")
+class TestAnonymousServerRenderedList:
+    """Only the Library view may carry server-rendered prompt cards (FR-007, FR-011).
+
+    Favorites, Shared with me and Skills fill their list on the client with the
+    view's filter, so an unfiltered server-side list would flash or stay on a
+    failed fetch.
+    """
+
+    SEED_TITLE = "Anon-Seeded-Card-Title"
+
+    @pytest.fixture(autouse=True)
+    def _seed(self, skill_api):
+        from src.web import app as web_app
+
+        assert web_app.data_service is not None
+        web_app.data_service.add_new_prompt(
+            {
+                "title": self.SEED_TITLE,
+                "prompt": "Body",
+                "category": "General",
+                "tags": [],
+            }
+        )
+
+    @staticmethod
+    def _list(root: Node) -> Node:
+        found = [n for n in root.walk() if n.get("id") == "prompts-list"]
+        assert len(found) == 1
+        return found[0]
+
+    def test_library_renders_the_cards_server_side(self, skill_api):
+        skill_api.client.cookies.clear()
+        response = skill_api.client.get("/", follow_redirects=False)
+        listing = self._list(parse(response.text))
+        assert self.SEED_TITLE in response.text
+        assert [n for n in listing.walk() if "prompt-item" in n.classes()]
+
+    @pytest.mark.parametrize("path", ["/favorites", "/skills"])
+    def test_other_views_render_the_skeleton_and_no_cards(self, path, skill_api):
+        skill_api.client.cookies.clear()
+        response = skill_api.client.get(path, follow_redirects=False)
+        listing = self._list(parse(response.text))
+        assert not [n for n in listing.walk() if "prompt-item" in n.classes()]
+        assert [n for n in listing.walk() if n.get("id") == "prompts-skeleton"]
+        assert self.SEED_TITLE not in response.text

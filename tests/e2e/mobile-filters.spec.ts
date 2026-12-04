@@ -12,39 +12,66 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-// One uniquely named prompt (own category and tag) makes the filter assertions exact
-// whatever else is in the database. The app runs without authentication for this suite.
+// Each worker seeds its own pair of uniquely named prompts: one with an own category and tag
+// (the filter target) and one plain companion. Unique names keep the filter assertions exact
+// whatever else is in the database, including what parallel workers seed for themselves; the
+// companion guarantees an unfiltered list holds more than the target. The app runs without
+// authentication for this suite.
+const SEED_PREFIX = 'zzfilters';
 const STAMP = Date.now().toString(36);
-const SEED_TOKEN = `zzfilters${STAMP}`;
-const SEED_TITLE = `${SEED_TOKEN} seeded prompt`;
-const SEED_CATEGORY = `ZzFilterCat${STAMP}`;
-const SEED_TAG = `zzfiltertag${STAMP}`;
 
-let seededPromptId: number | undefined;
+interface Seed {
+  token: string;
+  title: string;
+  category: string;
+  tag: string;
+  companionTitle: string;
+}
 
-async function seedPrompt(request: APIRequestContext): Promise<number> {
+/** The seed of one worker: every name carries the worker index next to the run stamp. */
+function seedFor(workerIndex: number): Seed {
+  const suffix = `${STAMP}w${workerIndex}x`;
+  const token = `${SEED_PREFIX}${suffix}`;
+  return {
+    token,
+    title: `${token} seeded prompt`,
+    category: `ZzFilterCat${suffix}`,
+    tag: `zzfiltertag${suffix}`,
+    // Shares the prefix but not the token, so a search for the token finds one prompt only.
+    companionTitle: `${SEED_PREFIX}${STAMP}w${workerIndex}y companion prompt`,
+  };
+}
+
+let seededPromptIds: number[] = [];
+
+async function seedPrompt(
+  request: APIRequestContext,
+  fields: { title: string; category: string; tags: string }
+): Promise<number> {
   const response = await request.post('/api/prompts', {
-    multipart: {
-      title: SEED_TITLE,
-      prompt: `Body for ${SEED_TOKEN}`,
-      category: SEED_CATEGORY,
-      tags: SEED_TAG,
-    },
+    multipart: { ...fields, prompt: `Body for ${fields.title}` },
   });
   expect(response.ok()).toBe(true);
   return ((await response.json()) as { prompt_id: number }).prompt_id;
 }
 
-test.beforeAll(async ({ playwright, baseURL }) => {
+test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
   const request = await playwright.request.newContext({ baseURL });
-  seededPromptId = await seedPrompt(request);
+  const seed = seedFor(testInfo.workerIndex);
+  seededPromptIds = [
+    await seedPrompt(request, { title: seed.title, category: seed.category, tags: seed.tag }),
+    await seedPrompt(request, {
+      title: seed.companionTitle,
+      category: 'ZzFilterCompanion',
+      tags: '',
+    }),
+  ];
   await request.dispose();
 });
 
 test.afterAll(async ({ playwright, baseURL }) => {
-  if (seededPromptId === undefined) return;
   const request = await playwright.request.newContext({ baseURL });
-  await request.delete(`/api/prompts/${seededPromptId}`);
+  for (const id of seededPromptIds) await request.delete(`/api/prompts/${id}`);
   await request.dispose();
 });
 
@@ -105,10 +132,9 @@ test.describe('Mobile Filters panel', () => {
     await expect(page.locator('#filters-panel')).toBeHidden();
   });
 
-  test('search through the panel narrows the list and clears again', async ({ page }) => {
+  test('search through the panel narrows the list and clears again', async ({ page }, testInfo) => {
+    const seed = seedFor(testInfo.workerIndex);
     await openLibrary(page);
-    const total = await page.locator('.prompt-item').count();
-    expect(total).toBeGreaterThan(0);
 
     await openFiltersPanel(page);
     const searchInput = page.locator('#search-input-mobile');
@@ -123,33 +149,34 @@ test.describe('Mobile Filters panel', () => {
     await expect(clearBtn).toBeVisible();
     await clearBtn.click();
     await expect(searchInput).toHaveValue('');
-    await expect(page.locator('.prompt-item')).toHaveCount(total);
+    // Back to the unfiltered list: more than the single filtered prompt is shown again.
+    await expect.poll(() => page.locator('.prompt-item').count()).toBeGreaterThan(1);
 
     // The seeded token narrows the list to exactly the seeded prompt.
-    await searchInput.fill(SEED_TOKEN);
+    await searchInput.fill(seed.token);
     await expect(page.locator('.prompt-item')).toHaveCount(1);
-    await expect(page.locator('.prompt-item h4')).toContainText(SEED_TITLE);
+    await expect(page.locator('.prompt-item h4')).toContainText(seed.title);
   });
 
   test('a category filter chosen in the panel narrows the list, and Clear all filters restores it', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const seed = seedFor(testInfo.workerIndex);
     await openLibrary(page);
-    const total = await page.locator('.prompt-item').count();
 
     await openFiltersPanel(page);
     const categoryItem = page.locator(
-      `#categories-list-mobile li[data-category="${SEED_CATEGORY}"]`
+      `#categories-list-mobile li[data-category="${seed.category}"]`
     );
     await expect(categoryItem).toBeVisible();
 
     await categoryItem.click();
     await expect(categoryItem).toHaveClass(/active/);
-    await expect(page.locator(`#categories-list li[data-category="${SEED_CATEGORY}"]`)).toHaveClass(
+    await expect(page.locator(`#categories-list li[data-category="${seed.category}"]`)).toHaveClass(
       /active/
     );
     await expect(page.locator('.prompt-item')).toHaveCount(1);
-    await expect(page.locator('.prompt-item h4')).toContainText(SEED_TITLE);
+    await expect(page.locator('.prompt-item h4')).toContainText(seed.title);
 
     // Clearing all filters returns to the unfiltered list.
     const clearAll = page.locator('#clear-all-filters-btn-mobile');
@@ -158,20 +185,22 @@ test.describe('Mobile Filters panel', () => {
     await expect(page.locator('#categories-list-mobile li[data-category="all"]')).toHaveClass(
       /active/
     );
-    await expect(page.locator('.prompt-item')).toHaveCount(total);
+    // Back to the unfiltered list: more than the single filtered prompt is shown again.
+    await expect.poll(() => page.locator('.prompt-item').count()).toBeGreaterThan(1);
   });
 
-  test('a tag filter chosen in the panel narrows the list', async ({ page }) => {
+  test('a tag filter chosen in the panel narrows the list', async ({ page }, testInfo) => {
+    const seed = seedFor(testInfo.workerIndex);
     await openLibrary(page);
     await openFiltersPanel(page);
 
-    const tagItem = page.locator(`#tags-list-mobile li[data-tag="${SEED_TAG}"]`);
+    const tagItem = page.locator(`#tags-list-mobile li[data-tag="${seed.tag}"]`);
     await expect(tagItem).toBeVisible();
     await tagItem.click();
 
     await expect(tagItem).toHaveClass(/active/);
     await expect(page.locator('.prompt-item')).toHaveCount(1);
-    await expect(page.locator('.prompt-item h4')).toContainText(SEED_TITLE);
+    await expect(page.locator('.prompt-item h4')).toContainText(seed.title);
   });
 
   test('the full-screen search overlay still opens from the header and searches', async ({

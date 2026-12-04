@@ -70,7 +70,7 @@ class="h-10 w-10 shrink-0 rounded-lg border-2 border-gray-400 dark:border-gray-6
 <li class="flex">
 <a
 href="/"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-600 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-600 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-library"></use></svg><span data-i18n="nav.views.library">Library</span>
 </a>
@@ -78,7 +78,7 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 
 <li class="flex">
 <a
 href="/favorites"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-600 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-600 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-star"></use></svg><span data-i18n="nav.views.favorites">Favorites</span>
 </a>
@@ -86,7 +86,7 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 
 <li class="flex">
 <a
 href="/shared"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-600 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-600 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-inbox"></use></svg><span data-i18n="nav.views.sharedWithMe">Shared with me</span>
 </a>
@@ -94,7 +94,7 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 
 <li class="flex">
 <a
 href="/skills"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-600 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-600 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-skill"></use></svg><span data-i18n="nav.views.skills">Skills</span>
 </a>
@@ -131,7 +131,7 @@ class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg bor
 <button
 type="button"
 id="settings-menu-btn"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-600 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-600 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
 aria-expanded="false"
 aria-controls="settings-menu"
 data-section="current"
@@ -144,7 +144,7 @@ class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg bor
 aria-label="Settings"
 data-i18n="[aria-label]accessibility.labels.settingsMenu"
 >
-<li role="presentation" class="px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.organize">Organize</li>
+<li class="px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.organize">Organize</li>
 <li>
 <a
 href="/manage-categories"
@@ -163,7 +163,7 @@ data-requires-online
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-tag"></use></svg><span data-i18n="nav.tags">Tags</span>
 </a>
 </li>
-<li role="presentation" class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></li>
+<li aria-hidden="true" class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></li>
 <li>
 <a
 href="/import-export"
@@ -201,7 +201,7 @@ data-requires-online
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-shield"></use></svg><span data-i18n="nav.admin">Admin</span>
 </a>
 </li>
-<li role="presentation" class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></li>
+<li aria-hidden="true" class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></li>
 <li>
 <a
 href="http://localhost:7876"
@@ -221,7 +221,7 @@ data-i18n="[aria-label]nav.documentationExternal"
 <button
 type="button"
 id="account-menu-btn"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-600 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-600 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
 aria-expanded="false"
 aria-controls="account-menu"
 >

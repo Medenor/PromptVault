@@ -354,10 +354,13 @@
             id="prompts-list"
             class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
-            {% if auth_enabled %}
+            {% if auth_enabled or library_view != 'library' %}
+            {# Auth mode keeps prompts private until the client check passes. Favorites,
+               Shared with me and Skills are filtered client-side, so the unfiltered
+               server list must never appear on them (it would flash or stay on a failed fetch). #}
             {{ index_prompt_list.skeleton() }}
             {% else %}
-            <!-- Anonymous mode: prompts are public, safe to render immediately -->
+            <!-- Anonymous Library view: prompts are public, safe to render immediately -->
             {% for prompt_id, prompt_info in prompts.items() %}
             {{ index_prompt_list.prompt_card(prompt_id, prompt_info) }}
             {% endfor %}

@@ -32,7 +32,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 #}
 
 {# ---- shared class strings (Tailwind scans this file) ---- #}
-{% set bar_item = 'flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-600 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-600 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight]' %}
+{% set bar_item = 'flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight]' %}
 {% set menu_panel = 'hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100' %}
 {% set menu_item = 'group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700' %}
 {% set menu_label = 'px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400' %}
@@ -253,10 +253,10 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
           aria-label="Settings"
           data-i18n="[aria-label]accessibility.labels.settingsMenu"
         >
-          <li role="presentation" class="{{ menu_label }}" data-i18n="nav.organize">Organize</li>
+          <li class="{{ menu_label }}" data-i18n="nav.organize">Organize</li>
           {{ _menu_link('/manage-categories', 'folder', 'nav.categories', 'Categories', item == 'categories') }}
           {{ _menu_link('/manage-tags', 'tag', 'nav.tags', 'Tags', item == 'tags') }}
-          <li role="presentation" class="{{ menu_sep }}"></li>
+          <li aria-hidden="true" class="{{ menu_sep }}"></li>
           {{ _menu_link('/import-export', 'swap', 'nav.importExport', 'Import/Export', item == 'import-export') }}
           {{ _menu_link('/backup-management', 'db', 'nav.backupManagement', 'Backups', item == 'backups') }}
           {% if auth_enabled %}
@@ -273,7 +273,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
             </a>
           </li>
           {% endif %}
-          <li role="presentation" class="{{ menu_sep }}"></li>
+          <li aria-hidden="true" class="{{ menu_sep }}"></li>
           <li>
             <a
               href="http://localhost:7876"

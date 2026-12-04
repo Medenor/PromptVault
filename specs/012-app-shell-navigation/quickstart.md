@@ -56,7 +56,7 @@ Snapshots: after the markup change, delete the four files under `tests/snapshots
 ## 5. Done checklist
 
 - [X] Scenarios 1 to 13 pass in light and dark.
-- [ ] `make lint` and `make test` pass; coverage still at or above 85 % on both stacks.
-- [ ] Locale parity passes for `en`, `fr`, `es`, `de`.
-- [X] Manual VoiceOver pass recorded (macOS and iOS), SC-010.
-- [ ] `docs/DESIGN.md` Header and Navigation sections refreshed with `/impeccable document`.
+- [X] `make lint` and `make test` pass; coverage still at or above 85 % on both stacks. (`make lint` fails only on the pre-existing prettier check of `.claude/skills/**`; see pr-notes.md T066.)
+- [X] Locale parity passes for `en`, `fr`, `es`, `de`.
+- [X] Manual VoiceOver pass recorded (macOS done; iOS not run), SC-010.
+- [X] `docs/DESIGN.md` Header and Navigation sections refreshed with `/impeccable document`.

@@ -14,14 +14,20 @@
  * - tab order starts at the skip link and every stop shows the focus ring,
  * - pointer targets in the bar are at least 24 by 24 CSS px,
  * - the Primary and Admin sections navs are labelled landmarks and the
- *   Settings and Account panels are disclosure controls with aria-expanded.
+ *   Settings and Account panels are disclosure controls with aria-expanded,
+ * - in dark theme the current-location underline holds 3:1 against the surface
+ *   it sits on (the header and the Admin sections band), text holds 4.5:1,
+ * - axe (WCAG 2 A and AA) finds nothing in the shell on every signed-in page
+ *   type, with the Settings and Account menus open and with the 390 px drawer open.
  *
  * Runs as the admin account so that the Admin entry and the Admin sections
  * band are present. Needs ACCESSIBILITY_BASE_URL and the ACCESSIBILITY_ADMIN_*
  * variables (see tests/accessibility/RUN_TESTS.md).
  */
 
+import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
+import { SHELL_PAGES } from '../e2e/helpers/sign-in';
 import { authenticatedAdminTest, navigateToProtectedRoute } from './fixtures/auth.js';
 
 const test = authenticatedAdminTest;
@@ -105,6 +111,76 @@ function isTransparent(color) {
 
 function hasVisibleUnderline(u) {
   return u.width >= 2 && u.style !== 'none' && u.style !== 'hidden' && !isTransparent(u.color);
+}
+
+/**
+ * Computed colours of an element: its border-bottom and text colours and the
+ * background it is painted on (every ancestor background composited, so a
+ * translucent tint over the surface is measured as the eye sees it). Colours
+ * are normalised to sRGB through a canvas because Tailwind 4 emits oklch().
+ */
+async function paintedColors(locator) {
+  return locator.evaluate((el) => {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgba = (css) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#000';
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return { r, g, b, a: a / 255 };
+    };
+    const over = (top, bottom) => {
+      const a = top.a + bottom.a * (1 - top.a);
+      if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+      const mix = (t, b2) => (t * top.a + b2 * bottom.a * (1 - top.a)) / a;
+      return { r: mix(top.r, bottom.r), g: mix(top.g, bottom.g), b: mix(top.b, bottom.b), a };
+    };
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      layers.push(rgba(getComputedStyle(n).backgroundColor));
+    }
+    // Paint from the root down; assume a white canvas under everything.
+    let surface = { r: 255, g: 255, b: 255, a: 1 };
+    for (const layer of layers.reverse()) surface = over(layer, surface);
+    const style = getComputedStyle(el);
+    const border = over(rgba(style.borderBottomColor), surface);
+    const text = over(rgba(style.color), surface);
+    return { surface, border, text, borderWidth: parseFloat(style.borderBottomWidth) };
+  });
+}
+
+function luminance({ r, g, b }) {
+  const lin = (v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Readable axe summary so a failure names the rule, the impact and the offending nodes. */
+function describeViolations(violations) {
+  return violations.map((v) => ({
+    id: v.id,
+    impact: v.impact,
+    help: v.help,
+    nodes: v.nodes.map((n) => ({ target: n.target.join(' '), summary: n.failureSummary })),
+  }));
+}
+
+/** Axe over the shell only (the page header and, when asked, the drawer), WCAG 2 A and AA. */
+async function shellViolations(page, { drawer = false } = {}) {
+  let builder = new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa'])
+    .include('header[role="banner"]');
+  if (drawer) builder = builder.include('#mobile-sidebar');
+  const results = await builder.analyze();
+  return describeViolations(results.violations);
 }
 
 test.describe('@regression-a11y App shell navigation', () => {
@@ -560,5 +636,140 @@ test.describe('@regression-a11y App shell navigation', () => {
         expect(unnamed, `unnamed controls at ${width}px`).toEqual([]);
       }
     });
+  });
+
+  test.describe('@regression-a11y Dark theme contrast (FR-033)', () => {
+    test.beforeEach(async ({ authenticatedPage: page }) => {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.setViewportSize({ width: 1280, height: 800 });
+    });
+
+    async function expectDarkTheme(page) {
+      await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    }
+
+    test('/favorites: the Primary underline holds 3:1 on the header and the text 4.5:1', async ({
+      authenticatedPage: page,
+    }) => {
+      await gotoShellPage(page, '/favorites');
+      await expectDarkTheme(page);
+
+      const current = await paintedColors(
+        page.locator('header nav[aria-label="Primary"] [aria-current="page"]')
+      );
+      const sibling = await paintedColors(
+        page.locator('header nav[aria-label="Primary"] a:not([aria-current="page"])').first()
+      );
+      expect(current.borderWidth).toBeGreaterThanOrEqual(2);
+      expect(
+        contrastRatio(current.border, current.surface),
+        'underline on header'
+      ).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(current.text, current.surface), 'current text').toBeGreaterThanOrEqual(
+        4.5
+      );
+      expect(
+        contrastRatio(sibling.text, sibling.surface),
+        'other items text'
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test('a settings page: the Settings trigger underline holds 3:1 on the header', async ({
+      authenticatedPage: page,
+    }) => {
+      await gotoShellPage(page, '/backup-management');
+      await expectDarkTheme(page);
+
+      const trigger = await paintedColors(page.locator('#settings-menu-btn'));
+      expect(trigger.borderWidth).toBeGreaterThanOrEqual(2);
+      expect(
+        contrastRatio(trigger.border, trigger.surface),
+        'underline on header'
+      ).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(trigger.text, trigger.surface), 'trigger text').toBeGreaterThanOrEqual(
+        4.5
+      );
+    });
+
+    test('an admin page: the Admin sections tab underline holds 3:1 on the band, also on hover', async ({
+      authenticatedPage: page,
+    }) => {
+      await gotoShellPage(page, '/admin/users');
+      await expectDarkTheme(page);
+
+      const tab = page.locator('header nav[aria-label="Admin sections"] [aria-current="page"]');
+      const resting = await paintedColors(tab);
+      // The band is a lighter surface than the header (gray-700 against gray-800), the harder case.
+      expect(resting.borderWidth).toBeGreaterThanOrEqual(2);
+      expect(
+        contrastRatio(resting.border, resting.surface),
+        'underline on band'
+      ).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(resting.text, resting.surface), 'tab text').toBeGreaterThanOrEqual(4.5);
+
+      await tab.hover();
+      const hovered = await paintedColors(tab);
+      expect(
+        contrastRatio(hovered.border, hovered.surface),
+        'underline on hovered tab'
+      ).toBeGreaterThanOrEqual(3);
+      expect(
+        contrastRatio(hovered.text, hovered.surface),
+        'hovered tab text'
+      ).toBeGreaterThanOrEqual(4.5);
+
+      const other = await paintedColors(
+        page.locator('header nav[aria-label="Admin sections"] a:not([aria-current="page"])').first()
+      );
+      expect(contrastRatio(other.text, other.surface), 'other tab text').toBeGreaterThanOrEqual(
+        4.5
+      );
+    });
+
+    test('the current drawer row text holds 4.5:1 on its tint at 390 px', async ({
+      authenticatedPage: page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await gotoShellPage(page, '/favorites');
+      await expectDarkTheme(page);
+      await page.locator('#mobile-menu-toggle').click();
+      const row = page.locator('#mobile-sidebar [aria-current="page"]');
+      await expect(row).toBeVisible();
+      const colors = await paintedColors(row);
+      expect(contrastRatio(colors.text, colors.surface)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  test.describe('@regression-a11y axe, WCAG 2 A and AA (SC-006, FR-021, FR-028)', () => {
+    for (const path of SHELL_PAGES) {
+      test(`${path}: no violation in the bar with the Settings and Account menus open`, async ({
+        authenticatedPage: page,
+      }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await gotoShellPage(page, path);
+
+        expect(await shellViolations(page), 'menus closed').toEqual([]);
+
+        await page.locator('#settings-menu-btn').click();
+        await expect(page.locator('#settings-menu')).toBeVisible();
+        expect(await shellViolations(page), 'Settings menu open').toEqual([]);
+
+        await page.keyboard.press('Escape');
+        await page.locator('#account-menu-btn').click();
+        await expect(page.locator('#account-menu')).toBeVisible();
+        expect(await shellViolations(page), 'Account menu open').toEqual([]);
+      });
+
+      test(`${path}: no violation with the 390 px drawer open`, async ({
+        authenticatedPage: page,
+      }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await gotoShellPage(page, path);
+
+        await page.locator('#mobile-menu-toggle').click();
+        await expect(page.locator('#mobile-sidebar')).toBeVisible();
+        expect(await shellViolations(page, { drawer: true })).toEqual([]);
+      });
+    }
   });
 });
