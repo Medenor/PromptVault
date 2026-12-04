@@ -34,4 +34,28 @@ describe('docs portal links', () => {
       )
     ).toEqual(['https://docs.example.test/', 'https://docs.example.test/']);
   });
+
+  it('opens the docs portal in a new tab without leaking the opener', () => {
+    document.body.innerHTML = `
+      <ul id="settings-menu"><li><a data-docs-portal-link href="http://localhost:7876">Documentation</a></li></ul>
+      <nav id="mobile-sidebar"><a data-docs-portal-link href="http://localhost:7876">Documentation</a></nav>
+    `;
+
+    initializeDocsPortalLinks();
+
+    document.querySelectorAll<HTMLAnchorElement>('[data-docs-portal-link]').forEach((link) => {
+      expect(link.target).toBe('_blank');
+      expect(link.rel.split(' ').sort()).toEqual(['noopener', 'noreferrer']);
+    });
+  });
+
+  it('leaves other links alone', () => {
+    document.body.innerHTML = '<a href="/favorites">Favorites</a>';
+
+    initializeDocsPortalLinks();
+
+    const link = document.querySelector<HTMLAnchorElement>('a');
+    expect(link?.getAttribute('href')).toBe('/favorites');
+    expect(link?.hasAttribute('target')).toBe(false);
+  });
 });

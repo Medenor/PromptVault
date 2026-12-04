@@ -22,6 +22,7 @@ import {
   buildSearchUrl,
   currentFilters,
   hasActiveFilters,
+  hasUserFilters,
   type AppliedFilters,
 } from './prompt-filters';
 import {
@@ -30,6 +31,7 @@ import {
   hasUnsavedPromptChanges,
 } from './prompt-editor-guard';
 import { createPromptElement, setLastSelectedPromptIdSetter } from './prompt-card';
+import { currentLibraryView, viewBaseFilter } from './library-view';
 
 export let promptCache: Record<string, ItemResponse> = {};
 export let lastSelectedPromptId: number | null = null; // Track the last selected prompt for keyboard shortcuts
@@ -97,6 +99,12 @@ function setListBusy(busy: boolean): void {
   promptsList.style.pointerEvents = busy ? 'none' : '';
 }
 
+/** Announce the number of items in the view's polite live region (views.resultCount). */
+function announceResultCount(count: number): void {
+  const region = document.getElementById('library-result-count');
+  if (region) setTranslatedText(region, 'views.resultCount', { count });
+}
+
 /**
  * Reload the list from page 1 for the active filters. Picks browse or search
  * itself; a newer call supersedes any request still in flight.
@@ -120,6 +128,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
     setListBusy(false);
     renderPrompts(promptCache);
+    announceResultCount(data.total_count ?? Object.keys(promptCache).length);
     updateLoadMoreControl();
     if (mode === 'search') {
       updateSearchResultsInfo(promptCache, data.total_count, filters);
@@ -132,8 +141,14 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     if (mode === 'search') {
       reportAppIssue('searchPrompts', error, { filters });
       showNotification(t('search.error'), 'error');
-      // Fallback to showing all prompts
-      void refreshPrompts({ forceBrowse: true });
+      if (currentLibraryView() === 'library') {
+        // Fallback to showing all prompts
+        void refreshPrompts({ forceBrowse: true });
+      } else {
+        // The browse endpoint ignores the view's base filter (favorites, shared,
+        // skills), so falling back would list unrelated prompts under the heading.
+        showLoadError();
+      }
     } else {
       reportAppIssue('loadPrompts', error);
       showLoadError();
@@ -241,6 +256,9 @@ export function handlePromptEditorPopState(): void {
   requestPromptEditorClose();
 }
 
+/** Desktop sidebar and mobile Filters panel buttons that reset every filter. */
+const CLEAR_ALL_FILTERS_BUTTON_IDS = ['clear-all-filters-btn', 'clear-all-filters-btn-mobile'];
+
 function updateSearchResultsInfo(
   prompts: Record<string, ItemResponse>,
   totalCount: number,
@@ -249,7 +267,7 @@ function updateSearchResultsInfo(
   const resultCount = Object.keys(prompts || {}).length;
   const searchResultsInfo = document.getElementById('search-results-info');
   if (resultCount === 0) {
-    hideElement(document.getElementById('clear-all-filters-btn'));
+    for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) hideElement(document.getElementById(id));
     return;
   }
 
@@ -266,7 +284,9 @@ function updateSearchResultsInfo(
       infoText = t('search.resultsCountWithTotal', { count: resultCount, total: totalCount });
     }
 
-    // Add active filter indicators
+    // Add active filter indicators. The view's own base filter (Favorites, Skills) is the
+    // page itself, not something the user applied, so it is not listed.
+    const base = viewBaseFilter(currentLibraryView());
     const activeFilters: string[] = [];
     if (filters.searchTerm) {
       activeFilters.push(
@@ -292,13 +312,13 @@ function updateSearchResultsInfo(
         })
       );
     }
-    if (filters.favorites) {
+    if (filters.favorites && !base.favorites) {
       activeFilters.push(t('search.filter.favorites'));
     }
     if (filters.caseSensitive) {
       activeFilters.push(t('search.filter.caseSensitive'));
     }
-    if (filters.itemType !== 'all') {
+    if (filters.itemType !== base.itemType) {
       activeFilters.push(
         t('search.filter.type', { type: t(`filters.itemType.${filters.itemType}`) })
       );
@@ -315,18 +335,13 @@ function updateSearchResultsInfo(
     showElement(searchResultsInfo);
   }
 
-  // Update the clear filters button text to show result count
-  const clearAllFiltersBtn = document.getElementById('clear-all-filters-btn');
-  if (clearAllFiltersBtn) {
-    if (
-      resultCount !== totalCount ||
-      filters.searchTerm ||
-      filters.category !== 'all' ||
-      filters.tag !== 'all' ||
-      filters.favorites ||
-      filters.caseSensitive ||
-      filters.itemType !== 'all'
-    ) {
+  // Update the clear filters buttons (sidebar and mobile Filters panel) to show result count
+  // The view's own base filter (Favorites, Shared with me, Skills) is not clearable.
+  const clearable = resultCount !== totalCount || hasUserFilters(filters) || filters.caseSensitive;
+  for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) {
+    const clearAllFiltersBtn = document.getElementById(id);
+    if (!clearAllFiltersBtn) continue;
+    if (clearable) {
       clearAllFiltersBtn.textContent = t('search.clearFiltersWithCount', { count: resultCount });
       showElement(clearAllFiltersBtn);
     } else {
@@ -353,7 +368,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
     const applied = paginationState.activeFilters;
     const query = applied.searchTerm;
 
-    if (hasActiveFilters(applied) || applied.caseSensitive) {
+    if (hasUserFilters(applied) || applied.caseSensitive) {
       const title = document.getElementById('search-empty-title');
       if (title) {
         setTranslatedText(

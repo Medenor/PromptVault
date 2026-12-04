@@ -10,18 +10,16 @@
     "menu": "Menu",
     "categoriesAndTags": "Categories & Tags",
     "filters": "Filters",
-    "showFavorites": "Show Favorites",
-    "showAll": "Show All",
     "search": "Search in title, prompt, note...",
     "searchPlaceholder": "Search prompts...",
     "caseSensitive": "Case Sensitive",
     "clearFilters": "Clear All Filters",
     "importExport": "Import/Export",
-    "backupManagement": "Backup",
+    "backupManagement": "Backups",
     "documentation": "Documentation",
     "profile": "Profile",
     "admin": "Admin",
-    "logout": "Logout",
+    "logout": "Log out",
     "backToMain": "Back to Main",
     "skipToMainContent": "Skip to main content",
     "home": "Home",
@@ -30,8 +28,17 @@
     "data": "Data",
     "perPage": "Per page:",
     "importSkill": "Import skill",
-    "more": "More",
-    "new": "New"
+    "new": "New",
+    "views": {
+      "library": "Library",
+      "favorites": "Favorites",
+      "sharedWithMe": "Shared with me",
+      "skills": "Skills"
+    },
+    "settings": "Settings",
+    "organize": "Organize",
+    "adminSections": "Admin",
+    "documentationExternal": "Documentation (opens the documentation site)"
   },
   "actions": {
     "add": "Add",
@@ -73,7 +80,6 @@
     "saveAll": "Save All",
     "undo": "Undo",
     "refreshPrompts": "Refresh prompt list",
-    "newPromptFab": "Create new prompt",
     "bulkDeletePrompts": "Delete selected prompts",
     "copyPrompt": "Copy prompt",
     "editPrompt": "Edit prompt",
@@ -697,7 +703,6 @@
       "themeSystem": "System",
       "themeLight": "Light",
       "themeDark": "Dark",
-
       "title": "Your Profile",
       "backToPrompts": "← Back to Prompts",
       "profileInfo": "Profile Information",
@@ -879,7 +884,12 @@
       "adminPageNavigationMobile": "Admin page navigation (mobile)",
       "toggleMenu": "Toggle menu",
       "togglePasswordVisibility": "Toggle password visibility",
-      "mainNavigation": "Main navigation"
+      "mainNavigation": "Main navigation",
+      "primaryNavigation": "Primary",
+      "settingsMenu": "Settings",
+      "accountMenu": "Account",
+      "adminSections": "Admin sections",
+      "language": "Language"
     },
     "keyboardHelp": {
       "title": "Keyboard Shortcuts and Landmarks",
@@ -924,7 +934,6 @@
     "revoked": "Access revoked.",
     "badge": "Shared",
     "legacy_public_badge": "Public (legacy)",
-    "shared_with_me": "Shared with me",
     "no_shares": "This prompt hasn't been shared with anyone yet.",
     "make_private": "Make private",
     "make_private_confirm": "Make this prompt private? Anyone who could view it because it was public will lose access unless you share it with them directly."
@@ -1058,6 +1067,26 @@
       "prompt": "Prompts",
       "skill": "Skills"
     }
+  },
+  "views": {
+    "library": {
+      "title": "Library",
+      "empty": "No items yet. Create a prompt or import a skill to get started."
+    },
+    "favorites": {
+      "title": "Favorites",
+      "empty": "No favorites yet. Use the star on a prompt or skill to keep it here."
+    },
+    "shared": {
+      "title": "Shared with me",
+      "empty": "Nothing has been shared with you yet."
+    },
+    "skills": {
+      "title": "Skills",
+      "empty": "No skills yet. Use New, then Import skill, to add one."
+    },
+    "resultCount_one": "{{count}} item",
+    "resultCount_other": "{{count}} items"
   },
   "footer": {
     "sourceCode": "Source code on GitHub"

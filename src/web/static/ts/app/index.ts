@@ -16,8 +16,9 @@ import { setupScrollIndicators } from '@/utils/dom';
 import { html, raw } from '@/utils/safe-html';
 import { showNotification } from '@/utils/notifications';
 import { createModal } from '@components';
-import { closeMobileDrawer, initKeyboardSafeScroll, initMobileNav } from '@/mobile-nav';
+import { initKeyboardSafeScroll, initMobileNav } from '@/mobile-nav';
 import { initSearchOverlay, openSearchOverlay } from '@/search-overlay';
+import { initShellMenu } from '@/shell-menu';
 import { initOfflineIndicator, registerServiceWorker } from '@/sw-register';
 import { attachPullToRefresh } from '@/gestures';
 import { logout, hideAuthOnlyElements, fetchRoleAndRevealAdmin } from '@/utils/auth-nav';
@@ -38,15 +39,16 @@ import { isConfirmingPromptDiscard } from './prompt-editor-guard';
 import { createShareModal } from '@/components/share-modal';
 import { openSkillDetail } from '@/skills/skill-detail';
 import { openSkillImportDialog } from '@/skills/skill-import';
-import { initNewMenu } from './new-menu';
-import { loadCategories, loadTags } from './prompt-filters';
+import { initFiltersPanel } from './filters-panel';
+import { bindImportSkillTriggers, initNewMenu } from './new-menu';
+import { consumeNewActionParam } from './new-action';
+import { loadCategories, loadTags, searchState } from './prompt-filters';
+import { applyLibraryView, initLibraryViewTitle } from './library-view';
 import { setPromptElementHandlers } from './prompt-card';
 import {
   clearAllFilters,
   handleCategoryFilter,
-  handleFavoritesFilter,
   handleItemTypeFilter,
-  handleSharedWithMeFilter,
   handleTagFilter,
   setupSearchEventListeners,
 } from './search';
@@ -368,6 +370,9 @@ function setupEventListeners(): void {
   // Full-screen mobile search overlay (FR-016) — see search-overlay.ts
   initSearchOverlay();
 
+  // Collapsible Filters panel for narrow screens (spec 012) — see filters-panel.ts
+  initFiltersPanel();
+
   // Keep the prompt editor's fields visible above the on-screen keyboard (FR-005)
   initKeyboardSafeScroll(['#prompt-title', '#prompt-content']);
 
@@ -419,38 +424,24 @@ function setupEventListeners(): void {
     void refreshPrompts().finally(hideRefreshLoading);
   });
 
-  // Desktop "New" dropdown (New prompt / Import skill)
+  // Shell "New" dropdown (New prompt / Import skill)
   initNewMenu();
+  // App shell Settings and Account menus, plus the offline guard for online-only links
+  initShellMenu();
   initLoadErrorRetry();
 
-  // New prompt button
+  // New menu items of the app shell (one set at every width)
   const newPromptBtn = document.getElementById('new-prompt-btn');
   newPromptBtn?.addEventListener('click', showNewPromptForm);
 
-  // New prompt button (mobile)
-  const newPromptBtnMobile = document.getElementById('new-prompt-btn-mobile');
-  newPromptBtnMobile?.addEventListener('click', () => {
-    closeMobileDrawer();
-    showNewPromptForm();
-  });
-
-  // Import skill buttons (011-skill-packages)
-  const importSkillBtn = document.getElementById('import-skill-btn');
-  importSkillBtn?.addEventListener('click', importSkill);
-  const importSkillBtnMobile = document.getElementById('import-skill-btn-mobile');
-  importSkillBtnMobile?.addEventListener('click', () => {
-    importSkill();
-    closeMobileDrawer();
-  });
+  // Import skill (011-skill-packages)
+  // The empty Skills state's button runs the same handler on this page (no navigation).
+  bindImportSkillTriggers(importSkill);
 
   // Type filter (Prompts / Skills)
   document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {
     select.addEventListener('change', handleItemTypeFilter);
   });
-
-  // New prompt floating action button (mobile, FR-006)
-  const newPromptFab = document.getElementById('new-prompt-fab');
-  newPromptFab?.addEventListener('click', showNewPromptForm);
 
   // Logout button
   const logoutBtn = document.getElementById('logout-btn');
@@ -531,32 +522,13 @@ function setupEventListeners(): void {
   const categoriesList = document.getElementById('categories-list');
   categoriesList?.addEventListener('click', handleCategoryFilter);
   const categoriesListMobile = document.getElementById('categories-list-mobile');
-  categoriesListMobile?.addEventListener('click', (event) => {
-    closeMobileDrawer();
-    handleCategoryFilter(event);
-  });
+  categoriesListMobile?.addEventListener('click', handleCategoryFilter);
 
   const tagsList = document.getElementById('tags-list');
   tagsList?.addEventListener('click', handleTagFilter);
   const tagsListMobile = document.getElementById('tags-list-mobile');
-  tagsListMobile?.addEventListener('click', (event) => {
-    closeMobileDrawer();
-    handleTagFilter(event);
-  });
+  tagsListMobile?.addEventListener('click', handleTagFilter);
   initializeFilterListKeyboardNavigation();
-
-  const favoritesFilter = document.getElementById('favorites-filter');
-  favoritesFilter?.addEventListener('change', handleFavoritesFilter);
-  const favoritesFilterMobile = document.getElementById('favorites-filter-mobile');
-  favoritesFilterMobile?.addEventListener('change', handleFavoritesFilter);
-
-  // "Shared with me" filter chip (007-prompt-sharing, US2). Inert in
-  // anonymous mode (AUTH_ENABLED=false) — hideAuthOnlyElements() hides the
-  // chip itself, so no listener guard is needed here.
-  const sharedWithMeFilter = document.getElementById('shared-with-me-filter');
-  sharedWithMeFilter?.addEventListener('change', handleSharedWithMeFilter);
-  const sharedWithMeFilterMobile = document.getElementById('shared-with-me-filter-mobile');
-  sharedWithMeFilterMobile?.addEventListener('change', handleSharedWithMeFilter);
 
   // Modal close
   const closeBtn = document.querySelector('.close');
@@ -669,6 +641,13 @@ function setupEventListeners(): void {
 }
 
 async function initializeApp(): Promise<void> {
+  // The library view (Library, Favorites, Shared with me, Skills) fixes a base
+  // filter. Read it once, before anything loads the list.
+  applyLibraryView(searchState);
+  document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {
+    select.value = searchState.itemType;
+  });
+
   // Event listeners (safe to setup before auth)
   setupEventListeners();
   initializeBulkActions({
@@ -686,6 +665,10 @@ async function initializeApp(): Promise<void> {
   void loadPrompts();
   void loadCategories();
   void loadTags();
+
+  // "New" from another page arrives as /?new=prompt or /?new=skill (research R14).
+  // Run the same handlers as the New menu items, then drop the parameter.
+  consumeNewActionParam({ prompt: showNewPromptForm, skill: importSkill });
 }
 
 // Share modal targets a single prompt, so a fresh instance is built per
@@ -753,6 +736,7 @@ setVersionRefreshCallbacks({
 initI18n(() => {
   try {
     updateStaticTranslations();
+    initLibraryViewTitle();
     void initializeApp();
   } catch (error) {
     reportAppIssue('initialize', error);

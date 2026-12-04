@@ -16,3 +16,7 @@ tests/fixtures/
 # .git/info/exclude, which Prettier does not read, so `make lint` (and therefore
 # `make release-dry-run`) failed on it. It is never committed.
 .impeccable/hook.cache.json
+
+# Agent skills under .claude/skills/. .claude is ignored by .gitignore on main (so Prettier
+# skipped it); the skills are now tracked, so exclude them explicitly to keep that behaviour.
+.claude/skills/

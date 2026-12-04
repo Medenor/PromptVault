@@ -5,7 +5,7 @@ sidebar_position: 2
 
 # Catégories
 
-Les catégories attribuent à chaque prompt un regroupement principal unique — utile pour de grandes familles comme « Rédaction » ou « Revue de code » — gérées depuis la page Gérer les catégories.
+Les catégories attribuent à chaque prompt un regroupement principal unique — utile pour de grandes familles comme « Rédaction » ou « Revue de code » — gérées depuis **Paramètres**, puis **Organiser**, puis **Catégories**.
 
 ## Créer et modifier {#creating-and-editing}
 

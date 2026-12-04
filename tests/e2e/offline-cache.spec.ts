@@ -17,7 +17,7 @@ async function login(page: Page): Promise<void> {
       (response) =>
         response.url().includes('/api/auth/login') && response.request().method() === 'POST'
     ),
-    page.locator('button[type="submit"]').click(),
+    page.locator('#login-form button[type="submit"]').click(),
   ]);
 }
 
@@ -54,6 +54,20 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
       return (await cache.match('/')) !== undefined;
     });
 
+    // The prompt list fetched during that first visit predates the Service Worker taking
+    // control, so it is not in the API cache yet. One online reload (now controlled) fills it.
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForFunction(async () => {
+      for (const name of await caches.keys()) {
+        if (!name.startsWith('promptvault-api-')) continue;
+        const cache = await caches.open(name);
+        if ((await cache.keys()).some((request) => request.url.includes('/api/prompts'))) {
+          return true;
+        }
+      }
+      return false;
+    });
+
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
 
@@ -63,5 +77,121 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
     await expect(page.locator('.prompt-item').first()).toBeVisible();
 
     await context.setOffline(false);
+  });
+
+  test('skills view offline with only a cached Library response shows the error state, not ordinary prompts', async ({
+    page,
+    context,
+  }) => {
+    await login(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.prompt-item').first()).toBeVisible();
+    await page.waitForFunction(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg?.active) return false;
+      return (await caches.match('/skills')) !== undefined;
+    });
+    // One controlled reload caches the Library list; the Skills search is never requested online.
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForFunction(async () => {
+      for (const name of await caches.keys()) {
+        if (!name.startsWith('promptvault-api-')) continue;
+        const cache = await caches.open(name);
+        if ((await cache.keys()).some((request) => request.url.includes('/api/prompts?'))) {
+          return true;
+        }
+      }
+      return false;
+    });
+
+    await context.setOffline(true);
+    await page.goto('/skills', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('main#main-content')).toHaveAttribute('data-library-view', 'skills');
+    await expect(page.locator('#prompts-error-state')).toBeVisible();
+    await expect(page.locator('#prompts-list .prompt-item')).toHaveCount(0);
+
+    await context.setOffline(false);
+  });
+
+  for (const view of ['favorites', 'shared', 'skills'] as const) {
+    test(`the ${view} view reloads offline from the warmed shell`, async ({ page, context }) => {
+      await login(page);
+      await page.goto(`/${view}`, { waitUntil: 'networkidle' });
+      await expect(page.locator('main#main-content')).toHaveAttribute('data-library-view', view);
+
+      // The install step warms every library view, so one online visit is enough.
+      await page.waitForFunction(async (path) => {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg?.active) return false;
+        return (await caches.match(path)) !== undefined;
+      }, `/${view}`);
+
+      await context.setOffline(true);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+
+      await expect(page.locator('#offline-indicator')).toBeVisible();
+      await expect(page.locator('main#main-content')).toHaveAttribute('data-library-view', view);
+      await expect(page.locator('#library-view-title')).toBeVisible();
+
+      await context.setOffline(false);
+    });
+  }
+});
+
+// Spec 012 (T047): shell links to pages that need a connection (FR-018, FR-012).
+test.describe('Online-only shell links offline and online (spec 012)', () => {
+  // The Settings menu is a desktop control; the mobile projects would show the drawer instead.
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test('offline, Backups shows the unavailable notice and does not navigate; online, it is a normal link', async ({
+    page,
+    context,
+  }) => {
+    await login(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.prompt-item').first()).toBeVisible();
+
+    const settingsTrigger = page.locator('#settings-menu-btn');
+    const backups = page.locator('#settings-menu a[href="/backup-management"]');
+    await expect(backups).toHaveAttribute('data-requires-online', '');
+
+    // Offline: the click is intercepted, the existing notice appears, the page stays where it is.
+    await context.setOffline(true);
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+    await settingsTrigger.click();
+    await backups.click();
+
+    const notice = page.locator('.notification[data-notification-type="error"]');
+    await expect(notice).toBeVisible();
+    await expect(notice).toHaveAttribute('role', 'alert');
+    await expect(notice).toContainText(/internet connection/i);
+    await expect(page).toHaveURL(/\/$/);
+
+    // Online again: the same link is a plain link that navigates.
+    await context.setOffline(false);
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.locator('#settings-menu-btn').click();
+    await expect(backups).toHaveAttribute('href', '/backup-management');
+    await backups.click();
+    await expect(page).toHaveURL(/\/backup-management$/);
+  });
+
+  test('online, a middle click on Backups opens it in a new tab and keeps the current page', async ({
+    page,
+    context,
+  }) => {
+    await login(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.locator('#settings-menu-btn').click();
+
+    const [popup] = await Promise.all([
+      context.waitForEvent('page'),
+      page.locator('#settings-menu a[href="/backup-management"]').click({ button: 'middle' }),
+    ]);
+    await popup.waitForURL(/\/backup-management$/);
+    await expect(page).toHaveURL(/\/$/);
+    await popup.close();
   });
 });

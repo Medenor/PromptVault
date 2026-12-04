@@ -11,11 +11,11 @@ Un skill es una carpeta de instrucciones y archivos de apoyo que un agente de IA
 
 Un skill se guarda como un archivo `.zip`. El archivo `SKILL.md` empieza con un encabezado breve (el nombre y una descripción) seguido de las instrucciones. PromptVault sigue el formato abierto Agent Skills.
 
-En la lista de la bóveda, un skill muestra una insignia **Skill** y una descripción breve en lugar del cuerpo de un prompt. Usa el filtro **Tipo** sobre la lista para ver solo prompts o solo skills.
+En la lista de la bóveda, un skill muestra una insignia **Skill** y una descripción breve en lugar del cuerpo de un prompt. Abre **Skills** en la barra superior para ver solo skills, o usa el filtro **Tipo** en la biblioteca para ver solo prompts o solo skills.
 
 ## Importar un skill {#importing-a-skill}
 
-1. Elige **Importar skill** en la cabecera.
+1. Elige **Nuevo** en la barra superior y luego **Importar skill**.
 2. Selecciona un archivo `.zip`. El `SKILL.md` puede estar en la raíz del archivo o dentro de una única carpeta de primer nivel.
 3. Si quieres, añade una categoría y etiquetas, y elige **Importar**.
 

@@ -15,6 +15,7 @@
 import { apiGet } from '@/utils/api';
 import { clearOfflineDataOnLogout } from '@/sw-register';
 import { reportError } from '@/telemetry';
+import { tUnsafe } from '@/utils/i18n';
 
 /**
  * Log the current user out: revokes the refresh token server-side (best
@@ -58,58 +59,107 @@ export async function logout(component: string): Promise<void> {
   }
 }
 
+/** Ids of auth-only elements: the shell's log-out buttons. */
+const AUTH_ONLY_IDS = ['logout-btn', 'logout-btn-mobile'];
+
 /**
  * Hide elements that only make sense when authentication is enabled
- * (profile/logout buttons, mobile drawer account section, profile links,
- * and — 007-prompt-sharing — the "Shared with me" filter chip, since
- * sharing has no meaning without per-user accounts).
+ * (log-out buttons, the Profile and Shared with me entries of the app shell,
+ * and the user block).
+ *
+ * The app shell macro already leaves these out when `auth_enabled` is false;
+ * this is the client-side safety net for anonymous mode
+ * (`window.__AUTH_ENABLED__ === false`). Shell entries are matched by
+ * `[data-auth-only]` or by their destination (`/auth/profile`, `/shared`), and
+ * the surrounding `<li>` is hidden with them so no empty row remains.
  */
 export function hideAuthOnlyElements(): void {
-  const idsToHide = [
-    'profile-btn',
-    'logout-btn',
-    'mobile-drawer-account-section',
-    'shared-with-me-filter-label',
-    'shared-with-me-filter-label-mobile',
-  ];
-  idsToHide.forEach((id) => {
+  AUTH_ONLY_IDS.forEach((id) => {
     const el = document.getElementById(id);
     if (el) {
       el.style.display = 'none';
     }
   });
-  // Hide profile navigation links (desktop button + mobile dropdown entries).
-  document.querySelectorAll<HTMLElement>('[onclick*="/auth/profile"]').forEach((el) => {
-    el.style.display = 'none';
+
+  const entries = document.querySelectorAll<HTMLElement>(
+    '[data-auth-only], a[href="/auth/profile"], a[href="/shared"]'
+  );
+  entries.forEach((el) => {
+    const row = el.closest('li') ?? el;
+    row.style.display = 'none';
   });
 }
 
 /**
- * Reveal the admin-only nav buttons (desktop + mobile) when the given role
- * is 'admin'. Secondary pages may not render the desktop `#admin-btn` at
- * all, only `#admin-btn-mobile` — both lookups tolerate a missing element.
+ * Reveal the admin-only entries (Settings menu and drawer) when the given
+ * role is 'admin'. The shell renders them as `<li id="admin-btn" hidden>` and
+ * `<li id="admin-btn-mobile" hidden>`, so the `hidden` attribute is removed;
+ * the inline `display` is cleared too for legacy markup that used it. This is
+ * a convenience only: the server still enforces admin access on `/admin/*`.
+ * Pages may render only one of the two entries; each lookup tolerates a
+ * missing element.
  */
 export function revealAdminButtons(role: string | undefined): void {
   if (role !== 'admin') {
     return;
   }
-  const adminBtn = document.getElementById('admin-btn');
-  const adminBtnMobile = document.getElementById('admin-btn-mobile');
-  if (adminBtn) {
-    adminBtn.style.display = '';
+  const entries = new Set<HTMLElement>(
+    document.querySelectorAll<HTMLElement>('#admin-btn, #admin-btn-mobile, [data-admin-only]')
+  );
+  entries.forEach((el) => {
+    el.removeAttribute('hidden');
+    el.style.display = '';
+  });
+}
+
+/** Locale keys for the roles shown under the user name in the Account menu. */
+const ROLE_LABEL_KEYS: Record<string, string> = {
+  admin: 'admin.users.roleAdmin',
+  editor: 'admin.users.roleEditor',
+  user: 'admin.users.roleUser',
+  viewer: 'admin.users.roleViewer',
+};
+
+/** The part of the `/api/auth/me` response that the shell uses. */
+export interface AccountInfo {
+  role?: string;
+  username?: string;
+  display_name?: string | null;
+}
+
+/**
+ * Fill the user block of the Account menu (`#account-user-name`,
+ * `#account-user-role`) with the signed-in user. Both are placeholders in the
+ * shell macro and are written with `textContent` only. The name drops its
+ * placeholder `data-i18n` so a language change does not overwrite it; the role
+ * keeps a locale key so it follows the language. Missing elements (anonymous
+ * mode) and missing data are ignored.
+ */
+export function fillAccountBlock(account: AccountInfo): void {
+  const name = account.display_name || account.username;
+  const nameEl = document.getElementById('account-user-name');
+  if (nameEl && name) {
+    nameEl.removeAttribute('data-i18n');
+    nameEl.textContent = name;
   }
-  if (adminBtnMobile) {
-    adminBtnMobile.style.display = '';
+
+  const roleKey = account.role ? ROLE_LABEL_KEYS[account.role] : undefined;
+  const roleEl = document.getElementById('account-user-role');
+  if (roleEl && roleKey) {
+    roleEl.setAttribute('data-i18n', roleKey);
+    roleEl.textContent = tUnsafe(roleKey);
   }
 }
 
 /**
- * Fetch the current user's role and reveal admin-only nav buttons if they
- * are an admin. Callers handle fetch failures (e.g. reporting them and
- * deciding how to react to auth errors, such as redirecting to login).
+ * Fetch the current user, fill the Account menu's user block and reveal
+ * admin-only nav buttons if they are an admin. Callers handle fetch failures
+ * (e.g. reporting them and deciding how to react to auth errors, such as
+ * redirecting to login).
  */
-export async function fetchRoleAndRevealAdmin(): Promise<{ role?: string }> {
-  const data = await apiGet<{ role?: string }>('/api/auth/me');
+export async function fetchRoleAndRevealAdmin(): Promise<AccountInfo> {
+  const data = await apiGet<AccountInfo>('/api/auth/me');
   revealAdminButtons(data.role);
+  fillAccountBlock(data);
   return data;
 }

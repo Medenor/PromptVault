@@ -17,7 +17,7 @@ La cuadrícula principal de prompts puede filtrarse por etiqueta para reducir la
 
 ## Mantenimiento masivo de etiquetas {#bulk-tag-maintenance}
 
-La página Gestionar etiquetas ofrece varias operaciones masivas para mantener ordenada tu lista de etiquetas:
+La página Etiquetas (**Ajustes**, luego **Organizar** y luego **Etiquetas**) ofrece varias operaciones masivas para mantener ordenada tu lista de etiquetas:
 
 - **Fusionar** — combinar una o varias etiquetas de origen en una sola etiqueta de destino, reasignando todos los prompts que tenían una etiqueta de origen.
 - **Eliminación masiva** — eliminar varias etiquetas a la vez; eliminar una etiqueta todavía en uso en prompts requiere una confirmación explícita "forzada".

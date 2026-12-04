@@ -11,6 +11,10 @@ vi.mock('@/utils/api', () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
 }));
 
+vi.mock('@/utils/i18n', () => ({
+  tUnsafe: (key: string) => `tr:${key}`,
+}));
+
 const clearOfflineDataOnLogout = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/sw-register', () => ({
   clearOfflineDataOnLogout: (...args: unknown[]) => clearOfflineDataOnLogout(...args),
@@ -23,6 +27,7 @@ vi.mock('@/telemetry', () => ({
 
 import {
   fetchRoleAndRevealAdmin,
+  fillAccountBlock,
   hideAuthOnlyElements,
   logout,
   revealAdminButtons,
@@ -127,83 +132,99 @@ describe('hideAuthOnlyElements', () => {
     document.body.innerHTML = '';
   });
 
-  it('hides known auth-only elements when present', () => {
+  it('hides the shell log-out buttons when present', () => {
     document.body.innerHTML = `
-      <div id="profile-btn"></div>
       <div id="logout-btn"></div>
-      <div id="mobile-drawer-account-section"></div>
-      <div id="shared-with-me-filter-label"></div>
-      <div id="shared-with-me-filter-label-mobile"></div>
+      <div id="logout-btn-mobile"></div>
     `;
 
     hideAuthOnlyElements();
 
-    expect(document.getElementById('profile-btn')?.style.display).toBe('none');
-    expect(document.getElementById('logout-btn')?.style.display).toBe('none');
-    expect(document.getElementById('mobile-drawer-account-section')?.style.display).toBe('none');
-    expect(document.getElementById('shared-with-me-filter-label')?.style.display).toBe('none');
-    expect(document.getElementById('shared-with-me-filter-label-mobile')?.style.display).toBe(
-      'none'
-    );
+    ['logout-btn', 'logout-btn-mobile'].forEach((id) => {
+      expect(document.getElementById(id)?.style.display).toBe('none');
+    });
   });
 
   it('does not throw when known elements are absent', () => {
     expect(() => hideAuthOnlyElements()).not.toThrow();
   });
 
-  it('hides profile navigation links matched by onclick selector', () => {
+  it('hides shell Profile and Shared with me rows (desktop menu, bar and drawer) with their list item', () => {
     document.body.innerHTML = `
-      <button onclick="location.href='/auth/profile'">Profile</button>
-      <a onclick="window.location='/auth/profile'">Mobile Profile</a>
-      <button onclick="doSomethingElse()">Other</button>
+      <ul>
+        <li id="bar-shared"><a href="/shared">Shared with me</a></li>
+        <li id="menu-profile"><a href="/auth/profile">Profile</a></li>
+        <li id="drawer-profile"><a href="/auth/profile">Profile</a></li>
+        <li id="categories"><a href="/manage-categories">Categories</a></li>
+      </ul>
     `;
 
     hideAuthOnlyElements();
 
-    const [profileBtn, mobileProfile, other] = Array.from(document.querySelectorAll('button, a'));
-    expect((profileBtn as HTMLElement).style.display).toBe('none');
-    expect((mobileProfile as HTMLElement).style.display).toBe('none');
-    expect((other as HTMLElement).style.display).toBe('');
+    expect(document.getElementById('bar-shared')?.style.display).toBe('none');
+    expect(document.getElementById('menu-profile')?.style.display).toBe('none');
+    expect(document.getElementById('drawer-profile')?.style.display).toBe('none');
+    expect(document.getElementById('categories')?.style.display).toBe('');
+  });
+
+  it('hides an element marked data-auth-only, using the element itself when it is not in a list', () => {
+    document.body.innerHTML = '<div id="user-block" data-auth-only></div>';
+
+    hideAuthOnlyElements();
+
+    expect(document.getElementById('user-block')?.style.display).toBe('none');
   });
 });
 
 describe('revealAdminButtons', () => {
   beforeEach(() => {
-    document.body.innerHTML =
-      '<div id="admin-btn" style="display:none"></div><div id="admin-btn-mobile" style="display:none"></div>';
+    document.body.innerHTML = `
+      <ul>
+        <li id="admin-btn" data-admin-only hidden><a href="/admin/users">Admin</a></li>
+        <li id="admin-btn-mobile" data-admin-only hidden><a href="/admin/users">Admin</a></li>
+      </ul>
+    `;
   });
 
   it('does nothing when role is not admin', () => {
     revealAdminButtons('user');
 
-    expect(document.getElementById('admin-btn')?.style.display).toBe('none');
-    expect(document.getElementById('admin-btn-mobile')?.style.display).toBe('none');
+    expect(document.getElementById('admin-btn')?.hasAttribute('hidden')).toBe(true);
+    expect(document.getElementById('admin-btn-mobile')?.hasAttribute('hidden')).toBe(true);
   });
 
   it('does nothing when role is undefined', () => {
     revealAdminButtons(undefined);
 
-    expect(document.getElementById('admin-btn')?.style.display).toBe('none');
+    expect(document.getElementById('admin-btn')?.hasAttribute('hidden')).toBe(true);
   });
 
-  it('reveals both desktop and mobile admin buttons when role is admin', () => {
+  it('removes the hidden attribute from the desktop and drawer admin entries when role is admin', () => {
+    revealAdminButtons('admin');
+
+    expect(document.getElementById('admin-btn')?.hasAttribute('hidden')).toBe(false);
+    expect(document.getElementById('admin-btn-mobile')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('reveals only the drawer entry when the desktop entry is absent', () => {
+    document.body.innerHTML = '<ul><li id="admin-btn-mobile" data-admin-only hidden></li></ul>';
+
+    expect(() => revealAdminButtons('admin')).not.toThrow();
+    expect(document.getElementById('admin-btn-mobile')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('also clears an inline display:none left by legacy markup', () => {
+    document.body.innerHTML = '<div id="admin-btn" style="display:none"></div>';
+
     revealAdminButtons('admin');
 
     expect(document.getElementById('admin-btn')?.style.display).toBe('');
-    expect(document.getElementById('admin-btn-mobile')?.style.display).toBe('');
-  });
-
-  it('reveals only the mobile admin button when the desktop button is absent', () => {
-    document.body.innerHTML = '<div id="admin-btn-mobile" style="display:none"></div>';
-
-    expect(() => revealAdminButtons('admin')).not.toThrow();
-    expect(document.getElementById('admin-btn-mobile')?.style.display).toBe('');
   });
 });
 
 describe('fetchRoleAndRevealAdmin', () => {
   beforeEach(() => {
-    document.body.innerHTML = '<div id="admin-btn" style="display:none"></div>';
+    document.body.innerHTML = '<ul><li id="admin-btn" data-admin-only hidden></li></ul>';
     apiGet.mockClear();
   });
 
@@ -214,7 +235,7 @@ describe('fetchRoleAndRevealAdmin', () => {
 
     expect(apiGet).toHaveBeenCalledWith('/api/auth/me');
     expect(result).toEqual({ role: 'admin' });
-    expect(document.getElementById('admin-btn')?.style.display).toBe('');
+    expect(document.getElementById('admin-btn')?.hasAttribute('hidden')).toBe(false);
   });
 
   it('leaves admin buttons hidden for a non-admin role', async () => {
@@ -222,6 +243,67 @@ describe('fetchRoleAndRevealAdmin', () => {
 
     await fetchRoleAndRevealAdmin();
 
-    expect(document.getElementById('admin-btn')?.style.display).toBe('none');
+    expect(document.getElementById('admin-btn')?.hasAttribute('hidden')).toBe(true);
+  });
+});
+
+describe('fillAccountBlock', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <p id="account-user-name" data-i18n="nav.account">Account</p>
+      <p id="account-user-role"></p>`;
+  });
+
+  const name = (): HTMLElement => document.getElementById('account-user-name') as HTMLElement;
+  const role = (): HTMLElement => document.getElementById('account-user-role') as HTMLElement;
+
+  it('shows the display name and a translated role', () => {
+    fillAccountBlock({ role: 'admin', username: 'root', display_name: 'Ada' });
+
+    expect(name().textContent).toBe('Ada');
+    expect(role().textContent).toBe('tr:admin.users.roleAdmin');
+    expect(role().getAttribute('data-i18n')).toBe('admin.users.roleAdmin');
+  });
+
+  it.each([
+    ['viewer', 'admin.users.roleViewer'],
+    ['editor', 'admin.users.roleEditor'],
+  ])('shows a translated role line for the %s role', (roleName, key) => {
+    fillAccountBlock({ role: roleName, username: 'sam' });
+
+    expect(role().textContent).toBe(`tr:${key}`);
+    expect(role().getAttribute('data-i18n')).toBe(key);
+  });
+
+  it('falls back to the username and stops the placeholder key from overwriting it', () => {
+    fillAccountBlock({ role: 'user', username: 'sam', display_name: null });
+
+    expect(name().textContent).toBe('sam');
+    expect(name().hasAttribute('data-i18n')).toBe(false);
+    expect(role().textContent).toBe('tr:admin.users.roleUser');
+  });
+
+  it('writes user-controlled names as text, never markup', () => {
+    fillAccountBlock({ username: '<img src=x onerror=alert(1)>' });
+
+    expect(name().textContent).toBe('<img src=x onerror=alert(1)>');
+    expect(name().querySelector('img')).toBeNull();
+  });
+
+  it('keeps the placeholder when the data is missing and tolerates absent elements', () => {
+    fillAccountBlock({ role: 'unknown-role' });
+    expect(name().textContent).toBe('Account');
+    expect(role().textContent).toBe('');
+
+    document.body.innerHTML = '';
+    expect(() => fillAccountBlock({ username: 'x', role: 'admin' })).not.toThrow();
+  });
+
+  it('is applied by fetchRoleAndRevealAdmin', async () => {
+    apiGet.mockResolvedValueOnce({ role: 'user', username: 'sam' });
+
+    await fetchRoleAndRevealAdmin();
+
+    expect(name().textContent).toBe('sam');
   });
 });

@@ -11,11 +11,11 @@ Ein Skill ist ein Ordner mit Anweisungen und Hilfsdateien, den ein KI-Agent für
 
 Ein Skill wird als `.zip`-Archiv gespeichert. Die Datei `SKILL.md` beginnt mit einem kurzen Kopfbereich (Name und Beschreibung), gefolgt von den Anweisungen. PromptVault folgt dem offenen Agent-Skills-Format.
 
-In der Liste des Tresors zeigt ein Skill ein **Skill**-Kennzeichen und eine kurze Beschreibung statt eines Prompt-Textes. Mit dem Filter **Typ** über der Liste siehst du nur Prompts oder nur Skills.
+In der Liste des Tresors zeigt ein Skill ein **Skill**-Kennzeichen und eine kurze Beschreibung statt eines Prompt-Textes. Öffne **Skills** in der oberen Leiste, um nur Skills zu sehen, oder nutze den Filter **Typ** in der Bibliothek, um nur Prompts oder nur Skills anzuzeigen.
 
 ## Einen Skill importieren {#importing-a-skill}
 
-1. Wähle **Skill importieren** in der Kopfzeile.
+1. Wähle **Neu** in der oberen Leiste und dann **Skill importieren**.
 2. Wähle eine `.zip`-Datei aus. Die `SKILL.md` kann im Stammverzeichnis des Archivs oder in genau einem Ordner der obersten Ebene liegen.
 3. Füge bei Bedarf eine Kategorie und Tags hinzu und wähle **Importieren**.
 

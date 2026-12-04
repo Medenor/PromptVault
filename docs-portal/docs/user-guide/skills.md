@@ -11,11 +11,11 @@ A skill is a folder of instructions and helper files that an AI agent can load f
 
 A skill is stored as a `.zip` archive. The `SKILL.md` file starts with a short header (the name and a description) followed by the instructions. PromptVault follows the open Agent Skills format.
 
-In the vault list, a skill shows a **Skill** badge and a short description instead of a prompt body. Use the **Type** filter above the list to show only prompts or only skills.
+In the vault list, a skill shows a **Skill** badge and a short description instead of a prompt body. Open **Skills** in the top bar to see only skills, or use the **Type** filter in the Library to show only prompts or only skills.
 
 ## Importing a skill {#importing-a-skill}
 
-1. Choose **Import skill** in the header.
+1. Choose **New** in the top bar, then **Import skill**.
 2. Pick a `.zip` file. The `SKILL.md` can be at the top of the archive or inside one top-level folder.
 3. Optionally add a category and tags, then choose **Import**.
 

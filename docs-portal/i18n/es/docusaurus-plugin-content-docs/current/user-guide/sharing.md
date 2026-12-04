@@ -22,7 +22,7 @@ El propietario del prompt puede revocar el acceso en cualquier momento desde el 
 
 ## Encontrar prompts compartidos {#finding-shared-prompts}
 
-Un filtro "Compartidos conmigo" muestra los prompts que otras personas han compartido con usted. Los prompts compartidos llevan una insignia distintiva de "Compartido" para que pueda distinguir una compartición explícita de un prompt que simplemente le es visible por defecto.
+La vista **Compartidos conmigo**, en la barra superior, muestra los prompts que otras personas han compartido con usted. Los prompts compartidos llevan una insignia distintiva de "Compartido" para que pueda distinguir una compartición explícita de un prompt que simplemente le es visible por defecto.
 
 ## Prompts públicos heredados {#legacy-public-prompts}
 

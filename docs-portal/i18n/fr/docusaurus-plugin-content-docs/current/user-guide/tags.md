@@ -17,7 +17,7 @@ La grille principale des prompts peut être filtrée par tag pour réduire l'aff
 
 ## Maintenance groupée des tags {#bulk-tag-maintenance}
 
-La page Gérer les tags propose plusieurs opérations groupées pour garder votre liste de tags bien rangée :
+La page Étiquettes (**Paramètres**, puis **Organiser**, puis **Étiquettes**) propose plusieurs opérations groupées pour garder votre liste de tags bien rangée :
 
 - **Fusion** — regrouper un ou plusieurs tags sources dans un seul tag cible, en réattribuant tous les prompts qui portaient un tag source.
 - **Suppression groupée** — retirer plusieurs tags à la fois ; supprimer un tag encore utilisé sur des prompts nécessite une confirmation explicite « forcée ».

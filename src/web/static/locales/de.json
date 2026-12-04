@@ -10,14 +10,12 @@
     "menu": "Menü",
     "categoriesAndTags": "Kategorien & Tags",
     "filters": "Filter",
-    "showFavorites": "Favoriten anzeigen",
-    "showAll": "Alles anzeigen",
     "search": "In Titel, Prompt, Notiz suchen...",
     "searchPlaceholder": "Prompts durchsuchen...",
     "caseSensitive": "Groß-/Kleinschreibung beachten",
     "clearFilters": "Alle Filter löschen",
     "importExport": "Importieren/Exportieren",
-    "backupManagement": "Sicherung",
+    "backupManagement": "Sicherungen",
     "documentation": "Dokumentation",
     "profile": "Profil",
     "admin": "Verwaltung",
@@ -30,8 +28,17 @@
     "data": "Daten",
     "perPage": "Pro Seite:",
     "importSkill": "Skill importieren",
-    "more": "Mehr",
-    "new": "Neu"
+    "new": "Neu",
+    "views": {
+      "library": "Bibliothek",
+      "favorites": "Favoriten",
+      "sharedWithMe": "Mit mir geteilt",
+      "skills": "Skills"
+    },
+    "settings": "Einstellungen",
+    "organize": "Organisieren",
+    "adminSections": "Verwaltung",
+    "documentationExternal": "Dokumentation (öffnet die Dokumentationsseite)"
   },
   "actions": {
     "add": "Hinzufügen",
@@ -73,7 +80,6 @@
     "saveAll": "Alle speichern",
     "undo": "Rückgängig",
     "refreshPrompts": "Prompt-Liste aktualisieren",
-    "newPromptFab": "Neuen Prompt erstellen",
     "bulkDeletePrompts": "Ausgewählte Prompts löschen",
     "copyPrompt": "Prompt kopieren",
     "editPrompt": "Prompt bearbeiten",
@@ -575,7 +581,6 @@
       "themeSystem": "System",
       "themeLight": "Hell",
       "themeDark": "Dunkel",
-
       "title": "Dein Profil",
       "backToPrompts": "← Zurück zu Prompts",
       "profileInfo": "Profilinformationen",
@@ -843,7 +848,12 @@
       "adminPageNavigationMobile": "Admin-Seitennavigation (mobil)",
       "toggleMenu": "Menü umschalten",
       "togglePasswordVisibility": "Passwortsichtbarkeit umschalten",
-      "mainNavigation": "Hauptnavigation"
+      "mainNavigation": "Hauptnavigation",
+      "primaryNavigation": "Hauptnavigation",
+      "settingsMenu": "Einstellungen",
+      "accountMenu": "Konto",
+      "adminSections": "Verwaltungsbereiche",
+      "language": "Sprache"
     },
     "keyboardHelp": {
       "title": "Tastaturkurzbefehle und Landmarken",
@@ -888,7 +898,6 @@
     "revoked": "Zugriff entzogen.",
     "badge": "Geteilt",
     "legacy_public_badge": "Öffentlich (alt)",
-    "shared_with_me": "Mit mir geteilt",
     "no_shares": "Dieser Prompt wurde noch mit niemandem geteilt.",
     "make_private": "Privat machen",
     "make_private_confirm": "Diesen Prompt privat machen? Alle, die ihn bisher wegen der öffentlichen Sichtbarkeit ansehen konnten, verlieren den Zugriff, sofern du ihn nicht direkt mit ihnen teilst."
@@ -1022,6 +1031,26 @@
       "prompt": "Prompts",
       "skill": "Skills"
     }
+  },
+  "views": {
+    "library": {
+      "title": "Bibliothek",
+      "empty": "Noch keine Einträge. Erstelle einen Prompt oder importiere einen Skill, um zu beginnen."
+    },
+    "favorites": {
+      "title": "Favoriten",
+      "empty": "Noch keine Favoriten. Nutze den Stern an einem Prompt oder Skill, um ihn hier zu behalten."
+    },
+    "shared": {
+      "title": "Mit mir geteilt",
+      "empty": "Es wurde noch nichts mit dir geteilt."
+    },
+    "skills": {
+      "title": "Skills",
+      "empty": "Noch keine Skills. Nutze Neu und dann Skill importieren, um einen hinzuzufügen."
+    },
+    "resultCount_one": "{{count}} Eintrag",
+    "resultCount_other": "{{count}} Einträge"
   },
   "footer": {
     "sourceCode": "Quellcode auf GitHub"

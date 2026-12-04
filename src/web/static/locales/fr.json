@@ -10,18 +10,16 @@
     "menu": "Menu",
     "categoriesAndTags": "Catégories & Étiquettes",
     "filters": "Filtres",
-    "showFavorites": "Afficher les favoris",
-    "showAll": "Afficher tout",
     "search": "Rechercher dans le titre, le prompt, la note...",
     "searchPlaceholder": "Rechercher des prompts...",
     "caseSensitive": "Sensible à la casse",
     "clearFilters": "Effacer tous les filtres",
     "importExport": "Importer/Exporter",
-    "backupManagement": "Sauvegarde",
+    "backupManagement": "Sauvegardes",
     "documentation": "Documentation",
     "profile": "Profil",
     "admin": "Administration",
-    "logout": "Déconnexion",
+    "logout": "Se déconnecter",
     "backToMain": "Retour au menu principal",
     "skipToMainContent": "Aller au contenu principal",
     "home": "Accueil",
@@ -30,8 +28,17 @@
     "data": "Données",
     "perPage": "Par page :",
     "importSkill": "Importer un skill",
-    "more": "Plus",
-    "new": "Nouveau"
+    "new": "Nouveau",
+    "views": {
+      "library": "Bibliothèque",
+      "favorites": "Favoris",
+      "sharedWithMe": "Partagés avec moi",
+      "skills": "Skills"
+    },
+    "settings": "Paramètres",
+    "organize": "Organiser",
+    "adminSections": "Administration",
+    "documentationExternal": "Documentation (ouvre le site de documentation)"
   },
   "actions": {
     "add": "Ajouter",
@@ -73,7 +80,6 @@
     "saveAll": "Tout enregistrer",
     "undo": "Annuler",
     "refreshPrompts": "Actualiser la liste des prompts",
-    "newPromptFab": "Créer un nouveau prompt",
     "bulkDeletePrompts": "Supprimer les prompts sélectionnés",
     "copyPrompt": "Copier le prompt",
     "editPrompt": "Modifier le prompt",
@@ -577,7 +583,6 @@
       "themeSystem": "Système",
       "themeLight": "Clair",
       "themeDark": "Sombre",
-
       "title": "Votre profil",
       "backToPrompts": "← Retour aux Prompts",
       "profileInfo": "Informations du profil",
@@ -845,7 +850,12 @@
       "adminPageNavigationMobile": "Navigation des pages d'administration (mobile)",
       "toggleMenu": "Basculer le menu",
       "togglePasswordVisibility": "Afficher ou masquer le mot de passe",
-      "mainNavigation": "Navigation principale"
+      "mainNavigation": "Navigation principale",
+      "primaryNavigation": "Principale",
+      "settingsMenu": "Paramètres",
+      "accountMenu": "Compte",
+      "adminSections": "Sections d'administration",
+      "language": "Langue"
     },
     "keyboardHelp": {
       "title": "Raccourcis clavier et repères",
@@ -890,7 +900,6 @@
     "revoked": "Accès révoqué.",
     "badge": "Partagé",
     "legacy_public_badge": "Public (ancien)",
-    "shared_with_me": "Partagé avec moi",
     "no_shares": "Ce prompt n'a encore été partagé avec personne.",
     "make_private": "Rendre privé",
     "make_private_confirm": "Rendre ce prompt privé ? Toute personne qui pouvait le voir car il était public perdra cet accès, sauf si vous le partagez directement avec elle."
@@ -1024,6 +1033,27 @@
       "prompt": "Prompts",
       "skill": "Skills"
     }
+  },
+  "views": {
+    "library": {
+      "title": "Bibliothèque",
+      "empty": "Aucun élément pour l'instant. Créez un prompt ou importez un skill pour commencer."
+    },
+    "favorites": {
+      "title": "Favoris",
+      "empty": "Aucun favori pour l'instant. Utilisez l'étoile d'un prompt ou d'un skill pour le garder ici."
+    },
+    "shared": {
+      "title": "Partagés avec moi",
+      "empty": "Rien n'a encore été partagé avec vous."
+    },
+    "skills": {
+      "title": "Skills",
+      "empty": "Aucun skill pour l'instant. Utilisez Nouveau, puis Importer un skill, pour en ajouter un."
+    },
+    "resultCount_one": "{{count}} élément",
+    "resultCount_many": "{{count}} éléments",
+    "resultCount_other": "{{count}} éléments"
   },
   "footer": {
     "sourceCode": "Code source sur GitHub"

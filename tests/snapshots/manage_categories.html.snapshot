@@ -25,17 +25,38 @@ content="Manage Categories - Create and organize categories to structure your pr
 <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
 </head>
 <body class="bg-gray-50 min-h-screen dark:bg-gray-900">
-<a href="#main-content" class="skip-link" tabindex="0" data-i18n="nav.skipToMainContent"
->Skip to main content</a
->
 <div class="min-h-screen flex flex-col">
-<header class="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-b border-gray-200 dark:border-gray-700" role="banner" aria-label="Site header">
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-<div class="flex items-center justify-between h-16">
-<div class="flex items-center gap-4">
+<a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
+<svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="shell-icon-library" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8 1-3.4 13.2-3.8-1z"/></symbol>
+<symbol id="shell-icon-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+<symbol id="shell-icon-inbox" viewBox="0 0 24 24"><path d="M4 13l2-7h12l2 7v5H4zM4 13h5l1 2h4l1-2h5"/></symbol>
+<symbol id="shell-icon-skill" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12L4 7.5M12 12v9"/></symbol>
+<symbol id="shell-icon-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="shell-icon-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+<symbol id="shell-icon-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+<symbol id="shell-icon-swap" viewBox="0 0 24 24"><path d="M7 4v13m0 0l-3-3m3 3l3-3M17 20V7m0 0l-3 3m3-3l3 3"/></symbol>
+<symbol id="shell-icon-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+<symbol id="shell-icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+<symbol id="shell-icon-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.3 8-8 9-4.7-1-8-4.5-8-9V6z"/></symbol>
+<symbol id="shell-icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="shell-icon-logout" viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9"/></symbol>
+<symbol id="shell-icon-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="shell-icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="shell-icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="shell-icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="shell-icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="shell-icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="shell-icon-docs" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5"/></symbol>
+<symbol id="shell-icon-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+</defs>
+</svg>
+<header class="relative z-30 border-b border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" role="banner">
+<div class="mx-auto flex h-15 items-stretch gap-3 px-4 md:h-16 md:px-4 lg:gap-6 lg:px-6">
 <a
 href="/"
-class="inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 dark:focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-800 rounded-lg"
+class="flex items-center gap-3 self-center rounded-lg text-xl font-bold whitespace-nowrap text-gray-900 hover:text-gray-900 dark:text-gray-100 dark:hover:text-gray-100"
 aria-label="PromptVault home"
 data-i18n="[aria-label]accessibility.labels.home"
 >
@@ -43,190 +64,416 @@ data-i18n="[aria-label]accessibility.labels.home"
 src="/static/images/promptvault_logo_frontend.webp"
 alt=""
 aria-hidden="true"
-class="h-14 w-14 border-2 border-gray-400 rounded-lg dark:border-gray-600"
+class="h-10 w-10 shrink-0 rounded-lg border-2 border-gray-400 dark:border-gray-600"
 />
+<span class="hidden xl:inline" data-shell-brand-name>PromptVault</span>
 </a>
-<div class="text-2xl font-bold">PromptVault</div>
-</div>
-<nav
-role="navigation"
-aria-label="Page navigation"
-data-i18n="[aria-label]accessibility.labels.pageNavigation"
-class="flex items-center gap-2"
+<nav class="hidden md:block" aria-label="Primary" data-i18n="[aria-label]accessibility.labels.primaryNavigation">
+<ul class="flex h-full gap-0.5">
+<li class="flex">
+<a
+href="/"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
 >
-<div class="hidden md:block">
-<select
-class="language-selector px-3 py-2 text-sm rounded-md border border-gray-400 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-aria-label="nav.language"
-data-i18n="[aria-label]nav.language"
+<svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-library"></use></svg><span data-i18n="nav.views.library">Library</span>
+</a>
+</li>
+<li class="flex">
+<a
+href="/favorites"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
 >
-<option value="en">EN</option>
-<option value="fr">FR</option>
-<option value="es">ES</option>
-<option value="de">DE</option>
-</select>
-</div>
+<svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-star"></use></svg><span data-i18n="nav.views.favorites">Favorites</span>
+</a>
+</li>
+<li class="flex">
+<a
+href="/shared"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+>
+<svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-inbox"></use></svg><span data-i18n="nav.views.sharedWithMe">Shared with me</span>
+</a>
+</li>
+<li class="flex">
+<a
+href="/skills"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+>
+<svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-skill"></use></svg><span data-i18n="nav.views.skills">Skills</span>
+</a>
+</li>
+</ul>
+</nav>
+<div class="ml-auto flex items-stretch gap-2">
+<div class="relative flex self-center">
 <button
 type="button"
-onclick="window.location.href = '/'"
-class="hidden md:block px-4 py-2 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 dark:focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
-data-i18n="nav.backToMain"
+id="new-menu-btn"
+aria-haspopup="menu"
+aria-expanded="false"
+aria-controls="new-menu"
+class="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-md bg-blue-700 px-3.5 text-sm font-semibold text-white hover:bg-blue-800 md:h-10 md:px-3 dark:bg-blue-600 dark:hover:bg-blue-500 forced-colors:[border:1px_solid_ButtonText]"
 >
-Back to Main
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-plus"></use></svg><span data-i18n="nav.new">New</span><svg class="hidden h-5 w-5 md:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
 </button>
+<div
+id="new-menu"
+role="menu"
+aria-labelledby="new-menu-btn"
+class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 min-w-48"
+>
+<a href="/?new=prompt" role="menuitem" class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<span data-i18n="nav.newPrompt">New Prompt</span>
+</a>
+<a href="/?new=skill" role="menuitem" class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<span data-i18n="nav.importSkill">Import skill</span>
+</a>
+</div>
+</div>
+<div class="relative hidden md:flex">
+<button
+type="button"
+id="settings-menu-btn"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+aria-expanded="false"
+aria-controls="settings-menu"
+data-section="current"
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-sliders"></use></svg><span class="sr-only xl:not-sr-only" data-i18n="nav.settings">Settings</span><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
+</button>
+<ul
+id="settings-menu"
+class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+aria-label="Settings"
+data-i18n="[aria-label]accessibility.labels.settingsMenu"
+>
+<li class="px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.organize">Organize</li>
+<li>
+<a
+href="/manage-categories"
+class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+data-requires-online
+aria-current="page"
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-folder"></use></svg><span data-i18n="nav.categories">Categories</span><span class="ml-auto inline-flex shrink-0" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
+</a>
+</li>
+<li>
+<a
+href="/manage-tags"
+class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-tag"></use></svg><span data-i18n="nav.tags">Tags</span>
+</a>
+</li>
+<li aria-hidden="true" class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></li>
+<li>
+<a
+href="/import-export"
+class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-swap"></use></svg><span data-i18n="nav.importExport">Import/Export</span>
+</a>
+</li>
+<li>
+<a
+href="/backup-management"
+class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-db"></use></svg><span data-i18n="nav.backupManagement">Backups</span>
+</a>
+</li>
+<li>
+<a
+href="/auth/profile"
+class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg><span data-i18n="nav.profile">Profile</span>
+</a>
+</li>
+<li id="admin-btn" data-admin-only hidden>
+<a
+href="/admin/users"
+class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-shield"></use></svg><span data-i18n="nav.admin">Admin</span>
+</a>
+</li>
+<li aria-hidden="true" class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></li>
+<li>
+<a
+href="http://localhost:7876"
+class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+data-docs-portal-link
+target="_blank"
+rel="noopener noreferrer"
+aria-label="Documentation (opens the documentation site)"
+data-i18n="[aria-label]nav.documentationExternal"
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-docs"></use></svg><span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-gray-600 dark:text-gray-400"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-ext"></use></svg></span>
+</a>
+</li>
+</ul>
+</div>
+<div class="relative hidden md:flex">
+<button
+type="button"
+id="account-menu-btn"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+aria-expanded="false"
+aria-controls="account-menu"
+>
+<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gray-400 bg-gray-100 text-gray-900 dark:border-gray-500 dark:bg-gray-700 dark:text-gray-100" aria-hidden="true"><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg></span>
+<span class="sr-only xl:not-sr-only" data-i18n="nav.account">Account</span>
+<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
+</button>
+<div
+id="account-menu"
+role="group"
+class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+aria-label="Account"
+data-i18n="[aria-label]accessibility.labels.accountMenu"
+>
+<div class="flex items-center gap-3 px-3 py-2">
+<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gray-400 bg-gray-100 dark:border-gray-500 dark:bg-gray-700" aria-hidden="true"><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg></span>
+<div class="min-w-0">
+<p id="account-user-name" class="truncate text-sm font-semibold leading-tight" data-i18n="nav.account">Account</p>
+<p id="account-user-role" class="truncate text-xs text-gray-600 empty:hidden dark:text-gray-400"></p>
+</div>
+</div>
+<div class="my-1.5 h-px bg-gray-200 dark:bg-gray-700" role="presentation"></div>
+<ul>
+<li>
+<a
+href="/auth/profile"
+class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg><span data-i18n="nav.profile">Profile</span>
+</a>
+</li>
+</ul>
+<p class="px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.language">Language</p>
+<div role="group" aria-label="Language" data-i18n="[aria-label]accessibility.labels.language">
+<button type="button" lang="en" data-lang="en" aria-pressed="false" class="language-option group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>English</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
+</button>
+<button type="button" lang="fr" data-lang="fr" aria-pressed="false" class="language-option group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>Français</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
+</button>
+<button type="button" lang="es" data-lang="es" aria-pressed="false" class="language-option group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>Español</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
+</button>
+<button type="button" lang="de" data-lang="de" aria-pressed="false" class="language-option group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>Deutsch</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
+</button>
+</div>
+<div class="my-1.5 h-px bg-gray-200 dark:bg-gray-700" role="presentation"></div>
+<button type="button" id="logout-btn" class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-logout"></use></svg><span data-i18n="nav.logout">Log out</span>
+</button>
+</div>
+</div>
 <button
 type="button"
 id="mobile-menu-toggle"
-class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 dark:focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-800"
+class="inline-flex h-11 w-11 items-center justify-center rounded-md bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 self-center md:hidden"
 aria-label="Open menu"
-aria-haspopup="true"
+aria-haspopup="dialog"
 aria-expanded="false"
 aria-controls="mobile-sidebar"
 data-i18n="[aria-label]accessibility.labels.openMenu"
 >
-<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-</svg>
+<svg class="h-6 w-6 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-menu"></use></svg>
 </button>
-</nav>
 </div>
 </div>
 </header>
-<div
-id="sidebar-backdrop"
-class="fixed inset-0 bg-black/50 z-40 hidden md:hidden transition-opacity duration-300"
-></div>
+<div id="sidebar-backdrop" class="fixed inset-0 z-40 hidden bg-black/50 transition-opacity duration-300 motion-reduce:transition-none md:hidden"></div>
 <aside
 id="mobile-sidebar"
-class="fixed top-0 left-0 w-64 h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 z-50 md:hidden transform -translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto"
 role="dialog"
 aria-modal="true"
-aria-label="Navigation"
+aria-labelledby="mobile-sidebar-title"
+inert
+class="fixed inset-y-0 right-0 z-50 flex w-81 max-w-[85vw] translate-x-full flex-col border-l border-gray-200 bg-white text-gray-900 shadow-xl transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
 >
-<div class="p-4">
-<div class="flex items-center justify-between mb-4">
-<h2 class="text-lg font-bold text-gray-900 dark:text-gray-100" data-i18n="nav.menu">Menu</h2>
+<div class="flex h-15 shrink-0 items-center justify-between border-b border-gray-200 pl-4 pr-2 dark:border-gray-700">
+<h2 id="mobile-sidebar-title" class="text-lg font-semibold" data-i18n="nav.menu">Menu</h2>
 <button
 type="button"
 id="sidebar-close"
-class="flex items-center justify-center w-11 h-11 text-gray-700 dark:text-gray-300 hover:text-gray-700 dark:text-gray-300 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+class="inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
 aria-label="Close sidebar"
 data-i18n="[aria-label]accessibility.labels.closeSidebar"
 >
-<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-</svg>
+<svg class="h-6 w-6 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-close"></use></svg>
 </button>
 </div>
-<nav
-class="mb-6"
-role="navigation"
-aria-label="Primary actions mobile"
-data-i18n="[aria-label]accessibility.labels.primaryActionsMobile"
+<div class="flex-1 overflow-y-auto px-2 pb-2 pt-1">
+<nav aria-label="Primary actions (mobile)" data-i18n="[aria-label]accessibility.labels.primaryActionsMobile">
+<ul>
+<li>
+<a
+href="/"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 >
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-library"></use></svg><span data-i18n="nav.views.library">Library</span>
+</a>
+</li>
+<li>
+<a
+href="/favorites"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-star"></use></svg><span data-i18n="nav.views.favorites">Favorites</span>
+</a>
+</li>
+<li>
+<a
+href="/shared"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-inbox"></use></svg><span data-i18n="nav.views.sharedWithMe">Shared with me</span>
+</a>
+</li>
+<li>
+<a
+href="/skills"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-skill"></use></svg><span data-i18n="nav.views.skills">Skills</span>
+</a>
+</li>
+</ul>
+<div role="group" aria-labelledby="drawer-settings-label">
+<p id="drawer-settings-label" class="px-2 pb-0.5 pt-2.5 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.settings">Settings</p>
+<p class="px-2 pb-0.5 pt-2.5 text-xs font-medium text-gray-600 dark:text-gray-400 pt-1" data-i18n="nav.organize">Organize</p>
+<ul>
+<li>
+<a
+href="/manage-categories"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+data-requires-online
+aria-current="page"
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-folder"></use></svg><span data-i18n="nav.categories">Categories</span><span class="ml-auto inline-flex shrink-0" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
+</a>
+</li>
+<li>
+<a
+href="/manage-tags"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-tag"></use></svg><span data-i18n="nav.tags">Tags</span>
+</a>
+</li>
+</ul>
+<ul>
+<li>
+<a
+href="/import-export"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-swap"></use></svg><span data-i18n="nav.importExport">Import/Export</span>
+</a>
+</li>
+<li>
+<a
+href="/backup-management"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-db"></use></svg><span data-i18n="nav.backupManagement">Backups</span>
+</a>
+</li>
+<li>
+<a
+href="/auth/profile"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg><span data-i18n="nav.profile">Profile</span>
+</a>
+</li>
+<li id="admin-btn-mobile" data-admin-only hidden>
+<a
+href="/admin/users"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+data-requires-online
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-shield"></use></svg><span data-i18n="nav.admin">Admin</span>
+</a>
+</li>
+</ul>
+</div>
+<div role="group" aria-labelledby="drawer-account-label">
+<p id="drawer-account-label" class="px-2 pb-0.5 pt-2.5 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.account">Account</p>
+<div role="group" aria-label="Language" data-i18n="[aria-label]accessibility.labels.language" class="grid grid-cols-4 gap-1 px-2 pb-1.5 pt-0.5">
 <button
 type="button"
-onclick="window.location.href = '/'"
-class="w-full min-h-[44px] text-left px-4 py-2 text-sm font-semibold rounded-lg text-blue-700 hover:bg-blue-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-inset"
-data-i18n="nav.home"
->
-Homepage
+lang="en"
+data-lang="en"
+aria-pressed="false"
+aria-label="English"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+>EN</button>
+<button
+type="button"
+lang="fr"
+data-lang="fr"
+aria-pressed="false"
+aria-label="Français"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+>FR</button>
+<button
+type="button"
+lang="es"
+data-lang="es"
+aria-pressed="false"
+aria-label="Español"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+>ES</button>
+<button
+type="button"
+lang="de"
+data-lang="de"
+aria-pressed="false"
+aria-label="Deutsch"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+>DE</button>
+</div>
+<ul>
+<li>
+<button type="button" id="logout-btn-mobile" class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]">
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-logout"></use></svg><span data-i18n="nav.logout">Log out</span>
 </button>
+</li>
+</ul>
+</div>
+<ul class="mt-1">
+<li>
+<a
+href="http://localhost:7876"
+class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+data-docs-portal-link
+target="_blank"
+rel="noopener noreferrer"
+aria-label="Documentation (opens the documentation site)"
+data-i18n="[aria-label]nav.documentationExternal"
+>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-docs"></use></svg><span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-gray-600 dark:text-gray-400"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-ext"></use></svg></span>
+</a>
+</li>
+</ul>
 </nav>
-<div class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-4" role="group" aria-labelledby="mobile-drawer-data-heading">
-<h3 id="mobile-drawer-data-heading" class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3" data-i18n="nav.data">
-Data
-</h3>
-<div class="space-y-1">
-<button
-type="button"
-onclick="window.location.href = '/import-export'"
-class="w-full min-h-[44px] text-left px-4 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-inset"
-data-i18n="nav.importExport"
->
-Import/Export
-</button>
-<button
-type="button"
-onclick="window.location.href = '/backup-management'"
-class="w-full min-h-[44px] text-left px-4 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-inset"
-data-i18n="nav.backupManagement"
->
-Backup
-</button>
-</div>
-</div>
-<div class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-4" role="group" aria-labelledby="mobile-drawer-manage-heading">
-<h3 id="mobile-drawer-manage-heading" class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3" data-i18n="management.manage">
-Manage
-</h3>
-<div class="space-y-1">
-<button
-type="button"
-onclick="window.location.href = '/manage-categories'"
-class="w-full min-h-[44px] text-left px-4 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-inset"
-data-i18n="categories.manage"
->
-Manage Categories
-</button>
-<button
-type="button"
-onclick="window.location.href = '/manage-tags'"
-class="w-full min-h-[44px] text-left px-4 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-inset"
-data-i18n="tags.manage"
->
-Manage Tags
-</button>
-</div>
-</div>
-<div id="mobile-drawer-account-section" class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-4" role="group" aria-labelledby="mobile-drawer-account-heading">
-<h3 id="mobile-drawer-account-heading" class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3" data-i18n="nav.account">
-Account
-</h3>
-<div class="space-y-1">
-<button
-type="button"
-onclick="window.location.href = '/auth/profile'"
-class="w-full min-h-[44px] text-left px-4 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-inset"
-data-i18n="nav.profile"
->
-Profile
-</button>
-<button
-type="button"
-id="admin-btn-mobile"
-onclick="window.location.href = '/admin/users'"
-class="w-full min-h-[44px] text-left px-4 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-inset"
-data-i18n="nav.admin"
-style="display: none"
->
-Admin
-</button>
-<button
-type="button"
-id="logout-btn-mobile"
-class="w-full min-h-[44px] text-left px-4 py-2 text-sm rounded-lg text-red-700 hover:bg-red-50 transition-colors font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-inset"
-data-i18n="nav.logout"
->
-Logout
-</button>
-</div>
-</div>
-<div class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-4">
-<h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3" data-i18n="nav.language">
-Language
-</h3>
-<select
-class="language-selector w-full px-4 py-2 text-sm rounded-md border border-gray-400 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-aria-label="nav.language"
-data-i18n="[aria-label]nav.language"
->
-<option value="en">EN</option>
-<option value="fr">FR</option>
-<option value="es">ES</option>
-<option value="de">DE</option>
-</select>
-</div>
 </div>
 </aside>
 <main

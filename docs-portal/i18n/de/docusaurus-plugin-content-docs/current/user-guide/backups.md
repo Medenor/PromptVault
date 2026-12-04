@@ -9,7 +9,7 @@ PromptVault enthält Funktionen für Backup und Wiederherstellung mit Zeitplanun
 
 ## Geplante Backups {#scheduled-backups}
 
-Administratoren konfigurieren automatische Backups auf der Backup-Verwaltungsseite. Wählen Sie einen täglichen, wöchentlichen oder monatlichen Zeitplan und eine Uhrzeit, und aktivieren Sie dann den Zeitplan. Würde ein geplantes Backup starten, während ein anderes noch läuft, überspringt PromptVault den neuen Lauf und protokolliert diese Entscheidung.
+Administratoren konfigurieren automatische Backups auf der Seite Sicherungen (**Einstellungen**, dann **Sicherungen**). Wählen Sie einen täglichen, wöchentlichen oder monatlichen Zeitplan und eine Uhrzeit, und aktivieren Sie dann den Zeitplan. Würde ein geplantes Backup starten, während ein anderes noch läuft, überspringt PromptVault den neuen Lauf und protokolliert diese Entscheidung.
 
 Das erste Backup einer Installation (oder das erste nach einem unbrauchbar gewordenen vorherigen Backup) ist immer ein vollständiges Backup; nachfolgende geplante Backups sind inkrementell und speichern nur, was sich seit dem letzten vollständigen Backup geändert hat, um den Speicherverbrauch gering zu halten.
 
@@ -23,7 +23,7 @@ Backups können mit einem von Ihnen bereitgestellten Schlüssel verschlüsselt w
 
 ## Cloud-Speicher {#cloud-storage}
 
-Sie können einen S3-kompatiblen Anbieter, Google Drive oder Dropbox als Backup-Ziel über die Admin-Oberfläche konfigurieren. Eine lokale Kopie wird immer aufbewahrt, auch wenn ein Cloud-Upload konfiguriert ist, und Sie können direkt aus dem Cloud-Speicher wiederherstellen, nicht nur aus lokalen Backups.
+Sie können einen S3-kompatiblen Anbieter, Google Drive oder Dropbox als Backup-Ziel über die Seite Sicherungen konfigurieren. Eine lokale Kopie wird immer aufbewahrt, auch wenn ein Cloud-Upload konfiguriert ist, und Sie können direkt aus dem Cloud-Speicher wiederherstellen, nicht nur aus lokalen Backups.
 
 Zugangsdaten für Cloud-Anbieter (Access-Key/Secret-Key) werden mit `PROMPTVAULT_CLOUD_CREDS_PASSPHRASE` im Ruhezustand verschlüsselt — siehe [Konfiguration](../configuration/index.md#backups). Diese Variable ist erforderlich, bevor Sie einen Cloud-Anbieter hinzufügen können.
 

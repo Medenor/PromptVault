@@ -5,7 +5,7 @@ sidebar_position: 7
 
 # Import et export
 
-Exportez des prompts pour déplacer leur contenu entre instances ou conserver une copie portable de votre bibliothèque. Un export n'est pas une sauvegarde complète : il ne conserve pas les droits de partage. Utilisez une sauvegarde complète lorsque vous devez préserver l'état de contrôle d'accès.
+Exportez des prompts pour déplacer leur contenu entre instances ou conserver une copie portable de votre bibliothèque. Un export n'est pas une sauvegarde complète : il ne conserve pas les droits de partage. Utilisez une sauvegarde complète lorsque vous devez préserver l'état de contrôle d'accès. Ouvrez cette page depuis **Paramètres**, puis **Importer/Exporter**.
 
 ## Formats d'export {#export-formats}
 

@@ -5,7 +5,7 @@ sidebar_position: 2
 
 # Kategorien
 
-Kategorien geben jedem Prompt eine einzelne übergeordnete Gruppierung — nützlich für grobe Bereiche wie „Schreiben" oder „Code-Review" — verwaltet über die Seite Kategorien verwalten.
+Kategorien geben jedem Prompt eine einzelne übergeordnete Gruppierung — nützlich für grobe Bereiche wie „Schreiben" oder „Code-Review" — verwaltet über **Einstellungen**, dann **Organisieren**, dann **Kategorien**.
 
 ## Erstellen und Bearbeiten {#creating-and-editing}
 

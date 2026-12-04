@@ -158,6 +158,34 @@ describe('i18n utils', () => {
     expect(i18nMocks.changeLanguageMock).toHaveBeenCalledWith('fr', expect.any(Function));
   });
 
+  it('announces a language change on the document', async () => {
+    const listener = vi.fn();
+    document.addEventListener('language-changed', listener);
+    await changeLanguage('fr');
+    document.removeEventListener('language-changed', listener);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect((listener.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ language: 'fr' });
+  });
+
+  it('does not announce a failed language change', async () => {
+    i18nMocks.changeLanguageMock.mockImplementationOnce(
+      (_lang: string, cb?: (err?: Error | null) => void) => cb?.(new Error('change failed'))
+    );
+    const listener = vi.fn();
+    document.addEventListener('language-changed', listener);
+    await expect(changeLanguage('fr')).rejects.toThrow();
+    document.removeEventListener('language-changed', listener);
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('declares the active language on the document element', () => {
+    document.documentElement.lang = 'xx';
+    updateStaticTranslations();
+    expect(document.documentElement.lang).toBe('en');
+  });
+
   it('rejects when i18next fails to change language', async () => {
     i18nMocks.changeLanguageMock.mockImplementationOnce(
       (_lang: string, cb?: (err?: Error | null) => void) => cb?.(new Error('change failed'))

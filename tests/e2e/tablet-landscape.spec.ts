@@ -17,9 +17,8 @@ test.describe('Tablet layout adapts by width, not device type (FR-021)', () => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    await expect(page.locator('aside').first()).toBeVisible();
+    await expect(page.locator('aside:not(#mobile-sidebar)').first()).toBeVisible();
     await expect(page.locator('#mobile-menu-toggle')).toBeHidden();
-    await expect(page.locator('#new-prompt-fab')).toBeHidden();
     await expect(page.locator('#mobile-search-toggle')).toBeHidden();
   });
 
@@ -27,9 +26,8 @@ test.describe('Tablet layout adapts by width, not device type (FR-021)', () => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    await expect(page.locator('aside').first()).toBeVisible();
+    await expect(page.locator('aside:not(#mobile-sidebar)').first()).toBeVisible();
     await expect(page.locator('#mobile-menu-toggle')).toBeHidden();
-    await expect(page.locator('#new-prompt-fab')).toBeHidden();
   });
 
   test('narrower tablet portrait (767px) uses the mobile layout', async ({ page }) => {
@@ -37,9 +35,8 @@ test.describe('Tablet layout adapts by width, not device type (FR-021)', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     await expect(page.locator('#mobile-menu-toggle')).toBeVisible();
-    await expect(page.locator('#new-prompt-fab')).toBeVisible();
 
-    const desktopSidebar = page.locator('aside').first();
+    const desktopSidebar = page.locator('aside:not(#mobile-sidebar)').first();
     await expect(desktopSidebar).toBeHidden();
   });
 

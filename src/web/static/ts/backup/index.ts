@@ -7,7 +7,7 @@
 import '../../css/tailwind-globals.css';
 import { reportError } from '@/telemetry';
 import '@/form-validation';
-import { initI18n, t, updateStaticTranslations, changeLanguage } from '@/utils/i18n';
+import { initI18n, t, updateStaticTranslations } from '@/utils/i18n';
 import { initSecondaryNav } from '@/utils/secondary-nav';
 import { loadMonitoringDashboard, loadAuditLog } from '../components/backup-monitoring-dashboard';
 import { BACKUP_COMPONENT } from './types';
@@ -58,19 +58,11 @@ function initializeBackupManagement(): void {
   // Monitoring/audit tables are rendered with translated headers at fetch
   // time, so a language switch needs to re-fetch them to pick up the new
   // strings (updateStaticTranslations() only covers data-i18n elements).
-  // initI18n() also binds its own 'change' listener that calls
-  // changeLanguage() to swap the active i18next language; that call is
-  // idempotent, so awaiting our own changeLanguage() here (rather than
-  // racing a plain synchronous reload) guarantees the dashboard is
-  // re-fetched only after the new language is actually active.
-  document.querySelectorAll('.language-selector').forEach((el) => {
-    el.addEventListener('change', () => {
-      if (!(el instanceof HTMLSelectElement)) return;
-      void changeLanguage(el.value).then(() => {
-        void loadMonitoringDashboard();
-        void loadAuditLog();
-      });
-    });
+  // changeLanguage() announces a completed switch with `language-changed`,
+  // whichever control (shell menu or drawer) triggered it.
+  document.addEventListener('language-changed', () => {
+    void loadMonitoringDashboard();
+    void loadAuditLog();
   });
 }
 

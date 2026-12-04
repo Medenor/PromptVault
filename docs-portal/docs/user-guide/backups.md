@@ -9,7 +9,7 @@ PromptVault includes backup and restore features for scheduled copies, integrity
 
 ## Scheduled Backups {#scheduled-backups}
 
-Administrators configure automatic backups from the backup management page. Choose a daily, weekly, or monthly schedule and a time, then enable the schedule. If a scheduled backup would start while another backup is still running, PromptVault skips the new run and records that decision.
+Administrators configure automatic backups from the Backups page (**Settings**, then **Backups**). Choose a daily, weekly, or monthly schedule and a time, then enable the schedule. If a scheduled backup would start while another backup is still running, PromptVault skips the new run and records that decision.
 
 The first backup for an installation (or the first after a prior backup becomes unusable) is always a full backup; subsequent scheduled backups are incremental, storing only what changed since the last full backup to keep storage usage down.
 
@@ -23,7 +23,7 @@ Backups can be encrypted with a key you provide before they're written to storag
 
 ## Cloud Storage {#cloud-storage}
 
-From the backup management page, configure an S3-compatible provider, Google Drive, or Dropbox as a destination. PromptVault retains a local copy even when cloud upload is configured, and you can restore directly from cloud storage.
+From the Backups page, configure an S3-compatible provider, Google Drive, or Dropbox as a destination. PromptVault retains a local copy even when cloud upload is configured, and you can restore directly from cloud storage.
 
 Cloud provider credentials (access key / secret key) are encrypted at rest using `PROMPTVAULT_CLOUD_CREDS_PASSPHRASE` — see [Configuration](../configuration/index.md#backups). This variable is required before you can add a cloud provider.
 

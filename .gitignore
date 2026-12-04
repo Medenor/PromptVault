@@ -50,7 +50,8 @@ venv.bak/
 *.swo
 *~
 .mcp.json
-.claude
+.claude/*
+!.claude/skills/
 .codex
 .kilo
 .kilocode

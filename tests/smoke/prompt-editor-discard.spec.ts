@@ -39,19 +39,19 @@ test('sidebar filters only apply after discard', async ({ authenticatedPage: pag
     await expect(title).toHaveValue('Unfinished title');
   }
 
-  const favorites = page.locator('#favorites-filter');
-  await favorites.click();
+  const caseSensitive = page.locator('#case-sensitive-toggle');
+  await caseSensitive.click();
   await discardDialog(page).getByRole('button', { name: 'Keep editing' }).click();
-  await expect(favorites).not.toBeChecked();
+  await expect(caseSensitive).not.toBeChecked();
   await expect(title).toHaveValue('Unfinished title');
 
-  await favorites.click();
+  await caseSensitive.click();
   const search = page.waitForRequest(
-    (request) => new URL(request.url()).searchParams.get('favorites') === 'true'
+    (request) => new URL(request.url()).searchParams.get('case_sensitive') === 'true'
   );
   await discardDialog(page).getByRole('button', { name: 'Discard changes' }).click();
   await search;
-  await expect(favorites).toBeChecked();
+  await expect(caseSensitive).toBeChecked();
   await expect(page.locator('#prompt-editor')).toBeHidden();
 });
 
@@ -84,7 +84,12 @@ test('mobile + protects an open draft and starts a fresh prompt after discard', 
   authenticatedPage: page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const addPrompt = page.locator('#new-prompt-fab');
+  const addPrompt = {
+    click: async () => {
+      await page.locator('#new-menu-btn').click();
+      await page.locator('#new-prompt-btn').click();
+    },
+  };
   const title = page.locator('#prompt-title');
   await addPrompt.click();
   await title.fill('Mobile draft');

@@ -1,3 +1,12 @@
+{#- Library view (spec 012): library | favorites | shared | skills. Drives the fallback title, h1, data-library-view and the empty state. -#}
+{% set library_view = library_view | default('library') %}
+{% set view_titles = {'library': 'Library', 'favorites': 'Favorites', 'shared': 'Shared with me', 'skills': 'Skills'} %}
+{% set view_empty = {
+  'library': 'No items yet. Create a prompt or import a skill to get started.',
+  'favorites': 'No favorites yet. Use the star on a prompt or skill to keep it here.',
+  'shared': 'Nothing has been shared with you yet.',
+  'skills': 'No skills yet. Use New, then Import skill, to add one.'
+} %}
 <!doctype html>
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
      License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -9,7 +18,7 @@
     <script src="/static/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="description" content="PromptVault - Organize, manage, and collaborate on AI prompts with version control and team features." />
-    <title>PromptVault - Home</title>
+    <title>PromptVault - {{ view_titles[library_view] }}</title>
     <link rel="icon" type="image/png" sizes="32x32" href="static/favicon.png" />
     <link rel="manifest" href="/static/manifest.json" />
     <link rel="apple-touch-icon" href="/static/images/icons/icon-192.png" />
@@ -129,7 +138,7 @@
     <script src="https://cdn.jsdelivr.net/npm/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
   <body class="bg-gray-50 dark:bg-gray-900">
-    {% import "macros/index_header.html" as index_header %}
+    {% import "macros/app_shell.html" as app_shell %}
     {% import "macros/index_sidebar.html" as index_sidebar %}
     {% import "macros/index_mobile_drawer.html" as index_mobile_drawer %}
     {% import "macros/index_prompt_list.html" as index_prompt_list %}
@@ -140,7 +149,6 @@
     {% import "macros/revert_confirmation_modal.html" as revert_confirmation_modal %}
     {% import "macros/bulk_delete_modal.html" as bulk_delete_modal %}
     {% import "macros/bulk_tag_modal.html" as bulk_tag_modal %}
-    <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
     <div id="keyboard-navigation-announcer" class="sr-only" aria-live="polite"></div>
 
     <div class="app min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
@@ -155,21 +163,19 @@
         You're offline. Viewing cached prompts — changes will sync when you're back online.
       </div>
 
-      <!-- Header -->
-      {{ index_header.site_header() }}
+      <!-- App shell: header, primary navigation and the single mobile drawer (also renders the skip link) -->
+      {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
       <div class="flex">
-        {{ index_mobile_drawer.sidebar_backdrop() }}
-
         {{ index_sidebar.desktop_sidebar(categories, tags) }}
-
-        {{ index_mobile_drawer.nav_drawer(categories, tags) }}
 
         {{ index_mobile_drawer.search_overlay() }}
 
         <!-- Main Content -->
-        <main id="main-content" role="main" class="flex-1 w-full">
+        <main id="main-content" role="main" class="flex-1 w-full" data-library-view="{{ library_view }}">
           <div class="p-6 max-w-7xl mx-auto">
+            {{ index_mobile_drawer.filters_panel(categories, tags) }}
+
             <!-- Search Results Info -->
           <h2 class="sr-only">Search Results</h2>
           <div
@@ -217,10 +223,20 @@
 
           <!-- Prompts List Header -->
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
-            <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-              <span data-i18n="nav.prompts">Prompts</span>
-            </h1>
-            <div id="item-type-control" class="flex items-center gap-2 ml-auto mr-4">
+            <div class="min-w-0">
+              <h1 id="library-view-title" class="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                <span data-i18n="views.{{ library_view }}.title">{{ view_titles[library_view] }}</span>
+              </h1>
+              <!-- Result count: filled by the client (views.resultCount) after each search or filter change; announced politely, focus does not move -->
+              <p
+                id="library-result-count"
+                class="mt-1 text-sm text-gray-700 dark:text-gray-300"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              ></p>
+            </div>
+            <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 ml-auto mr-4">
               <label for="item-type-filter" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="filters.itemType.label">Type</label>
               <select
                 id="item-type-filter"
@@ -250,11 +266,11 @@
             <button type="button" id="prompts-retry-btn" class="px-4 py-2 text-sm font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors focus-ring" data-i18n="actions.retry">Try again</button>
           </div>
 
-          <!-- Empty State for Prompts -->
+          <!-- Empty State for the view (shown by renderPrompts when the view has no items); content depends on the view -->
           <div id="prompts-empty-state" class="hidden text-center p-12 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
-            <div class="text-5xl text-gray-400 mb-4" aria-hidden="true">📝</div>
-            <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-2" data-i18n="emptyStates.noPrompts.title">No prompts yet</h2>
-            <p class="text-sm text-gray-700 dark:text-gray-300 mb-6" data-i18n="emptyStates.noPrompts.description">Create your first prompt to get started</p>
+            <div class="text-5xl text-gray-400 mb-4" aria-hidden="true">{% if library_view == 'favorites' %}⭐{% elif library_view == 'shared' %}📥{% elif library_view == 'skills' %}🧩{% else %}📝{% endif %}</div>
+            <p id="prompts-empty-message" class="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-6" data-i18n="views.{{ library_view }}.empty">{{ view_empty[library_view] }}</p>
+            {% if library_view == 'library' %}
             <button
               type="button"
               id="empty-state-new-prompt-btn"
@@ -263,6 +279,25 @@
             >
               Create Prompt
             </button>
+            {% elif library_view == 'skills' %}
+            <button
+              id="empty-state-import-skill-link"
+              type="button"
+              class="px-6 py-3 text-base font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              data-i18n="nav.importSkill"
+            >
+              Import skill
+            </button>
+            {% else %}
+            <a
+              id="empty-state-library-link"
+              href="/"
+              class="inline-block px-6 py-3 text-base font-semibold rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              data-i18n="nav.views.library"
+            >
+              Library
+            </a>
+            {% endif %}
           </div>
 
           <!-- Empty State for Search Results -->
@@ -319,10 +354,13 @@
             id="prompts-list"
             class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
-            {% if auth_enabled %}
+            {% if auth_enabled or library_view != 'library' %}
+            {# Auth mode keeps prompts private until the client check passes. Favorites,
+               Shared with me and Skills are filtered client-side, so the unfiltered
+               server list must never appear on them (it would flash or stay on a failed fetch). #}
             {{ index_prompt_list.skeleton() }}
             {% else %}
-            <!-- Anonymous mode: prompts are public, safe to render immediately -->
+            <!-- Anonymous Library view: prompts are public, safe to render immediately -->
             {% for prompt_id, prompt_info in prompts.items() %}
             {{ index_prompt_list.prompt_card(prompt_id, prompt_info) }}
             {% endfor %}
@@ -344,19 +382,6 @@
 
           {{ index_prompt_editor.prompt_editor(categories) }}
         </main>
-
-        <!-- Floating action button: New Prompt (mobile only, FR-006) -->
-        <button
-          type="button"
-          id="new-prompt-fab"
-          class="md:hidden fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 transition-all hover:scale-105 active:scale-95 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-          aria-label="Create new prompt"
-          data-i18n="[aria-label]actions.newPromptFab"
-        >
-          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
-        </button>
       </div>
 
       {{ index_footer.site_footer() }}

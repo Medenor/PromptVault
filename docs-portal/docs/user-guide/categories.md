@@ -5,7 +5,7 @@ sidebar_position: 2
 
 # Categories
 
-Categories give each prompt a single top-level grouping — useful for broad buckets like "Writing" or "Code Review" — managed from the Manage Categories page.
+Categories give each prompt a single top-level grouping — useful for broad buckets like "Writing" or "Code Review" — managed from **Settings**, then **Organize**, then **Categories**.
 
 ## Creating and Editing {#creating-and-editing}
 

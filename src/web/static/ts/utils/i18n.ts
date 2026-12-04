@@ -81,6 +81,15 @@ export function updateStaticTranslations(): void {
       element.value = i18next.language;
     }
   });
+
+  // Keep the declared page language in step with the active one (FR-034).
+  const language = i18next.language?.split('-')[0];
+  if (language) {
+    document.documentElement.lang = language;
+  }
+
+  // Lets code that owns text outside `data-i18n` (e.g. the document title) refresh it.
+  document.dispatchEvent(new Event('translations-updated'));
 }
 
 /**
@@ -135,7 +144,10 @@ export function initI18n(callback: InitCallback): void {
 }
 
 /**
- * Change the current language
+ * Change the current language. Refreshes the static translations, then
+ * announces the switch with a `language-changed` event on `document`
+ * (`detail.language`) for code that owns text outside `data-i18n`, such as
+ * tables rendered from fetched data.
  */
 export function changeLanguage(lang: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -144,6 +156,7 @@ export function changeLanguage(lang: string): Promise<void> {
         reject(err);
       } else {
         updateStaticTranslations();
+        document.dispatchEvent(new CustomEvent('language-changed', { detail: { language: lang } }));
         resolve();
       }
     });

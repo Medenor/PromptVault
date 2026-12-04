@@ -22,7 +22,7 @@ Der Zugriff kann vom Prompt-Eigentümer jederzeit über dasselbe Freigabe-Modal 
 
 ## Geteilte Prompts finden {#finding-shared-prompts}
 
-Ein Filter „Mit mir geteilt" zeigt Prompts, die andere Personen mit Ihnen geteilt haben. Geteilte Prompts tragen ein eigenes „Geteilt"-Abzeichen, damit Sie eine explizite Freigabe von einem standardmäßig sichtbaren Prompt unterscheiden können.
+Die Ansicht **Mit mir geteilt** in der oberen Leiste zeigt Prompts, die andere Personen mit Ihnen geteilt haben. Geteilte Prompts tragen ein eigenes „Geteilt"-Abzeichen, damit Sie eine explizite Freigabe von einem standardmäßig sichtbaren Prompt unterscheiden können.
 
 ## Legacy-öffentliche Prompts {#legacy-public-prompts}
 

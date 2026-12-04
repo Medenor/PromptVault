@@ -9,7 +9,7 @@ L'authentification à deux facteurs (2FA) ajoute une vérification lors de la co
 
 ## Activer la 2FA {#enabling-2fa}
 
-1. Ouvrez votre profil et repérez la carte **Authentification à deux facteurs**. Sélectionnez **Configurer l'authentification à deux facteurs**.
+1. Ouvrez votre profil (depuis le menu **Compte**, ou **Paramètres**, puis **Profil**) et repérez la carte **Authentification à deux facteurs**. Sélectionnez **Configurer l'authentification à deux facteurs**.
 2. Scannez le code QR avec une application d'authentification, comme Google Authenticator, Authy ou 1Password. Si vous ne pouvez pas le scanner, ouvrez **Impossible de scanner le code ?** et saisissez à la main la **clé de configuration** dans l'application.
 3. Saisissez le code à 6 chiffres affiché dans votre application, puis sélectionnez **Vérifier et activer**.
 4. Conservez vos codes de récupération. PromptVault ne les affiche qu'une seule fois : 10 codes. Copiez-les ou téléchargez-les dans un fichier texte, et rangez-les en lieu sûr.
@@ -41,7 +41,7 @@ Depuis votre profil, sélectionnez **Désactiver l'authentification à deux fact
 
 ## Exiger la 2FA pour un rôle {#requiring-2fa-for-a-role}
 
-Dans la section **Politique d'authentification à deux facteurs** de l'administration, choisissez les rôles (lecteur, éditeur, administrateur) qui doivent utiliser la 2FA. Un changement s'applique à la prochaine connexion de chaque utilisateur. Il ne met pas fin aux sessions existantes.
+Dans la section **Politique d'authentification à deux facteurs** de l'administration (**Paramètres**, puis **Administration**), choisissez les rôles (lecteur, éditeur, administrateur) qui doivent utiliser la 2FA. Un changement s'applique à la prochaine connexion de chaque utilisateur. Il ne met pas fin aux sessions existantes.
 
 - Un utilisateur d'un rôle obligatoire qui n'a pas configuré la 2FA est dirigé vers une étape de configuration juste après sa connexion. Il ne peut pas utiliser le reste de l'application tant que la configuration n'est pas terminée.
 - Un utilisateur d'un rôle obligatoire qui a déjà la 2FA se connecte avec l'étape de code habituelle.

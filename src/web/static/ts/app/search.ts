@@ -12,6 +12,7 @@ import { syncFilterListsRovingTabindex } from './keyboard-nav';
 import { loadPrompts, performSearch, requestPromptEditorClose } from './prompt-list';
 import { hasUnsavedPromptChanges } from './prompt-editor-guard';
 import { searchState } from './prompt-filters';
+import { applyViewBaseFilter, currentLibraryView } from './library-view';
 
 // How long the search overlay stays open, with no typing, after results load
 // before auto-closing (FR-016). Kept well above the search debounce so the
@@ -95,10 +96,7 @@ function applyFilterChange(action: () => void): void {
   requestPromptEditorClose(action);
 }
 
-function checkboxFilterHandler(
-  id: string,
-  key: 'caseSensitive' | 'favorites' | 'sharedWithMe'
-): (event: Event) => void {
+function checkboxFilterHandler(id: string, key: 'caseSensitive'): (event: Event) => void {
   return (event) => {
     const target = event.target as HTMLInputElement | null;
     if (!target) return;
@@ -269,15 +267,18 @@ export function handleTagFilter(event: Event): void {
   });
 }
 
-export const handleFavoritesFilter = checkboxFilterHandler('favorites-filter', 'favorites');
-
 /**
  * Prompts / Skills type filter (011-skill-packages). Composes with every
- * other filter: it is one more param folded into buildSearchUrl().
+ * other filter: it is one more param folded into buildSearchUrl(). The Skills
+ * view fixes the type, so the control is ignored there (spec 012, R3).
  */
 export function handleItemTypeFilter(event: Event): void {
   const target = event.target as HTMLSelectElement | null;
   if (!target) return;
+  if (currentLibraryView() === 'skills') {
+    target.value = searchState.itemType;
+    return;
+  }
   const value = target.value;
   target.value = searchState.itemType;
   applyFilterChange(() => {
@@ -292,18 +293,6 @@ export function handleItemTypeFilter(event: Event): void {
   });
 }
 
-/**
- * "Shared with me" sidebar filter chip (007-prompt-sharing, US2). Composes
- * with the other filters (search/category/tag/favorites) the same way the
- * favorites checkbox does: it's just another param folded into
- * buildSearchUrl() by prompt-filters.ts, so all filters narrow the result
- * set together rather than being mutually exclusive.
- */
-export const handleSharedWithMeFilter = checkboxFilterHandler(
-  'shared-with-me-filter',
-  'sharedWithMe'
-);
-
 export function clearAllFilters(): void {
   applyFilterChange(resetFilters);
 }
@@ -313,14 +302,14 @@ function resetFilters(): void {
   searchState.searchTerm = '';
   searchState.category = 'all';
   searchState.tag = 'all';
-  searchState.favorites = false;
-  searchState.sharedWithMe = false;
   searchState.caseSensitive = false;
-  searchState.itemType = 'all';
+  // The view's base filter (Favorites, Shared with me, Skills) is not a facet
+  // and survives a clear; the Type select returns to the view's own value.
+  applyViewBaseFilter(searchState, currentLibraryView());
 
   // Reset UI elements (desktop)
   document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {
-    select.value = 'all';
+    select.value = searchState.itemType;
   });
 
   const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
@@ -344,18 +333,6 @@ function resetFilters(): void {
     caseSensitiveToggle.checked = false;
   }
 
-  const favoritesFilter = document.getElementById('favorites-filter') as HTMLInputElement | null;
-  if (favoritesFilter) {
-    favoritesFilter.checked = false;
-  }
-
-  const sharedWithMeFilter = document.getElementById(
-    'shared-with-me-filter'
-  ) as HTMLInputElement | null;
-  if (sharedWithMeFilter) {
-    sharedWithMeFilter.checked = false;
-  }
-
   // Reset UI elements (mobile)
   const searchInputMobile = document.getElementById(
     'search-input-mobile'
@@ -369,20 +346,6 @@ function resetFilters(): void {
   ) as HTMLInputElement | null;
   if (caseSensitiveToggleMobile) {
     caseSensitiveToggleMobile.checked = false;
-  }
-
-  const favoritesFilterMobile = document.getElementById(
-    'favorites-filter-mobile'
-  ) as HTMLInputElement | null;
-  if (favoritesFilterMobile) {
-    favoritesFilterMobile.checked = false;
-  }
-
-  const sharedWithMeFilterMobile = document.getElementById(
-    'shared-with-me-filter-mobile'
-  ) as HTMLInputElement | null;
-  if (sharedWithMeFilterMobile) {
-    sharedWithMeFilterMobile.checked = false;
   }
 
   // Reset active states in sidebar (desktop)
