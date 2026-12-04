@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Profile offers System, Light, and Dark themes. The account saves the choice, and sign-in pages use the browser’s last choice (#55).
+- One navigation shell on every signed-in page, with a top bar, a Settings menu, an Account menu, and a drawer on phones. It replaces the separate headers and the “Back to main menu” links (#150).
+- Favorites, Shared with me, and Skills are their own pages (`/favorites`, `/shared`, `/skills`). They keep their view on reload, open in a new tab, and work with Back and Forward (#150).
+
+### Changed
+
+- Navigation items are real links, and the current page is marked with bold text and an underline, not color alone. The Favorites and Shared with me checkboxes are removed from the search filters (#150).
+- On phones, search and filters move into a Filters panel at the top of the library, and the New menu replaces the floating New Prompt button (#150).
 
 ### Fixed
 
