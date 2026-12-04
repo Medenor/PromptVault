@@ -199,7 +199,7 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
   if (isAltShift && event.code === 'KeyH') {
     event.preventDefault();
     if (lastSelectedPromptId) {
-      showVersionHistoryModal(lastSelectedPromptId);
+      showVersionHistoryModal(lastSelectedPromptId, promptCache[lastSelectedPromptId]?.title);
     } else {
       showNotification(t('messages.selectPromptFirst'), 'info');
     }
@@ -735,7 +735,7 @@ setPromptElementHandlers({
     void toggleFavorite(id);
   },
   onShowHistory: (id: number) => {
-    showVersionHistoryModal(id);
+    showVersionHistoryModal(id, promptCache[id]?.title);
   },
   onCopyWithVersion: (id: PromptId) => {
     void copyPromptWithVersion(id);

@@ -42,6 +42,7 @@ from sqlalchemy.orm import Session
 
 from src.db.models.user import User
 from src.db.models.user_session import UserSession
+from src.db.repositories.user_repository import UserRepository
 
 # ============================================================================
 # FIXTURES
@@ -894,6 +895,25 @@ class TestUpdateUser:
 
 class TestDeleteUser:
     """Test DELETE /api/admin/users/{user_id} endpoint."""
+
+    @pytest.mark.parametrize("hard_delete", ["true", "false"])
+    def test_cannot_delete_system_account(
+        self,
+        admin_client: TestClient,
+        admin_auth_headers: dict[str, str],
+        test_db_session_admin: Session,
+        hard_delete: str,
+    ):
+        system_user = UserRepository(test_db_session_admin).get_or_create_default_user()
+        test_db_session_admin.commit()
+
+        response = admin_client.delete(
+            f"/api/admin/users/{system_user.id}?hard_delete={hard_delete}",
+            headers=admin_auth_headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == "You cannot delete the system account"
 
     def test_delete_user_soft_delete(
         self,

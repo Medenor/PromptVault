@@ -56,7 +56,10 @@ function renderDashboard(stats: MonitoringStats): void {
   const historyEl = document.getElementById('monitoring-history');
 
   if (totalEl) totalEl.textContent = String(stats.total_backups);
-  if (rateEl) rateEl.textContent = `${Math.round(stats.success_rate_30d * 100)}%`;
+  if (rateEl) {
+    rateEl.textContent =
+      stats.total_backups > 0 ? `${Math.round(stats.success_rate_30d * 100)}%` : '—';
+  }
   if (sizeEl) sizeEl.textContent = formatBytes(stats.total_size_bytes);
   if (lastEl) {
     lastEl.textContent = stats.last_backup_at

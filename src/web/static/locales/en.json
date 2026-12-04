@@ -407,7 +407,8 @@
     "select": "Select",
     "revert": "Revert",
     "confirmRevert": "Confirm Revert",
-    "revertWarning": "Are you sure you want to revert to this version? This will create a new version with the reverted content.",
+    "revertWarning": "Reverting creates a new version and keeps the existing history.",
+    "revertTarget": "Restore version #{{number}} of “{{title}}” from {{date}}.",
     "commitMessage": "Commit Message",
     "commitMessagePlaceholder": "Describe your changes...",
     "revertMessagePlaceholder": "Describe why you're reverting...",
@@ -535,7 +536,7 @@
     "newestBackup": "Newest Backup:",
     "oldestBackup": "Oldest Backup:",
     "confirmRestore": "Confirm Restore",
-    "restoreWarning": "Are you sure you want to restore from this backup? This will replace your current data.",
+    "restoreWarning": "Restoring replaces your current data. The app automatically attempts to back up your current data first.",
     "restoreInProgress": "Restoring backup... please wait.",
     "restoreRedirect": "Restore completed. Redirecting to the main app...",
     "restoreBtn": "Restore",
@@ -906,6 +907,8 @@
     "editUnavailable": "This action needs an internet connection. Reconnect to continue."
   },
   "sharing": {
+    "promptTitle": "Share “{{title}}”",
+    "picker_minimum": "Type at least {{count}} characters.",
     "title": "Share prompt",
     "share": "Share",
     "grant": "Grant access",
