@@ -1,0 +1,411 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+  the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App shell mockup (#150)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#ffffff; --surface:#ffffff; --mist:#f3f4f6; --hair:#e5e7eb; --hair2:#9ca3af;
+  --ink:#111827; --ink2:#374151; --stone:#6b7280;
+  --action:#1d4ed8; --action-deep:#1e40af; --tint:#eff6ff; --focus:#4a90e2;
+  --skill-bg:#f3e8ff; --skill-ink:#6b21a8; --danger:#b91c1c; --scrim:rgba(17,24,39,.5);
+  --canvas:#f3f4f6;
+}
+:root[data-theme="dark"]{
+  --page:#111827; --surface:#1f2937; --mist:#374151; --hair:#374151; --hair2:#6b7280;
+  --ink:#f3f4f6; --ink2:#d1d5db; --stone:#9ca3af;
+  --action:#2563eb; --action-deep:#3b82f6; --tint:#1e3a8a66; --focus:#93c5fd;
+  --skill-bg:#581c87; --skill-ink:#f3e8ff; --danger:#fca5a5; --scrim:rgba(0,0,0,.6);
+  --canvas:#0b1220;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --page:#111827; --surface:#1f2937; --mist:#374151; --hair:#374151; --hair2:#6b7280;
+    --ink:#f3f4f6; --ink2:#d1d5db; --stone:#9ca3af;
+    --action:#2563eb; --action-deep:#3b82f6; --tint:#1e3a8a66; --focus:#93c5fd;
+    --skill-bg:#581c87; --skill-ink:#f3e8ff; --danger:#fca5a5; --scrim:rgba(0,0,0,.6);
+    --canvas:#0b1220;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font:400 16px/1.5 Outfit,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+ul{list-style:none;margin:0;padding:0}
+h1,h2,h3,p{margin:0}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+::selection{background:var(--action);color:#fff}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- mockup page chrome (not part of the product) ---------- */
+.doc{max-width:1360px;margin:0 auto;padding:32px 24px 64px}
+.doc-head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between;margin-bottom:24px}
+.doc h1{font-size:2rem;font-weight:700;line-height:1.25}
+.doc .meta{color:var(--stone);font-size:.875rem;margin-top:4px;max-width:70ch}
+.toggle{border:1px solid var(--hair2);border-radius:6px;padding:8px 12px;font-size:.875rem;font-weight:500;background:var(--surface);min-height:44px}
+.decisions{background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:24px;margin-bottom:32px}
+.decisions h2{font-size:1.5rem;font-weight:600;line-height:1.3;margin-bottom:12px}
+.decisions ol{margin:0;padding-left:20px;display:grid;gap:8px;max-width:90ch}
+.decisions li{padding-left:4px}
+.decisions b{font-weight:600}
+.sec{margin:40px 0 12px}
+.sec h2{font-size:1.5rem;font-weight:600;line-height:1.3}
+.sec p{color:var(--stone);font-size:.875rem;margin-top:4px;max-width:90ch}
+.fit{position:relative}
+.fit>.frame{transform-origin:0 0}
+.frame{position:relative;width:1280px;background:var(--page);border:1px solid var(--hair);border-radius:8px;overflow:hidden}
+.mobiles{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.mframe{position:relative;width:390px;height:844px;background:var(--page);border:1px solid var(--hair);border-radius:8px;overflow:hidden;flex:none}
+.cap{font-size:.875rem;color:var(--stone);margin-top:8px;max-width:390px}
+.cap-wide{max-width:90ch}
+
+/* ---------- the shell ---------- */
+.sh{background:var(--surface);border-bottom:1px solid var(--hair);position:relative;z-index:5}
+.sh-bar{display:flex;align-items:stretch;height:64px;padding:0 24px;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:1.25rem;border-radius:8px;white-space:nowrap}
+.brand img{width:40px;height:40px;border:2px solid var(--hair2);border-radius:8px}
+.primary ul{display:flex;height:100%;gap:2px}
+.primary li{display:flex}
+.nl{display:flex;align-items:center;gap:8px;padding:0 12px;height:100%;font-size:.875rem;font-weight:500;color:var(--ink2);border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:6px 6px 0 0;white-space:nowrap}
+.nl:hover{background:var(--mist);color:var(--ink)}
+.nl[aria-current="page"],.nl[data-section="current"]{color:var(--ink);font-weight:600;border-bottom-color:var(--action)}
+.lbl{display:inline-flex;flex-direction:column;align-items:center}
+.lbl::after{content:attr(data-t);font-weight:600;height:0;visibility:hidden;overflow:hidden;user-select:none}
+.right{margin-left:auto;display:flex;align-items:stretch;gap:8px}
+.new{align-self:center;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:6px;background:var(--action);color:#fff;font-size:.875rem;font-weight:600;white-space:nowrap}
+.new:hover{background:var(--action-deep)}
+.wrap{position:relative;display:flex}
+.avatar{width:28px;height:28px;border-radius:999px;background:var(--mist);border:1px solid var(--hair2);display:grid;place-items:center;font-size:.8125rem;font-weight:600;color:var(--ink)}
+
+.menu{position:absolute;top:calc(100% + 4px);right:0;min-width:272px;background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:6px;box-shadow:0 10px 15px -3px rgba(0,0,0,.15),0 4px 6px -4px rgba(0,0,0,.12);z-index:20}
+.mi{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:6px;font-size:.875rem;font-weight:500;color:var(--ink);width:100%;text-align:left}
+.mi:hover{background:var(--mist)}
+.mi[aria-current="page"],.mi[aria-checked="true"]{font-weight:600}
+.mi .chk{margin-left:auto;color:var(--ink)}
+.mi .ext{margin-left:auto;color:var(--stone)}
+.mi.sub{padding-left:44px}
+.mlabel{padding:8px 12px 4px;font-size:.75rem;font-weight:500;color:var(--stone)}
+.msep{height:1px;background:var(--hair);margin:6px 0}
+.who{display:flex;align-items:center;gap:12px;padding:8px 12px}
+.who b{display:block;font-weight:600;font-size:.875rem;line-height:1.3}
+.who span{display:block;font-size:.75rem;color:var(--stone)}
+
+.subbar{display:flex;align-items:stretch;gap:12px;height:44px;padding:0 24px;background:var(--mist);border-top:0;border-bottom:1px solid var(--hair)}
+.subbar .t{align-self:center;font-size:.875rem;font-weight:600;color:var(--stone);padding-right:4px}
+.subbar .nl:hover{background:var(--hair)}
+
+/* ---------- demo page bodies ---------- */
+.body{display:flex;gap:24px;padding:24px}
+.side{width:240px;flex:none;display:grid;gap:12px;align-content:start}
+.field{height:44px;border:2px solid var(--mist);background:var(--mist);border-radius:6px;padding:0 12px;display:flex;align-items:center;gap:8px;color:var(--stone);font-size:1rem}
+.chkrow{display:flex;align-items:center;gap:12px;font-size:.875rem;min-height:32px}
+.box{width:22px;height:22px;border:2px solid var(--hair2);border-radius:4px;background:var(--surface)}
+.side h3{font-size:.875rem;font-weight:600;margin-top:8px}
+.catlist{display:grid;gap:2px}
+.catlist li{display:flex;justify-content:space-between;padding:8px 12px;border-radius:6px;font-size:.875rem;color:var(--ink2)}
+.catlist li:first-child{background:var(--tint);font-weight:600;color:var(--ink)}
+.main{flex:1;min-width:0}
+.main h1{font-size:2rem;font-weight:700;line-height:1.25}
+.count{color:var(--stone);font-size:.875rem;margin:2px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:16px;display:grid;gap:8px;align-content:start}
+.card h3{font-size:1.0625rem;font-weight:600;line-height:1.4}
+.card p{font-size:.875rem;color:var(--ink2)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:.75rem;font-weight:500;padding:2px 10px;border-radius:999px;background:var(--mist);color:var(--ink2)}
+.badge{font-size:.75rem;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--skill-bg);color:var(--skill-ink);justify-self:start}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panel{background:var(--surface);border:1px solid var(--hair);border-radius:8px}
+.tr{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:16px;padding:12px 16px;border-bottom:1px solid var(--hair);font-size:.875rem;align-items:center}
+.tr:last-child{border-bottom:0}
+.tr.h{font-weight:600;color:var(--stone);font-size:.8125rem}
+.sbtn{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:6px;background:var(--hair);color:var(--ink);font-size:.875rem;font-weight:500;justify-self:start}
+.pill{font-size:.75rem;font-weight:600;padding:2px 10px;border-radius:999px;border:1px solid var(--hair2);color:var(--ink2);justify-self:start}
+
+/* ---------- mobile ---------- */
+.m-bar{display:flex;align-items:center;gap:8px;height:60px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--hair)}
+.m-bar .brand img{width:40px;height:40px}
+.m-bar .sp{flex:1}
+.ib{width:44px;height:44px;border-radius:6px;background:var(--mist);display:grid;place-items:center;color:var(--ink)}
+.m-new{height:44px;padding:0 14px;border-radius:6px;background:var(--action);color:#fff;font-size:.875rem;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.m-body{padding:16px;display:grid;gap:12px}
+.m-body h1{font-size:1.75rem;font-weight:700;line-height:1.25}
+.m-sub{background:var(--mist);border-bottom:1px solid var(--hair);display:grid;grid-template-columns:1fr 1fr}
+.m-sub .nl{height:48px;justify-content:center;margin:0;border-radius:0}
+.m-sub .nl:hover{background:var(--hair)}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:30}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:324px;background:var(--surface);border-left:1px solid var(--hair);z-index:40;display:flex;flex-direction:column;box-shadow:-10px 0 15px -3px rgba(0,0,0,.15)}
+.d-head{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 8px 0 16px;border-bottom:1px solid var(--hair);font-weight:600;font-size:1.125rem;flex:none}
+.d-scroll{overflow-y:auto;padding:4px 8px 8px;flex:1}
+.d-lbl{padding:10px 8px 2px;font-size:.75rem;font-weight:500;color:var(--stone)}
+.di{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 8px;border-radius:6px;font-size:.9375rem;font-weight:500;color:var(--ink);width:100%}
+.di:hover{background:var(--mist)}
+.di.sub{padding-left:40px;min-height:40px}
+.di[aria-current="page"]{font-weight:600;background:var(--tint)}
+.di .chk{margin-left:auto}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px 8px 6px}
+.seg button{height:44px;border:1px solid var(--hair2);border-radius:6px;font-size:.875rem;font-weight:500;background:var(--surface)}
+.seg button[aria-pressed="true"]{font-weight:700;background:var(--tint);border-color:var(--ink);border-width:2px}
+
+/* ---------- state strip ---------- */
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.st{background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:12px 16px 16px;display:grid;gap:12px}
+.st small{color:var(--stone);font-size:.8125rem}
+.st .nlw{height:56px;display:flex;border-bottom:1px solid var(--hair)}
+.st .nl.forcehover{background:var(--mist);color:var(--ink)}
+.st .nl.forcefocus{outline:3px solid var(--focus);outline-offset:-3px}
+.skip{position:static;display:inline-block;padding:10px 16px;background:var(--surface);color:var(--ink);border:2px solid var(--ink);border-radius:6px;font-weight:600;font-size:.875rem;outline:3px solid var(--focus);outline-offset:2px}
+
+@media (forced-colors:active){
+  .nl[aria-current="page"],.nl[data-section="current"]{border-bottom-color:Highlight}
+  .di[aria-current="page"]{outline:2px solid Highlight}
+  .new{border:1px solid ButtonText}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="library" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.500 5.500l3.800 1-3.400 13.200-3.800-1z"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.300 5.900.9-4.250 4.100 1 5.800L12 16.900 6.750 19.600l1-5.800L3.500 9.700l5.900-.9z"/></symbol>
+    <symbol id="inbox" viewBox="0 0 24 24"><path d="M4 13l2-7h12l2 7v5H4zM4 13h5l1 2h4l1-2h5"/></symbol>
+    <symbol id="skill" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12L4 7.500M12 12v9"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M7 4v13m0 0l-3-3m3 3l3-3M17 20V7m0 0l-3 3m3-3l3 3"/></symbol>
+    <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12c0 1.700 3.100 3 7 3s7-1.300 7-3"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.300 8-8 9-4.700-1-8-4.500-8-9V6z"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="logout" viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7"/></symbol>
+    <symbol id="docs" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5"/></symbol>
+    <symbol id="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+  </defs>
+</svg>
+
+<main class="doc" id="content">
+  <div class="doc-head">
+    <div>
+      <h1>App shell with persistent navigation</h1>
+      <p class="meta">Mockup for issue #150, spec 012 (FR-022 design gate). Desktop 1280 px and mobile 390 px, light and dark. All names, counts and prompts are synthetic. Mockup only: nothing here is implemented.</p>
+    </div>
+    <button class="toggle" id="theme" type="button">Switch to dark</button>
+  </div>
+
+  <section class="decisions" aria-labelledby="dec">
+    <h2 id="dec">Decisions to approve</h2>
+    <ol>
+      <li><b>One top bar, no side rail.</b> The library page already has a filter column; a second rail would compete with it. The top bar holds the four views, the single blue <b>New</b>, a <b>Settings</b> menu and an <b>Account</b> menu.</li>
+      <li><b>Current page without colour.</b> The current item is bold with a 2 px underline, and carries <code>aria-current="page"</code>. The underline sits on the bar's own border. In menus the current item is bold with a check. In forced-colors mode the underline uses the system highlight.</li>
+      <li><b>Organize</b> is a group of two links (Categories, Tags) in the Settings menu until #159 merges the pages into one.</li>
+      <li><b>Documentation</b> leaves the bar and becomes an external link at the foot of the Settings menu.</li>
+      <li><b>Profile</b> appears in both Settings and the Account menu, as the issue lists it. Same destination.</li>
+      <li><b>Admin pages</b> keep the shared bar and add a second band, <i>Admin sections</i> (Users, Sessions). On an admin page the Settings trigger is the current marker, and none of the four views is.</li>
+      <li><b>Mobile:</b> below 768 px the bar shrinks to logo, search, <b>New</b> and a menu button. The drawer holds every item of the desktop bar, in the same groups, with 44 px rows.</li>
+      <li><b>Not drawn, to confirm:</b> between 768 and 1023 px the brand name hides and the Settings and Account triggers show their icons only.</li>
+    </ol>
+  </section>
+
+  <div class="sec"><h2>1. Desktop: Library</h2><p>Four views as real links; Library is current. The view choices are gone from the search options, which keep only Case sensitive. Covers FR-001, 004, 006, 010, 018, 019.</p></div>
+  <div class="fit" id="d1"></div>
+
+  <div class="sec"><h2>2. Desktop: a settings page with the Settings menu open</h2><p>On Backups, the Settings trigger is underlined and the entry inside the menu shows bold plus a check. No "Back to main menu". Covers FR-003, 013, 014, 015, 017, 029.</p></div>
+  <div class="fit" id="d2"></div>
+
+  <div class="sec"><h2>3. Desktop: an admin page with the Account menu open</h2><p>The shared bar, plus the Admin sections band. Language is a radio group of the four locales. Covers FR-002, 002a, 016, 034.</p></div>
+  <div class="fit" id="d3"></div>
+
+  <div class="sec"><h2>4. Mobile at 390 px</h2><p>Left: Library with the compact bar. Middle: the drawer open on Favorites. Right: an admin page, with the Admin sections band as two equal tabs. No horizontal scroll. Covers FR-023, 024, 031.</p></div>
+  <div class="mobiles" id="mob"></div>
+
+  <div class="sec"><h2>5. Navigation item states</h2><p>Every item is a link with the same four states. The focus ring is the system's 3 px Focus Blue. The skip link is the first stop of the tab order. Covers FR-019, 020.</p></div>
+  <div class="states" id="states"></div>
+</main>
+
+<script>
+const I = n => `<svg class="i" aria-hidden="true" focusable="false"><use href="#${n}"/></svg>`;
+const L = t => `<span class="lbl" data-t="${t}">${t}</span>`;
+const LOGO = '../../../src/web/static/images/promptvault_logo_frontend.webp';
+
+function navLink(href, icon, text, cur){
+  return `<li><a class="nl" href="${href}" ${cur?'aria-current="page"':''}>${I(icon)}${L(text)}</a></li>`;
+}
+function primary(cur){
+  return `<nav class="primary" aria-label="Primary">
+    <ul>${navLink('/','library','Library',cur==='library')}${navLink('/favorites','star','Favorites',cur==='favorites')}${navLink('/shared','inbox','Shared with me',cur==='shared')}${navLink('/skills','skill','Skills',cur==='skills')}</ul></nav>`;
+}
+function mi(href, icon, text, cur, cls=''){
+  return `<a class="mi ${cls}" role="menuitem" href="${href}" ${cur?'aria-current="page"':''}>${icon?I(icon):''}<span>${text}</span>${cur?`<span class="chk">${I('check')}</span>`:''}</a>`;
+}
+function settingsMenu(curItem){
+  return `<div class="menu" role="menu" aria-label="Settings">
+    <div class="mlabel">Organize</div>
+    ${mi('/manage-categories','folder','Categories',curItem==='categories')}
+    ${mi('/manage-tags','tag','Tags',curItem==='tags')}
+    <div class="msep"></div>
+    ${mi('/import-export','swap','Import/Export',curItem==='ie')}
+    ${mi('/backup-management','db','Backups',curItem==='backups')}
+    ${mi('/auth/profile','user','Profile',curItem==='profile')}
+    ${mi('/admin/users','shield','Admin',curItem==='admin')}
+    <div class="msep"></div>
+    <a class="mi" role="menuitem" href="http://localhost:7876">${I('docs')}<span>Documentation</span><span class="ext">${I('ext')}</span></a>
+  </div>`;
+}
+function accountMenu(){
+  const langs=['English','Français','Español','Deutsch'];
+  return `<div class="menu" role="menu" aria-label="Account">
+    <div class="who"><span class="avatar" aria-hidden="true">A</span><div><b>alex</b><span>Administrator</span></div></div>
+    <div class="msep"></div>
+    ${mi('/auth/profile','user','Profile',false)}
+    <div class="mlabel">Language</div>
+    <div role="group" aria-label="Language">${langs.map((l,i)=>`<button class="mi" type="button" role="menuitemradio" aria-checked="${i===0}">${I('globe')}<span>${l}</span>${i===0?`<span class="chk">${I('check')}</span>`:''}</button>`).join('')}</div>
+    <div class="msep"></div>
+    <button class="mi" type="button" role="menuitem">${I('logout')}<span>Log out</span></button>
+  </div>`;
+}
+function header({view=null, settingsCur=false, menu=null, menuItem=null, sub=null}={}){
+  return `<header class="sh" role="banner">
+    <div class="sh-bar">
+      <a class="brand" href="/" aria-label="PromptVault home"><img src="${LOGO}" alt=""><span>PromptVault</span></a>
+      ${primary(view)}
+      <div class="right">
+        <a class="new" href="#" role="button" aria-haspopup="menu">${I('plus')}<span>New</span>${I('down')}</a>
+        <div class="wrap">
+          <button class="nl" type="button" aria-haspopup="menu" aria-expanded="${menu==='settings'}" ${settingsCur?'data-section="current"':''}>${I('sliders')}${L('Settings')}${I('down')}</button>
+          ${menu==='settings'?settingsMenu(menuItem):''}
+        </div>
+        <div class="wrap">
+          <button class="nl" type="button" aria-haspopup="menu" aria-expanded="${menu==='account'}"><span class="avatar" aria-hidden="true">A</span>${L('alex')}${I('down')}</button>
+          ${menu==='account'?accountMenu():''}
+        </div>
+      </div>
+    </div>
+    ${sub?`<nav class="subbar" aria-label="Admin sections"><span class="t">Admin</span>
+      <a class="nl" href="/admin/users" ${sub==='users'?'aria-current="page"':''}>${L('Users')}</a>
+      <a class="nl" href="/admin/sessions" ${sub==='sessions'?'aria-current="page"':''}>${L('Sessions')}</a></nav>`:''}
+  </header>`;
+}
+
+const cards = [
+  ['Weekly status summary','Turns raw notes into a three-paragraph update for the team.',['writing','weekly'],false],
+  ['Code review checklist','Walks through a diff and flags risky changes first.',['dev','review'],false],
+  ['pdf-tools','Extract text and tables from PDF files. Bundles 3 scripts.',['files'],true],
+];
+function cardHtml([t,d,tags,skill]){
+  return `<article class="card"><div class="row"><h3>${t}</h3>${I('star')}</div>${skill?'<span class="badge">Skill</span>':''}<p>${d}</p><div class="tags">${tags.map(x=>`<span class="chip">${x}</span>`).join('')}</div></article>`;
+}
+const libraryBody = `<div class="body" style="height:310px">
+  <aside class="side" aria-label="Search and filters">
+    <div class="field">${I('search')}<span>Search prompts</span></div>
+    <label class="chkrow"><span class="box"></span>Case sensitive</label>
+    <h3>Categories</h3>
+    <ul class="catlist"><li><span>All</span><span>24</span></li><li><span>Marketing</span><span>8</span></li><li><span>Development</span><span>11</span></li><li><span>Writing</span><span>5</span></li></ul>
+  </aside>
+  <div class="main"><h1>Library</h1><p class="count">24 items: 21 prompts, 3 skills</p>
+    <div class="grid">${cards.map(cardHtml).join('')}</div></div></div>`;
+const backupsBody = `<div class="body" style="height:380px;display:block">
+  <h1 style="font-size:2rem;font-weight:700;line-height:1.25">Backups</h1><p class="count">Encrypted. Last run today at 02:00.</p>
+  <div class="panel"><div class="tr h"><span>Backup</span><span>Size</span><span>Status</span><span></span></div>
+    <div class="tr"><span>Daily 2026-12-04 02:00</span><span>14 MB</span><span class="pill">Encrypted</span><span class="sbtn">Restore</span></div>
+    <div class="tr"><span>Daily 2026-12-03 02:00</span><span>14 MB</span><span class="pill">Encrypted</span><span class="sbtn">Restore</span></div>
+    <div class="tr"><span>Manual 2026-11-28 16:40</span><span>13 MB</span><span class="pill">Encrypted</span><span class="sbtn">Restore</span></div></div></div>`;
+const usersBody = `<div class="body" style="height:380px;display:block">
+  <h1 style="font-size:2rem;font-weight:700;line-height:1.25">Users</h1><p class="count">3 accounts</p>
+  <div class="panel"><div class="tr h"><span>User</span><span>Role</span><span>Status</span><span></span></div>
+    <div class="tr"><span>alex</span><span>Administrator</span><span class="pill">Active</span><span class="sbtn">Edit</span></div>
+    <div class="tr"><span>sam</span><span>Member</span><span class="pill">Active</span><span class="sbtn">Edit</span></div>
+    <div class="tr"><span>robin</span><span>Member</span><span class="pill">Locked</span><span class="sbtn">Edit</span></div></div></div>`;
+
+function frame(id, html){
+  const host=document.getElementById(id);
+  host.innerHTML=`<div class="frame">${html}</div>`;
+}
+frame('d1', header({view:'library'})+libraryBody);
+frame('d2', header({settingsCur:true,menu:'settings',menuItem:'backups'})+backupsBody);
+frame('d3', header({settingsCur:true,menu:'account',sub:'users'})+usersBody);
+
+/* ---------- mobile ---------- */
+function mbar(){
+  return `<header class="m-bar" role="banner"><a class="brand" href="/" aria-label="PromptVault home"><img src="${LOGO}" alt=""></a><span class="sp"></span>
+    <button class="ib" type="button" aria-label="Search">${I('search')}</button>
+    <a class="m-new" href="#" role="button">${I('plus')}<span>New</span></a>
+    <button class="ib" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-expanded="false">${I('menu')}</button></header>`;
+}
+function di(href, icon, text, cur, cls=''){
+  return `<a class="di ${cls}" href="${href}" ${cur?'aria-current="page"':''}>${icon?I(icon):''}<span>${text}</span>${cur?`<span class="chk">${I('check')}</span>`:''}</a>`;
+}
+const mobLibrary = `<div class="mframe">${mbar()}<div class="m-body"><h1>Library</h1><p class="count" style="margin:0">24 items: 21 prompts, 3 skills</p>
+  <div class="field">${I('search')}<span>Search prompts</span></div>
+  <label class="chkrow"><span class="box"></span>Case sensitive</label>
+  ${cardHtml(cards[0])}${cardHtml(cards[2])}</div></div>`;
+const mobDrawer = `<div class="mframe">${mbar()}<div class="m-body"><h1>Favorites</h1><p class="count" style="margin:0">6 items</p>${cardHtml(cards[1])}${cardHtml(cards[0])}</div>
+  <div class="scrim"></div>
+  <div class="drawer" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="d-head"><span>Menu</span><button class="ib" type="button" aria-label="Close menu" style="background:none">${I('close')}</button></div>
+    <div class="d-scroll">
+      <nav aria-label="Primary">
+        ${di('/','library','Library',false)}${di('/favorites','star','Favorites',true)}${di('/shared','inbox','Shared with me',false)}${di('/skills','skill','Skills',false)}
+      </nav>
+      <nav aria-label="Settings">
+        <div class="d-lbl">Settings</div>
+        ${di('/manage-categories','folder','Categories',false)}${di('/manage-tags','tag','Tags',false)}
+        ${di('/import-export','swap','Import/Export',false)}${di('/backup-management','db','Backups',false)}${di('/auth/profile','user','Profile',false)}${di('/admin/users','shield','Admin',false)}
+      </nav>
+      <div class="d-lbl">Account: alex</div>
+      <div role="group" aria-label="Language" class="seg"><button type="button" aria-pressed="true">EN</button><button type="button" aria-pressed="false">FR</button><button type="button" aria-pressed="false">ES</button><button type="button" aria-pressed="false">DE</button></div>
+      <button class="di" type="button">${I('logout')}<span>Log out</span></button>
+      <a class="di" href="http://localhost:7876">${I('docs')}<span>Documentation</span><span class="chk" style="color:var(--stone)">${I('ext')}</span></a>
+    </div></div></div>`;
+const mobAdmin = `<div class="mframe">${mbar()}
+  <nav class="m-sub" aria-label="Admin sections"><a class="nl" href="/admin/users" aria-current="page">${L('Users')}</a><a class="nl" href="/admin/sessions">${L('Sessions')}</a></nav>
+  <div class="m-body"><h1>Users</h1><p class="count" style="margin:0">3 accounts</p>
+    ${['alex|Administrator|Active','sam|Member|Active','robin|Member|Locked'].map(r=>{const [n,ro,s]=r.split('|');return `<article class="card"><div class="row"><h3>${n}</h3><span class="pill">${s}</span></div><p>${ro}</p><span class="sbtn" style="min-height:44px">Edit</span></article>`}).join('')}</div></div>`;
+document.getElementById('mob').innerHTML =
+  [['Library, bar closed',mobLibrary],['Drawer open on Favorites',mobDrawer],['Admin page, Users',mobAdmin]]
+  .map(([c,h])=>`<figure style="margin:0">${h}<figcaption class="cap">${c}</figcaption></figure>`).join('');
+
+/* ---------- states ---------- */
+const st=(title,cls,cur,note)=>`<div class="st"><b style="font-weight:600">${title}</b><div class="nlw"><a class="nl ${cls}" href="#" ${cur?'aria-current="page"':''}>${I('star')}${L('Favorites')}</a></div><small>${note}</small></div>`;
+document.getElementById('states').innerHTML =
+  st('Default','',false,'Medium weight, secondary ink.')+
+  st('Hover','forcehover',false,'Mist fill and full ink; no layout shift.')+
+  st('Current','',true,'Bold, 2 px underline, <code>aria-current="page"</code>. Readable in greyscale.')+
+  st('Keyboard focus','forcefocus',false,'3 px Focus Blue ring, same as every control.')+
+  `<div class="st"><b style="font-weight:600">Skip link</b><div class="nlw" style="align-items:center"><a class="skip" href="#content">Skip to content</a></div><small>First tab stop on every page; hidden until focused.</small></div>`;
+
+/* ---------- fit desktop frames to viewport ---------- */
+function fit(){
+  document.querySelectorAll('.fit').forEach(h=>{
+    const f=h.firstElementChild; if(!f) return;
+    const s=Math.min(1,h.clientWidth/1280);
+    f.style.transform=`scale(${s})`;
+    h.style.height=(f.offsetHeight*s)+'px';
+  });
+}
+addEventListener('resize',fit); addEventListener('load',fit); fit();
+
+/* ---------- theme toggle ---------- */
+const btn=document.getElementById('theme');
+function curDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches}
+function sync(){btn.textContent=curDark()?'Switch to light':'Switch to dark'}
+btn.addEventListener('click',()=>{document.documentElement.dataset.theme=curDark()?'light':'dark';sync()});
+sync();
+</script>
+</body>
+</html>
