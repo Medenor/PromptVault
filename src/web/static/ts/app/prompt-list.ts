@@ -241,6 +241,9 @@ export function handlePromptEditorPopState(): void {
   requestPromptEditorClose();
 }
 
+/** Desktop sidebar and mobile Filters panel buttons that reset every filter. */
+const CLEAR_ALL_FILTERS_BUTTON_IDS = ['clear-all-filters-btn', 'clear-all-filters-btn-mobile'];
+
 function updateSearchResultsInfo(
   prompts: Record<string, ItemResponse>,
   totalCount: number,
@@ -249,7 +252,7 @@ function updateSearchResultsInfo(
   const resultCount = Object.keys(prompts || {}).length;
   const searchResultsInfo = document.getElementById('search-results-info');
   if (resultCount === 0) {
-    hideElement(document.getElementById('clear-all-filters-btn'));
+    for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) hideElement(document.getElementById(id));
     return;
   }
 
@@ -315,18 +318,19 @@ function updateSearchResultsInfo(
     showElement(searchResultsInfo);
   }
 
-  // Update the clear filters button text to show result count
-  const clearAllFiltersBtn = document.getElementById('clear-all-filters-btn');
-  if (clearAllFiltersBtn) {
-    if (
-      resultCount !== totalCount ||
-      filters.searchTerm ||
-      filters.category !== 'all' ||
-      filters.tag !== 'all' ||
-      filters.favorites ||
-      filters.caseSensitive ||
-      filters.itemType !== 'all'
-    ) {
+  // Update the clear filters buttons (sidebar and mobile Filters panel) to show result count
+  const hasActiveFilters =
+    resultCount !== totalCount ||
+    filters.searchTerm ||
+    filters.category !== 'all' ||
+    filters.tag !== 'all' ||
+    filters.favorites ||
+    filters.caseSensitive ||
+    filters.itemType !== 'all';
+  for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) {
+    const clearAllFiltersBtn = document.getElementById(id);
+    if (!clearAllFiltersBtn) continue;
+    if (hasActiveFilters) {
       clearAllFiltersBtn.textContent = t('search.clearFiltersWithCount', { count: resultCount });
       showElement(clearAllFiltersBtn);
     } else {

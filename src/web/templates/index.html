@@ -159,17 +159,15 @@
       {{ index_header.site_header() }}
 
       <div class="flex">
-        {{ index_mobile_drawer.sidebar_backdrop() }}
-
         {{ index_sidebar.desktop_sidebar(categories, tags) }}
-
-        {{ index_mobile_drawer.nav_drawer(categories, tags) }}
 
         {{ index_mobile_drawer.search_overlay() }}
 
         <!-- Main Content -->
         <main id="main-content" role="main" class="flex-1 w-full">
           <div class="p-6 max-w-7xl mx-auto">
+            {{ index_mobile_drawer.filters_panel(categories, tags) }}
+
             <!-- Search Results Info -->
           <h2 class="sr-only">Search Results</h2>
           <div

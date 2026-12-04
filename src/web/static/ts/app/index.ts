@@ -39,6 +39,7 @@ import { isConfirmingPromptDiscard } from './prompt-editor-guard';
 import { createShareModal } from '@/components/share-modal';
 import { openSkillDetail } from '@/skills/skill-detail';
 import { openSkillImportDialog } from '@/skills/skill-import';
+import { initFiltersPanel } from './filters-panel';
 import { initNewMenu } from './new-menu';
 import { loadCategories, loadTags } from './prompt-filters';
 import { setPromptElementHandlers } from './prompt-card';
@@ -368,6 +369,9 @@ function setupEventListeners(): void {
 
   // Full-screen mobile search overlay (FR-016) — see search-overlay.ts
   initSearchOverlay();
+
+  // Collapsible Filters panel for narrow screens (spec 012) — see filters-panel.ts
+  initFiltersPanel();
 
   // Keep the prompt editor's fields visible above the on-screen keyboard (FR-005)
   initKeyboardSafeScroll(['#prompt-title', '#prompt-content']);
