@@ -109,3 +109,7 @@ Done by the repository owner (2026-12-04) on the throwaway dev environment: manu
 ## T065 VoiceOver pass (SC-010)
 
 Done by the repository owner (2026-12-04) with VoiceOver in Safari on macOS: reaching Favorites, opening Backups, switching language and logging out passed. Safari skips links on plain Tab by default; Option+Tab (or the "Press Tab to highlight each item" setting) reaches them, so that is browser behaviour, not a defect. iOS VoiceOver was not run.
+
+## T002 init_test_admin.py
+
+Run on a scratch copy of the migrated database (test users removed first): the first run created test_admin_ui (admin) and test_user_ui (viewer), a second run exited 0 and left 2 test users (idempotent). The runners themselves were confirmed by the T064/T066 runs. Note: the script default for test_user_ui is TestUser@Pass123456, while the scratch DBs used in T064/T066 had test_user_ui with TestAdmin@Pass123456.

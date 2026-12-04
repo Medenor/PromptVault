@@ -30,7 +30,7 @@ description: "Task list for App Shell with Persistent Navigation (#150)"
 **Purpose**: know the starting state so regressions are attributable.
 
 - [X] T001 Record the baseline on this branch: run `make lint` and `make test` and note any pre-existing failures and the current backend and frontend coverage figures in the PR description draft (no file change).
-- [ ] T002 [P] Confirm the Playwright and accessibility runners work locally: create the test admin with `scripts/init_test_admin.py`, then run `npx playwright test tests/e2e/landmarks.spec.ts` and `npm run test:a11y` once, and note the setup in the PR description draft (no file change).
+- [X] T002 [P] Confirm the Playwright and accessibility runners work locally: create the test admin with `scripts/init_test_admin.py`, then run `npx playwright test tests/e2e/landmarks.spec.ts` and `npm run test:a11y` once, and note the setup in the PR description draft (no file change).
 
 ---
 
