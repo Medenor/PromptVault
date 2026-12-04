@@ -15,6 +15,7 @@
 import { apiGet } from '@/utils/api';
 import { clearOfflineDataOnLogout } from '@/sw-register';
 import { reportError } from '@/telemetry';
+import { tUnsafe } from '@/utils/i18n';
 
 /**
  * Log the current user out: revokes the refresh token server-side (best
@@ -111,13 +112,52 @@ export function revealAdminButtons(role: string | undefined): void {
   });
 }
 
+/** Locale keys for the roles shown under the user name in the Account menu. */
+const ROLE_LABEL_KEYS: Record<string, string> = {
+  admin: 'admin.users.roleAdmin',
+  user: 'admin.users.roleUser',
+};
+
+/** The part of the `/api/auth/me` response that the shell uses. */
+export interface AccountInfo {
+  role?: string;
+  username?: string;
+  display_name?: string | null;
+}
+
 /**
- * Fetch the current user's role and reveal admin-only nav buttons if they
- * are an admin. Callers handle fetch failures (e.g. reporting them and
- * deciding how to react to auth errors, such as redirecting to login).
+ * Fill the user block of the Account menu (`#account-user-name`,
+ * `#account-user-role`) with the signed-in user. Both are placeholders in the
+ * shell macro and are written with `textContent` only. The name drops its
+ * placeholder `data-i18n` so a language change does not overwrite it; the role
+ * keeps a locale key so it follows the language. Missing elements (anonymous
+ * mode) and missing data are ignored.
  */
-export async function fetchRoleAndRevealAdmin(): Promise<{ role?: string }> {
-  const data = await apiGet<{ role?: string }>('/api/auth/me');
+export function fillAccountBlock(account: AccountInfo): void {
+  const name = account.display_name || account.username;
+  const nameEl = document.getElementById('account-user-name');
+  if (nameEl && name) {
+    nameEl.removeAttribute('data-i18n');
+    nameEl.textContent = name;
+  }
+
+  const roleKey = account.role ? ROLE_LABEL_KEYS[account.role] : undefined;
+  const roleEl = document.getElementById('account-user-role');
+  if (roleEl && roleKey) {
+    roleEl.setAttribute('data-i18n', roleKey);
+    roleEl.textContent = tUnsafe(roleKey);
+  }
+}
+
+/**
+ * Fetch the current user, fill the Account menu's user block and reveal
+ * admin-only nav buttons if they are an admin. Callers handle fetch failures
+ * (e.g. reporting them and deciding how to react to auth errors, such as
+ * redirecting to login).
+ */
+export async function fetchRoleAndRevealAdmin(): Promise<AccountInfo> {
+  const data = await apiGet<AccountInfo>('/api/auth/me');
   revealAdminButtons(data.role);
+  fillAccountBlock(data);
   return data;
 }

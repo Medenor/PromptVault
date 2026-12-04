@@ -7,8 +7,8 @@
 /**
  * Shared app-shell chrome for secondary pages (auth, backup, import/export,
  * manage tags/categories, profile). Wires the hamburger drawer, the Settings,
- * Account and New menus, logout, and admin-link visibility so this isn't
- * reimplemented per page. The library (app/index.ts) wires the same pieces
+ * Account and New menus, language buttons, Documentation links, logout, and
+ * admin-link visibility so this isn't reimplemented per page. The library (app/index.ts) wires the same pieces
  * itself (including the New menu through `initNewMenu`) and does not use this
  * module.
  */
@@ -16,6 +16,7 @@
 import { initMobileNav } from '@/mobile-nav';
 import { initShellMenu } from '@/shell-menu';
 import { initDropdown } from '@/utils/dropdown';
+import { initializeDocsPortalLinks } from '@/utils/docs-portal';
 import { APIRequestError } from '@/utils/api';
 import { reportError } from '@/telemetry';
 import { logout, hideAuthOnlyElements, fetchRoleAndRevealAdmin } from '@/utils/auth-nav';
@@ -45,14 +46,15 @@ async function checkAdminAccess(component: string): Promise<void> {
 
 /**
  * Wires up the app shell for a secondary page: the mobile drawer, the Settings
- * and Account menus (with the offline guard for online-only links), the New
- * menu, and (when requireAuth) logout + admin-link visibility.
+ * and Account menus (with the language buttons and the offline guard for
+ * online-only links), the Documentation links, the New menu, and (when requireAuth) logout + admin-link visibility.
  */
 export function initSecondaryNav(options: SecondaryNavOptions): void {
   const { component, requireAuth = false } = options;
 
   initMobileNav();
   initShellMenu();
+  initializeDocsPortalLinks();
   // The New menu is in the shell on every page; the library wires it through initNewMenu instead.
   initDropdown('new-menu-btn', 'new-menu');
 

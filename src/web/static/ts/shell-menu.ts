@@ -5,15 +5,18 @@
  */
 
 /**
- * App shell menus (spec 012): wires the Settings and Account disclosure menus
- * and the offline guard for links that lead to online-only pages.
+ * App shell menus (spec 012): wires the Settings and Account disclosure menus,
+ * the language buttons (menu and drawer) and the offline guard for links that
+ * lead to online-only pages.
  *
  * Markup contract: `specs/012-app-shell-navigation/contracts/shell-markup.md`.
  * Trigger and menu ids are defined once in `SHELL_MENUS` below and must match
  * the `app_shell.html` macro.
  */
 
+import { reportError } from '@/telemetry';
 import { initDropdown } from '@/utils/dropdown';
+import { changeLanguage, getCurrentLanguage } from '@/utils/i18n';
 
 /** Trigger and menu ids of the shell disclosure menus. */
 export const SHELL_MENUS = [
@@ -23,7 +26,10 @@ export const SHELL_MENUS = [
 
 const ONLINE_ONLY_LINK_SELECTOR = 'a[data-requires-online]';
 
+const LANGUAGE_OPTION_SELECTOR = 'button[data-lang]';
+
 let onlineNavHandlerInstalled = false;
+let languageHandlersInstalled = false;
 
 /** True for form fields and editable regions (same rule as global-shortcuts). */
 export function isTypingTarget(target: EventTarget | null): boolean {
@@ -54,11 +60,47 @@ function handleOnlineOnlyClick(event: MouseEvent): void {
   window.__requireOnlineNav(href);
 }
 
+/** Base language code (`fr` for `fr-CH`) of the active i18next language, if any. */
+function activeLanguage(): string | undefined {
+  return getCurrentLanguage()?.split('-')[0] || undefined;
+}
+
 /**
- * Initialise the Settings and Account menus and install one delegated click
- * handler for `a[data-requires-online]`. Offline, the click is intercepted and
+ * Mark the language button for `lang` as pressed in every copy of the group
+ * (Account menu and drawer) and, when `declare` is set, declare it as the
+ * document language so screen readers pronounce the shell correctly (FR-034).
+ */
+function markLanguage(lang: string | undefined, declare: boolean): void {
+  if (!lang) {
+    return;
+  }
+  document.querySelectorAll<HTMLElement>(LANGUAGE_OPTION_SELECTOR).forEach((button) => {
+    button.setAttribute('aria-pressed', button.dataset.lang === lang ? 'true' : 'false');
+  });
+  if (declare) {
+    document.documentElement.lang = lang;
+  }
+}
+
+function handleLanguageClick(event: MouseEvent): void {
+  const target = event.target as Element | null;
+  const button = target?.closest?.(LANGUAGE_OPTION_SELECTOR) as HTMLElement | null;
+  const lang = button?.dataset.lang;
+  if (!lang) {
+    return;
+  }
+  changeLanguage(lang)
+    .then(() => markLanguage(lang, true))
+    .catch((error: unknown) => reportError('shell-menu', 'changeLanguage', error));
+}
+
+/**
+ * Initialise the Settings and Account menus, the language buttons and one
+ * delegated click handler for `a[data-requires-online]`. Offline, the click is intercepted and
  * handed to `window.__requireOnlineNav`; online, the browser navigates natively
- * (new tab and middle click keep working). Safe to call more than once.
+ * (new tab and middle click keep working). Choosing a language calls the
+ * existing language switch, then presses that button in both the menu and the
+ * drawer and sets `<html lang>`. Safe to call more than once.
  */
 export function initShellMenu(): void {
   for (const { triggerId, menuId } of SHELL_MENUS) {
@@ -69,4 +111,12 @@ export function initShellMenu(): void {
     document.addEventListener('click', handleOnlineOnlyClick);
     onlineNavHandlerInstalled = true;
   }
+
+  if (!languageHandlersInstalled) {
+    document.addEventListener('click', handleLanguageClick);
+    // Re-sync after every translation refresh (late i18n init, other language controls).
+    document.addEventListener('translations-updated', () => markLanguage(activeLanguage(), false));
+    languageHandlersInstalled = true;
+  }
+  markLanguage(activeLanguage(), false);
 }

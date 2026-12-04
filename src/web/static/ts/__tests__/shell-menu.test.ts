@@ -5,6 +5,19 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const languageMocks = vi.hoisted(() => ({
+  changeLanguage: vi.fn(),
+  getCurrentLanguage: vi.fn(),
+  reportError: vi.fn(),
+}));
+
+vi.mock('@/utils/i18n', () => ({
+  changeLanguage: languageMocks.changeLanguage,
+  getCurrentLanguage: languageMocks.getCurrentLanguage,
+}));
+vi.mock('@/telemetry', () => ({ reportError: languageMocks.reportError }));
+
 import { initShellMenu, isTypingTarget } from '@/shell-menu';
 
 function key(target: Element, k: string): void {
@@ -47,8 +60,15 @@ describe('initShellMenu', () => {
           <button id="account-menu-btn" aria-expanded="false" aria-controls="account-menu">Account</button>
           <div id="account-menu" class="hidden" aria-label="Account">
             <a id="a-profile" href="/auth/profile" data-requires-online>Profile</a>
-            <button id="a-lang" type="button" aria-pressed="false">English</button>
+            <div role="group" aria-label="Language">
+              <button id="a-lang" type="button" data-lang="en" aria-pressed="false">English</button>
+              <button id="a-lang-fr" type="button" data-lang="fr" aria-pressed="false">Français</button>
+            </div>
           </div>
+        </div>
+        <div id="drawer" role="group" aria-label="Language">
+          <button id="d-lang" type="button" data-lang="en" aria-pressed="false">EN</button>
+          <button id="d-lang-fr" type="button" data-lang="fr" aria-pressed="false">FR</button>
         </div>
         <input id="search" type="text" />
         <div id="editable" contenteditable="true"></div>
@@ -56,6 +76,10 @@ describe('initShellMenu', () => {
       <p id="outside">outside</p>`;
     setOnline(true);
     window.__requireOnlineNav = vi.fn();
+    languageMocks.changeLanguage.mockReset().mockResolvedValue(undefined);
+    languageMocks.getCurrentLanguage.mockReset().mockReturnValue('en');
+    languageMocks.reportError.mockReset();
+    document.documentElement.lang = 'en';
     initShellMenu();
   });
 
@@ -143,6 +167,90 @@ describe('initShellMenu', () => {
     expect(hidden('settings-menu')).toBe(false);
     key(input, 'ArrowDown');
     expect(document.activeElement).toBe(el('s-cat'));
+  });
+
+  describe('language group', () => {
+    const pressed = (id: string): string | null => el(id).getAttribute('aria-pressed');
+    const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('marks the current language as pressed in the menu and the drawer on init', () => {
+      expect(pressed('a-lang')).toBe('true');
+      expect(pressed('d-lang')).toBe('true');
+      expect(pressed('a-lang-fr')).toBe('false');
+      expect(pressed('d-lang-fr')).toBe('false');
+    });
+
+    it('treats a regional language code as its base language', () => {
+      languageMocks.getCurrentLanguage.mockReturnValue('fr-CH');
+      initShellMenu();
+      expect(pressed('a-lang-fr')).toBe('true');
+      expect(pressed('a-lang')).toBe('false');
+    });
+
+    it('calls the existing language switch when an option is chosen', async () => {
+      el('a-lang-fr').click();
+      await flush();
+      expect(languageMocks.changeLanguage).toHaveBeenCalledTimes(1);
+      expect(languageMocks.changeLanguage).toHaveBeenCalledWith('fr');
+    });
+
+    it('sets aria-pressed on the chosen option and clears the others', async () => {
+      el('a-lang-fr').click();
+      await flush();
+      expect(pressed('a-lang-fr')).toBe('true');
+      expect(pressed('a-lang')).toBe('false');
+    });
+
+    it('keeps the menu and the drawer copies in sync', async () => {
+      el('d-lang-fr').click();
+      await flush();
+      expect(pressed('d-lang-fr')).toBe('true');
+      expect(pressed('a-lang-fr')).toBe('true');
+      expect(pressed('d-lang')).toBe('false');
+      expect(pressed('a-lang')).toBe('false');
+    });
+
+    it('updates the declared document language (FR-034)', async () => {
+      el('a-lang-fr').click();
+      expect(document.documentElement.lang).toBe('en');
+      await flush();
+      expect(document.documentElement.lang).toBe('fr');
+    });
+
+    it('re-syncs the pressed state when translations are refreshed', () => {
+      languageMocks.getCurrentLanguage.mockReturnValue('fr');
+      document.dispatchEvent(new Event('translations-updated'));
+      expect(pressed('a-lang-fr')).toBe('true');
+      expect(pressed('d-lang-fr')).toBe('true');
+      expect(pressed('a-lang')).toBe('false');
+    });
+
+    it('leaves the pressed state and document language alone when the switch fails', async () => {
+      languageMocks.changeLanguage.mockRejectedValueOnce(new Error('nope'));
+      el('a-lang-fr').click();
+      await flush();
+      expect(pressed('a-lang')).toBe('true');
+      expect(pressed('a-lang-fr')).toBe('false');
+      expect(document.documentElement.lang).toBe('en');
+      expect(languageMocks.reportError).toHaveBeenCalledWith(
+        'shell-menu',
+        'changeLanguage',
+        expect.any(Error)
+      );
+    });
+
+    it('installs the handler once, even if initialised again', async () => {
+      initShellMenu();
+      el('a-lang-fr').click();
+      await flush();
+      expect(languageMocks.changeLanguage).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores clicks on other buttons', async () => {
+      el('settings-menu-btn').click();
+      await flush();
+      expect(languageMocks.changeLanguage).not.toHaveBeenCalled();
+    });
   });
 
   describe('isTypingTarget', () => {

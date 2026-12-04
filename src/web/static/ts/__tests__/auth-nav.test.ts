@@ -11,6 +11,10 @@ vi.mock('@/utils/api', () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
 }));
 
+vi.mock('@/utils/i18n', () => ({
+  tUnsafe: (key: string) => `tr:${key}`,
+}));
+
 const clearOfflineDataOnLogout = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/sw-register', () => ({
   clearOfflineDataOnLogout: (...args: unknown[]) => clearOfflineDataOnLogout(...args),
@@ -23,6 +27,7 @@ vi.mock('@/telemetry', () => ({
 
 import {
   fetchRoleAndRevealAdmin,
+  fillAccountBlock,
   hideAuthOnlyElements,
   logout,
   revealAdminButtons,
@@ -239,5 +244,56 @@ describe('fetchRoleAndRevealAdmin', () => {
     await fetchRoleAndRevealAdmin();
 
     expect(document.getElementById('admin-btn')?.hasAttribute('hidden')).toBe(true);
+  });
+});
+
+describe('fillAccountBlock', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <p id="account-user-name" data-i18n="nav.account">Account</p>
+      <p id="account-user-role"></p>`;
+  });
+
+  const name = (): HTMLElement => document.getElementById('account-user-name') as HTMLElement;
+  const role = (): HTMLElement => document.getElementById('account-user-role') as HTMLElement;
+
+  it('shows the display name and a translated role', () => {
+    fillAccountBlock({ role: 'admin', username: 'root', display_name: 'Ada' });
+
+    expect(name().textContent).toBe('Ada');
+    expect(role().textContent).toBe('tr:admin.users.roleAdmin');
+    expect(role().getAttribute('data-i18n')).toBe('admin.users.roleAdmin');
+  });
+
+  it('falls back to the username and stops the placeholder key from overwriting it', () => {
+    fillAccountBlock({ role: 'user', username: 'sam', display_name: null });
+
+    expect(name().textContent).toBe('sam');
+    expect(name().hasAttribute('data-i18n')).toBe(false);
+    expect(role().textContent).toBe('tr:admin.users.roleUser');
+  });
+
+  it('writes user-controlled names as text, never markup', () => {
+    fillAccountBlock({ username: '<img src=x onerror=alert(1)>' });
+
+    expect(name().textContent).toBe('<img src=x onerror=alert(1)>');
+    expect(name().querySelector('img')).toBeNull();
+  });
+
+  it('keeps the placeholder when the data is missing and tolerates absent elements', () => {
+    fillAccountBlock({ role: 'viewer' });
+    expect(name().textContent).toBe('Account');
+    expect(role().textContent).toBe('');
+
+    document.body.innerHTML = '';
+    expect(() => fillAccountBlock({ username: 'x', role: 'admin' })).not.toThrow();
+  });
+
+  it('is applied by fetchRoleAndRevealAdmin', async () => {
+    apiGet.mockResolvedValueOnce({ role: 'user', username: 'sam' });
+
+    await fetchRoleAndRevealAdmin();
+
+    expect(name().textContent).toBe('sam');
   });
 });
