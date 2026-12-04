@@ -9,7 +9,7 @@ PromptVault inclut des fonctions de sauvegarde et de restauration pour les copie
 
 ## Sauvegardes planifiées {#scheduled-backups}
 
-Les administrateurs configurent les sauvegardes automatiques depuis la page de gestion des sauvegardes. Choisissez une fréquence quotidienne, hebdomadaire ou mensuelle, ainsi qu'une heure, puis activez la planification. Si une sauvegarde planifiée doit démarrer alors qu'une autre est déjà en cours, PromptVault ignore la nouvelle exécution et enregistre cette décision.
+Les administrateurs configurent les sauvegardes automatiques depuis la page Sauvegardes (**Paramètres**, puis **Sauvegardes**). Choisissez une fréquence quotidienne, hebdomadaire ou mensuelle, ainsi qu'une heure, puis activez la planification. Si une sauvegarde planifiée doit démarrer alors qu'une autre est déjà en cours, PromptVault ignore la nouvelle exécution et enregistre cette décision.
 
 La première sauvegarde d'une installation (ou la première après qu'une sauvegarde précédente devienne inutilisable) est toujours une sauvegarde complète ; les sauvegardes planifiées suivantes sont incrémentales, ne stockant que ce qui a changé depuis la dernière sauvegarde complète afin de limiter l'espace de stockage utilisé.
 
@@ -23,7 +23,7 @@ Les sauvegardes peuvent être chiffrées avec une clé que vous fournissez avant
 
 ## Stockage cloud {#cloud-storage}
 
-Depuis la page de gestion des sauvegardes, configurez un fournisseur compatible S3, Google Drive ou Dropbox comme destination. PromptVault conserve une copie locale même lorsque l'envoi vers le cloud est configuré, et vous pouvez restaurer directement depuis le stockage cloud.
+Depuis la page Sauvegardes, configurez un fournisseur compatible S3, Google Drive ou Dropbox comme destination. PromptVault conserve une copie locale même lorsque l'envoi vers le cloud est configuré, et vous pouvez restaurer directement depuis le stockage cloud.
 
 Les identifiants du fournisseur cloud (clé d'accès / clé secrète) sont chiffrés au repos à l'aide de `PROMPTVAULT_CLOUD_CREDS_PASSPHRASE` — voir [Configuration](../configuration/index.md#backups). Cette variable est requise avant de pouvoir ajouter un fournisseur cloud.
 

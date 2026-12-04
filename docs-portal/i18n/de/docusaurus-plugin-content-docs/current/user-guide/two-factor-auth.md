@@ -9,7 +9,7 @@ Die Zwei-Faktor-Authentifizierung (2FA) fügt beim Anmelden eine zusätzliche Pr
 
 ## Einrichten der 2FA {#enabling-2fa}
 
-1. Öffnen Sie Ihr Profil und suchen Sie die Karte **Zwei-Faktor-Authentifizierung**. Wählen Sie **Zwei-Faktor-Authentifizierung einrichten**.
+1. Öffnen Sie Ihr Profil (über das Menü **Konto** oder über **Einstellungen**, dann **Profil**) und suchen Sie die Karte **Zwei-Faktor-Authentifizierung**. Wählen Sie **Zwei-Faktor-Authentifizierung einrichten**.
 2. Scannen Sie den QR-Code mit einer Authenticator-App wie Google Authenticator, Authy oder 1Password. Wenn das nicht geht, öffnen Sie **Code lässt sich nicht scannen?** und geben Sie den **Einrichtungsschlüssel** von Hand in die App ein.
 3. Geben Sie den 6-stelligen Code aus Ihrer App ein und wählen Sie **Prüfen und aktivieren**.
 4. Speichern Sie Ihre Wiederherstellungscodes. PromptVault zeigt 10 Codes nur einmal an. Kopieren Sie sie oder laden Sie sie als Textdatei herunter, und bewahren Sie sie an einem sicheren Ort auf.
@@ -41,7 +41,7 @@ Wählen Sie in Ihrem Profil **Zwei-Faktor-Authentifizierung deaktivieren**. Gebe
 
 ## 2FA für eine Rolle verpflichtend machen {#requiring-2fa-for-a-role}
 
-Wählen Sie im Abschnitt **Richtlinie zur Zwei-Faktor-Authentifizierung** der Administration, welche Rollen (Betrachter, Bearbeiter, Administrator) 2FA verwenden müssen. Eine Änderung gilt ab der nächsten Anmeldung jedes Nutzers. Bestehende Sitzungen werden dadurch nicht beendet.
+Wählen Sie im Abschnitt **Richtlinie zur Zwei-Faktor-Authentifizierung** der Administration (**Einstellungen**, dann **Verwaltung**), welche Rollen (Betrachter, Bearbeiter, Administrator) 2FA verwenden müssen. Eine Änderung gilt ab der nächsten Anmeldung jedes Nutzers. Bestehende Sitzungen werden dadurch nicht beendet.
 
 - Ein Nutzer in einer verpflichtenden Rolle, der 2FA noch nicht eingerichtet hat, wird direkt nach der Anmeldung zu einem Einrichtungsschritt geleitet. Die übrige Anwendung kann er erst nutzen, wenn die Einrichtung abgeschlossen ist.
 - Ein Nutzer in einer verpflichtenden Rolle, der 2FA bereits eingerichtet hat, meldet sich über den üblichen Codeschritt an.

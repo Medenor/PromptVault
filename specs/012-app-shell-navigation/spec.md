@@ -278,3 +278,4 @@ None. The three layout questions were settled by the approved mockup (2026-12-04
 - Organize is a group of two links (Categories, Tags) in the Settings menu until #159 merges the pages.
 - Documentation and any external link move to the foot of the Settings menu as an external link.
 - The admin secondary navigation is a band under the shared bar (FR-002a).
+- Shipped deviation: the labelled bar (brand name, Settings and Account labels) shows from 1280 px; from 768 to 1279 px the bar is icon-only, with the labels kept as screen-reader text (research R10).

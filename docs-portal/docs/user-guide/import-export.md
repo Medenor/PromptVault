@@ -5,7 +5,7 @@ sidebar_position: 7
 
 # Import & Export
 
-Export prompts to move prompt content between instances or to keep a portable copy of your library. Export is not a full backup: it does not retain sharing permissions. Use a full backup when you must preserve access-control state.
+Export prompts to move prompt content between instances or to keep a portable copy of your library. Export is not a full backup: it does not retain sharing permissions. Use a full backup when you must preserve access-control state. Open this page from **Settings**, then **Import/Export**.
 
 ## Export Formats {#export-formats}
 

@@ -17,7 +17,7 @@ The main prompt grid can be filtered by tag to narrow the view down to prompts c
 
 ## Bulk Tag Maintenance {#bulk-tag-maintenance}
 
-The Manage Tags page offers several bulk operations for keeping your tag list tidy:
+The Tags page (**Settings**, then **Organize**, then **Tags**) offers several bulk operations for keeping your tag list tidy:
 
 - **Merge** — fold one or more source tags into a single target tag, reassigning every prompt that had a source tag.
 - **Bulk delete** — remove multiple tags at once; deleting a tag still in use on prompts requires an explicit "force" confirmation.

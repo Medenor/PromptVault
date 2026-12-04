@@ -22,7 +22,7 @@ Access can be revoked by the prompt owner at any time from the same Share modal.
 
 ## Finding Shared Prompts {#finding-shared-prompts}
 
-A "Shared with me" filter shows prompts other people have shared with you. Shared prompts carry a distinct "Shared" badge so you can tell an explicit share apart from a prompt that's simply visible to you by default.
+The **Shared with me** view in the top bar shows prompts other people have shared with you. Shared prompts carry a distinct "Shared" badge so you can tell an explicit share apart from a prompt that's simply visible to you by default.
 
 ## Legacy Public Prompts {#legacy-public-prompts}
 

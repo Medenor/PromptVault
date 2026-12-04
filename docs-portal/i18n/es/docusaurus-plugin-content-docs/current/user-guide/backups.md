@@ -9,7 +9,7 @@ PromptVault incluye funciones de copia de seguridad y restauración para copias 
 
 ## Copias de seguridad programadas {#scheduled-backups}
 
-Los administradores configuran las copias de seguridad automáticas desde la página de gestión de copias de seguridad. Elija una programación diaria, semanal o mensual y una hora; después active la programación. Si una copia programada se iniciara mientras otra sigue en ejecución, PromptVault omite la nueva ejecución y registra esa decisión.
+Los administradores configuran las copias de seguridad automáticas desde la página Copias de seguridad (**Ajustes**, luego **Copias de seguridad**). Elija una programación diaria, semanal o mensual y una hora; después active la programación. Si una copia programada se iniciara mientras otra sigue en ejecución, PromptVault omite la nueva ejecución y registra esa decisión.
 
 La primera copia de seguridad de una instalación (o la primera después de que una copia anterior deje de ser utilizable) siempre es una copia completa; las copias de seguridad programadas posteriores son incrementales, almacenando solo lo que cambió desde la última copia completa para mantener bajo el uso de almacenamiento.
 
@@ -23,7 +23,7 @@ Las copias de seguridad se pueden cifrar con una clave que usted proporcione ant
 
 ## Almacenamiento en la nube {#cloud-storage}
 
-Puede configurar un proveedor compatible con S3, Google Drive o Dropbox como destino de copia de seguridad desde la interfaz de administración. Siempre se conserva una copia local incluso cuando se configura la carga a la nube, y puede restaurar directamente desde el almacenamiento en la nube, no solo desde copias de seguridad locales.
+Puede configurar un proveedor compatible con S3, Google Drive o Dropbox como destino de copia de seguridad desde la página Copias de seguridad. Siempre se conserva una copia local incluso cuando se configura la carga a la nube, y puede restaurar directamente desde el almacenamiento en la nube, no solo desde copias de seguridad locales.
 
 Las credenciales del proveedor de la nube (clave de acceso/clave secreta) se cifran en reposo usando `PROMPTVAULT_CLOUD_CREDS_PASSPHRASE` — vea [Configuración](../configuration/index.md#backups). Esta variable es obligatoria antes de poder añadir un proveedor de nube.
 

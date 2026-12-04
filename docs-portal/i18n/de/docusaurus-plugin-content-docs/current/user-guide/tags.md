@@ -17,7 +17,7 @@ Das Haupt-Prompt-Raster kann nach Tag gefiltert werden, um die Ansicht auf Promp
 
 ## Massen-Tag-Pflege {#bulk-tag-maintenance}
 
-Die Seite Tags verwalten bietet mehrere Massenoperationen, um Ihre Tag-Liste übersichtlich zu halten:
+Die Seite Tags (**Einstellungen**, dann **Organisieren**, dann **Tags**) bietet mehrere Massenoperationen, um Ihre Tag-Liste übersichtlich zu halten:
 
 - **Zusammenführen** — eine oder mehrere Quell-Tags in einen einzigen Ziel-Tag zusammenfassen und alle Prompts, die einen Quell-Tag hatten, neu zuweisen.
 - **Massenlöschung** — mehrere Tags gleichzeitig entfernen; das Löschen eines noch auf Prompts verwendeten Tags erfordert eine explizite „erzwungene" Bestätigung.

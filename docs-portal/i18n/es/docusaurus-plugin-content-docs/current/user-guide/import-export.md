@@ -5,7 +5,7 @@ sidebar_position: 7
 
 # Importar y exportar
 
-Exporte prompts para mover su contenido entre instancias o conservar una copia portátil de su biblioteca. Una exportación no es una copia de seguridad completa: no conserva los permisos de compartición. Use una copia de seguridad completa cuando necesite preservar el estado de control de acceso.
+Exporte prompts para mover su contenido entre instancias o conservar una copia portátil de su biblioteca. Una exportación no es una copia de seguridad completa: no conserva los permisos de compartición. Use una copia de seguridad completa cuando necesite preservar el estado de control de acceso. Abra esta página desde **Ajustes**, luego **Importar/Exportar**.
 
 ## Formatos de exportación {#export-formats}
 

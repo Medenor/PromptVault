@@ -10,8 +10,6 @@
     "menu": "Menu",
     "categoriesAndTags": "Catégories & Étiquettes",
     "filters": "Filtres",
-    "showFavorites": "Afficher les favoris",
-    "showAll": "Afficher tout",
     "search": "Rechercher dans le titre, le prompt, la note...",
     "searchPlaceholder": "Rechercher des prompts...",
     "caseSensitive": "Sensible à la casse",
@@ -30,7 +28,6 @@
     "data": "Données",
     "perPage": "Par page :",
     "importSkill": "Importer un skill",
-    "more": "Plus",
     "new": "Nouveau",
     "views": {
       "library": "Bibliothèque",
@@ -587,7 +584,6 @@
       "themeSystem": "Système",
       "themeLight": "Clair",
       "themeDark": "Sombre",
-
       "title": "Votre profil",
       "backToPrompts": "← Retour aux Prompts",
       "profileInfo": "Informations du profil",
@@ -905,7 +901,6 @@
     "revoked": "Accès révoqué.",
     "badge": "Partagé",
     "legacy_public_badge": "Public (ancien)",
-    "shared_with_me": "Partagé avec moi",
     "no_shares": "Ce prompt n'a encore été partagé avec personne.",
     "make_private": "Rendre privé",
     "make_private_confirm": "Rendre ce prompt privé ? Toute personne qui pouvait le voir car il était public perdra cet accès, sauf si vous le partagez directement avec elle."

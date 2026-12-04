@@ -5,7 +5,7 @@ sidebar_position: 2
 
 # Categorías
 
-Las categorías dan a cada prompt una única agrupación de nivel superior — útil para grandes bloques como "Redacción" o "Revisión de código" — gestionadas desde la página Gestionar categorías.
+Las categorías dan a cada prompt una única agrupación de nivel superior — útil para grandes bloques como "Redacción" o "Revisión de código" — gestionadas desde **Ajustes**, luego **Organizar** y luego **Categorías**.
 
 ## Crear y editar {#creating-and-editing}
 

@@ -9,7 +9,7 @@ Two-factor authentication (2FA) adds a second check when you sign in. After your
 
 ## Enabling 2FA {#enabling-2fa}
 
-1. Open your profile and find the **Two-Factor Authentication** card. Select **Set up two-factor authentication**.
+1. Open your profile (from the **Account** menu, or **Settings**, then **Profile**) and find the **Two-Factor Authentication** card. Select **Set up two-factor authentication**.
 2. Scan the QR code with an authenticator app such as Google Authenticator, Authy, or 1Password. If you can't scan it, expand **Can't scan the code?** and type the **setup key** into the app by hand.
 3. Enter the 6-digit code shown in your app, then select **Verify and enable**.
 4. Save your recovery codes. PromptVault shows 10 codes only once. Copy them or download them as a text file, and store them somewhere safe.
@@ -41,7 +41,7 @@ From your profile, select **Disable two-factor authentication**. Enter your curr
 
 ## Requiring 2FA for a Role {#requiring-2fa-for-a-role}
 
-In the admin **Two-Factor Authentication Policy** section, choose which roles (viewer, editor, admin) must use 2FA. A change applies at each user's next sign-in. It does not end existing sessions.
+In the **Two-Factor Authentication Policy** section of the admin area (**Settings**, then **Admin**), choose which roles (viewer, editor, admin) must use 2FA. A change applies at each user's next sign-in. It does not end existing sessions.
 
 - A user in a required role who has not set up 2FA is taken to a setup step right after signing in. They cannot use the rest of the application until setup is complete.
 - A user in a required role who already has 2FA signs in with the normal code step.

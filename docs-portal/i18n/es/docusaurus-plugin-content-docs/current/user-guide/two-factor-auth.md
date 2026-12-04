@@ -9,7 +9,7 @@ La autenticación de dos factores (2FA) añade una comprobación más al iniciar
 
 ## Activar la 2FA {#enabling-2fa}
 
-1. Abre tu perfil y busca la tarjeta **Autenticación de dos factores**. Selecciona **Configurar la autenticación de dos factores**.
+1. Abre tu perfil (desde el menú **Cuenta**, o en **Ajustes**, luego **Perfil**) y busca la tarjeta **Autenticación de dos factores**. Selecciona **Configurar la autenticación de dos factores**.
 2. Escanea el código QR con una app de autenticación como Google Authenticator, Authy o 1Password. Si no puedes escanearlo, despliega **¿No puedes escanear el código?** y escribe a mano la **clave de configuración** en la app.
 3. Introduce el código de 6 dígitos que muestra tu app y selecciona **Verificar y activar**.
 4. Guarda tus códigos de recuperación. PromptVault los muestra solo una vez: 10 códigos. Cópialos o descárgalos como archivo de texto y guárdalos en un lugar seguro.
@@ -41,7 +41,7 @@ Desde tu perfil, selecciona **Desactivar la autenticación de dos factores**. In
 
 ## Exigir 2FA para un rol {#requiring-2fa-for-a-role}
 
-En la sección **Política de autenticación de dos factores** de la administración, elige qué roles (lector, editor, administrador) deben usar 2FA. Un cambio se aplica en el siguiente inicio de sesión de cada usuario. No cierra las sesiones existentes.
+En la sección **Política de autenticación de dos factores** de la administración (**Ajustes**, luego **Administración**), elige qué roles (lector, editor, administrador) deben usar 2FA. Un cambio se aplica en el siguiente inicio de sesión de cada usuario. No cierra las sesiones existentes.
 
 - Un usuario de un rol obligatorio que no ha configurado 2FA pasa a un paso de configuración justo después de iniciar sesión. No puede usar el resto de la aplicación hasta completar la configuración.
 - Un usuario de un rol obligatorio que ya tiene 2FA inicia sesión con el paso de código habitual.

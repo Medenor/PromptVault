@@ -5,7 +5,7 @@ sidebar_position: 7
 
 # Import & Export
 
-Exportieren Sie Prompts, um Prompt-Inhalte zwischen Instanzen zu verschieben oder eine portable Kopie Ihrer Bibliothek zu behalten. Ein Export ist kein vollständiges Backup: Er enthält keine Freigabeberechtigungen. Verwenden Sie ein vollständiges Backup, wenn der Zugriffszustand erhalten bleiben muss.
+Exportieren Sie Prompts, um Prompt-Inhalte zwischen Instanzen zu verschieben oder eine portable Kopie Ihrer Bibliothek zu behalten. Ein Export ist kein vollständiges Backup: Er enthält keine Freigabeberechtigungen. Verwenden Sie ein vollständiges Backup, wenn der Zugriffszustand erhalten bleiben muss. Öffnen Sie diese Seite über **Einstellungen**, dann **Importieren/Exportieren**.
 
 ## Exportformate {#export-formats}
 

@@ -82,6 +82,36 @@ components:
     textColor: '{colors.ink}'
     rounded: '{rounded.lg}'
     padding: '16px'
+  shell-bar:
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    height: '64px'
+  button-new:
+    backgroundColor: '{colors.action-blue}'
+    textColor: '{colors.paper}'
+    rounded: '{rounded.md}'
+    height: '40px'
+    padding: '0 12px'
+  nav-bar-item-hover:
+    backgroundColor: '{colors.mist}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+    padding: '0 12px'
+  nav-bar-item-current:
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+    padding: '0 12px'
+  menu-panel:
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.lg}'
+    padding: '6px'
+    width: '272px'
+  drawer-row-current:
+    backgroundColor: '{colors.tint-blue}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+    height: '44px'
 ---
 
 # Design System: PromptVault
@@ -108,10 +138,10 @@ A restrained blue-on-neutral palette. Blue is rare and means "act here"; the res
 
 ### Primary
 
-- **Action Blue** (#1d4ed8, Tailwind blue-700): primary buttons, active nav items, selected states. The accessible step, chosen over the config's brighter primary-500 (#3b82f6) for white-text contrast.
+- **Action Blue** (#1d4ed8, Tailwind blue-700): primary buttons, the New button, the 2 px current-location underline in the header bar, selected states. The accessible step, chosen over the config's brighter primary-500 (#3b82f6) for white-text contrast.
 - **Deep Action Blue** (#1e40af): hover for Action Blue.
 - **Link Navy** (#1e3a8a): default link and skip-link color; darkens to #1e40af on hover.
-- **Tint Blue** (#eff6ff): the "colored" card background and light selected rows.
+- **Tint Blue** (#eff6ff): the "colored" card background, light selected rows and the current row of the mobile drawer.
 - **Focus Blue** (#4a90e2): the 3px keyboard focus outline on all interactive elements.
 
 ### Secondary
@@ -167,7 +197,7 @@ A mobile-first responsive layout on Tailwind's default breakpoints (`sm` 640, `m
 
 ## Elevation & Depth
 
-Flat by default. Cards, inputs and panels are separated by hairline borders and tonal fills (white on mist, or gray-800 on gray-900 at night). The theme config sets `shadow` to none, and flat is the baseline. Shadows appear only on overlays that float above the page: modals (`shadow-lg`), menus and popovers (`shadow-xl`/`shadow-lg`). A scrim (black at 50% opacity) sits behind modals. The "elevated" card variant exists but is the exception.
+Flat by default. Cards, inputs and panels are separated by hairline borders and tonal fills (white on mist, or gray-800 on gray-900 at night). The theme config sets `shadow` to none, and flat is the baseline. Shadows appear only on overlays that float above the page: modals (`shadow-lg`), the Settings, Account and New menus (`shadow-lg`), the mobile drawer (`shadow-xl`) and other popovers. The header bar itself is flat. A scrim (black at 50% opacity) sits behind modals. The "elevated" card variant exists but is the exception.
 
 ### Named Rules
 
@@ -209,16 +239,37 @@ Quiet and predictable: each control looks the same wherever it appears.
 
 ### Header
 
-- **Style:** neutral band (Paper, or Night Surface at night) with a hairline bottom border. Blue appears only on the primary "New" button. Secondary links, Profile and Logout are gray secondary buttons. The logo carries no shadow.
+One server-rendered shell macro (`macros/app_shell.html`) draws the same header on every signed-in page, settings and admin pages included. Sign-in pages keep their own minimal frame and never show a partial shell. There is no per-page header and no "Back to main menu" link.
+
+- **Style:** Paper band (Night Surface at night) with a 1px Hairline bottom border and no shadow, 64px high from 768px and 60px below. Left to right: the logo mark (40px, 8px radius, 2px gray-400 border; the brand name beside it only from 1280px), the primary navigation, then a right-aligned group of New, Settings and Account.
+- **Top-level controls:** the four primary items, New, one Settings trigger and one Account trigger, and nothing else.
+- **New:** the only filled blue control in the shell. Action Blue fill (blue-600 at night), white text, 6px radius, 14px semibold, 40px high (44px below 768px), with a plus icon and, from 768px, a chevron. It opens a short menu: New Prompt and Import skill. On library views those two items are the existing buttons; on every other page they are links to `/?new=prompt` and `/?new=skill`. In forced-colors mode it gains a 1px ButtonText border.
+- **Settings and Account:** bar-style disclosure triggers, not filled buttons: icon, label and a small chevron, with the same hover and current cues as primary items. The Account trigger leads with a 28px round user mark (Mist fill, 1px gray-400 border); with authentication off it becomes a Language trigger with a globe. The labels show from 1280px; between 768px and 1279px they are screen-reader-only text, so the trigger is icon-only and its accessible name is unchanged.
+- **Admin sections band:** on `/admin/*` only, at every width, directly under the bar: Mist fill (gray-700 at night), 1px Hairline top border, an "Admin" label (from 768px) and Users and Sessions as bar-style items. Below 768px they are two equal 48px tabs.
+- **Skip link:** first tab stop on every page; Link Navy fill, white text, 6px radius, clipped away until focused.
+- **Icons:** one inline SVG sprite per page, 20px, 1.75px stroke, `currentColor`, always decorative (`aria-hidden`); no icon font and no glyph characters.
 
 ### Navigation
 
-- **Style:** tabs use a 2px bottom border: blue-500 with blue-600 text when active, transparent with gray-600 text otherwise (gray-300 border on hover). Side and menu items use 6px radius, Action Blue fill with white text when active, gray-100 on hover.
-- **Mobile:** the filter sidebar collapses; the header nav collapses to a "More" menu.
+- **Primary items (desktop, from 768px):** Library, Favorites, Shared with me, Skills, in that order, as real links in a `nav` labelled Primary. 14px medium gray-700 text (gray-300 at night) over a transparent 2px bottom border, top corners rounded 6px, 8px gap to the icon, 12px side padding from 1024px (8px below). Hover fills Mist with Ink text (gray-700 and gray-100 at night). Icons appear from 1024px; below that the items are text only. Shared with me is omitted when authentication is off.
+- **Current location:** `aria-current="page"` on the matching item. Cue: semibold, Ink text and a 2px Action Blue underline (blue-600 at night); in forced-colors mode the underline becomes `Highlight`. On a settings or admin page the Settings trigger carries `data-section="current"` and gets the same cue. Pages outside the four views (a prompt opened in place, the 404) mark nothing.
+- **Settings menu:** a disclosure (`button[aria-expanded]` revealing a list of links), not an ARIA menu. Organize (Categories, Tags), separator, Import/Export, Backups, Profile, Admin (in the DOM hidden, revealed by the role check, visible on admin pages), separator, Documentation (opens the documentation site in a new tab, trailing external-link icon).
+- **Account menu:** user name and role block, Profile, a Language group of four `aria-pressed` buttons (English, Français, Español, Deutsch) and Log out. With authentication off it holds only the Language group.
+- **Menu panels:** right-aligned 4px below the trigger, Paper (Night Surface), 1px Hairline, 8px radius, 6px padding, `shadow-lg`, 272px minimum width (New menu 192px). Rows are 40px high with 6px radius, 12px gap, 14px medium text; hover fills gray-100 (gray-700 at night). Group labels ("Organize", "Language") are 12px medium gray-600 in sentence case. Current row: semibold plus a trailing check icon. Pressed language row: check icon.
+- **Keyboard:** Enter or Space opens a menu and focus stays on the trigger; arrows, Home and End move between items; Escape closes and returns focus to the trigger; Tab leaves without a trap; an outside click closes. Online-only destinations carry `data-requires-online` and stay real links.
+- **Mobile (below 768px):** a compact bar replaces the desktop bar: logo mark, a search toggle (library views only), New, and a 44px square menu button (Mist fill, 6px radius). The primary nav and both menus are hidden. The menu button opens a drawer sliding from the right: 324px wide (85vw at most), Paper (Night Surface), 1px Hairline left border, `shadow-xl`, a 50% black scrim, 300ms ease-in-out slide that is removed under reduced motion. It is a modal dialog with a focus trap, Escape and outside-tap close, and `inert` while closed.
+- **Drawer content:** the same destinations, groups and order as the desktop bar: primary items, the Settings group (Organize, then Import/Export, Backups, Profile, Admin), Account (a four-up segmented EN, FR, ES, DE control and Log out) and Documentation. Rows are at least 44px high, 15px medium. Current row: Tint Blue fill (blue-900 at 40% at night), semibold, trailing check icon, and a 2px `Highlight` outline in forced-colors mode. On admin pages the Admin row expands into indented Users and Sessions rows.
+- **In-page tabs (outside the shell):** a 2px bottom border: blue-500 with blue-600 text when active, transparent with gray-600 text otherwise (gray-300 border on hover).
 
 ### Modal
 
 - **Style:** centered 8px-radius panel on a 50% black scrim, shadow-lg, close control top right with a visible focus ring.
+
+### Named Rules
+
+**The Never-Color-Alone Cue Rule.** Current location is always `aria-current` plus a non-color mark: bold and a 2px underline in the bar, bold and a check in menus, tint, bold and a check in the drawer, `Highlight` in forced-colors mode.
+
+**The Single Blue Control Rule.** In the shell only New is a blue fill. Every other control stays gray, and blue elsewhere in the shell is the 2px current-location underline.
 
 ## Do's and Don'ts
 
@@ -229,6 +280,7 @@ Quiet and predictable: each control looks the same wherever it appears.
 - **Do** use `focus-visible` styling and the 3px Focus Blue outline on every interactive element.
 - **Do** ship every new UI string through i18n and check it in light and dark mode.
 - **Do** reuse the components exported from `../src/web/static/ts/components/index.ts` before writing new markup.
+- **Do** render every signed-in page through the one `macros/app_shell.html` shell, and mark the current location with `aria-current` plus a bold, underlined or checked cue.
 
 ### Don't:
 
@@ -237,3 +289,4 @@ Quiet and predictable: each control looks the same wherever it appears.
 - **Don't** introduce a second typeface or a new accent hue.
 - **Don't** use custom CSS where a Tailwind utility exists.
 - **Don't** signal state with color alone.
+- **Don't** add a per-page header, a second filled blue control to the shell, or a "Back to main menu" link.

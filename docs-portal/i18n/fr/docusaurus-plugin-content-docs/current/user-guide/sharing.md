@@ -22,7 +22,7 @@ L'accès peut être révoqué par le propriétaire du prompt à tout moment depu
 
 ## Retrouver les prompts partagés {#finding-shared-prompts}
 
-Un filtre « Partagés avec moi » affiche les prompts que d'autres personnes ont partagés avec vous. Les prompts partagés portent un badge « Partagé » distinct afin de différencier un partage explicite d'un prompt simplement visible par défaut.
+La vue **Partagés avec moi**, dans la barre supérieure, affiche les prompts que d'autres personnes ont partagés avec vous. Les prompts partagés portent un badge « Partagé » distinct afin de différencier un partage explicite d'un prompt simplement visible par défaut.
 
 ## Prompts publics hérités {#legacy-public-prompts}
 

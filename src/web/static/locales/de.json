@@ -10,8 +10,6 @@
     "menu": "Menü",
     "categoriesAndTags": "Kategorien & Tags",
     "filters": "Filter",
-    "showFavorites": "Favoriten anzeigen",
-    "showAll": "Alles anzeigen",
     "search": "In Titel, Prompt, Notiz suchen...",
     "searchPlaceholder": "Prompts durchsuchen...",
     "caseSensitive": "Groß-/Kleinschreibung beachten",
@@ -30,7 +28,6 @@
     "data": "Daten",
     "perPage": "Pro Seite:",
     "importSkill": "Skill importieren",
-    "more": "Mehr",
     "new": "Neu",
     "views": {
       "library": "Bibliothek",
@@ -585,7 +582,6 @@
       "themeSystem": "System",
       "themeLight": "Hell",
       "themeDark": "Dunkel",
-
       "title": "Dein Profil",
       "backToPrompts": "← Zurück zu Prompts",
       "profileInfo": "Profilinformationen",
@@ -903,7 +899,6 @@
     "revoked": "Zugriff entzogen.",
     "badge": "Geteilt",
     "legacy_public_badge": "Öffentlich (alt)",
-    "shared_with_me": "Mit mir geteilt",
     "no_shares": "Dieser Prompt wurde noch mit niemandem geteilt.",
     "make_private": "Privat machen",
     "make_private_confirm": "Diesen Prompt privat machen? Alle, die ihn bisher wegen der öffentlichen Sichtbarkeit ansehen konnten, verlieren den Zugriff, sofern du ihn nicht direkt mit ihnen teilst."

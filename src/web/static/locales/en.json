@@ -10,8 +10,6 @@
     "menu": "Menu",
     "categoriesAndTags": "Categories & Tags",
     "filters": "Filters",
-    "showFavorites": "Show Favorites",
-    "showAll": "Show All",
     "search": "Search in title, prompt, note...",
     "searchPlaceholder": "Search prompts...",
     "caseSensitive": "Case Sensitive",
@@ -30,7 +28,6 @@
     "data": "Data",
     "perPage": "Per page:",
     "importSkill": "Import skill",
-    "more": "More",
     "new": "New",
     "views": {
       "library": "Library",
@@ -707,7 +704,6 @@
       "themeSystem": "System",
       "themeLight": "Light",
       "themeDark": "Dark",
-
       "title": "Your Profile",
       "backToPrompts": "← Back to Prompts",
       "profileInfo": "Profile Information",
@@ -939,7 +935,6 @@
     "revoked": "Access revoked.",
     "badge": "Shared",
     "legacy_public_badge": "Public (legacy)",
-    "shared_with_me": "Shared with me",
     "no_shares": "This prompt hasn't been shared with anyone yet.",
     "make_private": "Make private",
     "make_private_confirm": "Make this prompt private? Anyone who could view it because it was public will lose access unless you share it with them directly."

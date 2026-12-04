@@ -174,21 +174,21 @@ description: "Task list for App Shell with Persistent Navigation (#150)"
 
 **Independent Test**: switch to each language and visit one page of each type; no raw key or missing text; `tests/test_template_snapshots.py` passes against regenerated baselines.
 
-- [ ] T058 [P] [US6] Create `src/web/static/ts/__tests__/shell-i18n-keys.test.ts`: every `data-i18n` key used in `src/web/templates/macros/app_shell.html` exists in `en.json`, `fr.json`, `es.json` and `de.json`.
-- [ ] T059 [US6] Remove the dead keys (`nav.backToMain`, `nav.showFavorites`, `nav.showAll`, `nav.more`; keep `sharing.shared_with_me` if still used) from all four locale files after a repository-wide search shows no remaining use; run `npm run test:unit -- locale-parity`.
+- [X] T058 [P] [US6] Create `src/web/static/ts/__tests__/shell-i18n-keys.test.ts`: every `data-i18n` key used in `src/web/templates/macros/app_shell.html` exists in `en.json`, `fr.json`, `es.json` and `de.json`.
+- [X] T059 [US6] Remove the dead keys (`nav.backToMain`, `nav.showFavorites`, `nav.showAll`, `nav.more`; keep `sharing.shared_with_me` if still used) from all four locale files after a repository-wide search shows no remaining use; run `npm run test:unit -- locale-parity`.
 - [ ] T060 [US6] Regenerate the template snapshots: delete the four files under `tests/snapshots/`, run `python3 -m pytest tests/test_template_snapshots.py` once to write the new baselines, run it again to confirm it passes, and review the diffs line by line.
 
 ---
 
 ## Phase 9: Polish and cross-cutting
 
-- [ ] T061 [P] Refresh `docs/DESIGN.md` (Header and Navigation sections) and `.impeccable/design.json` with `/impeccable document` (choose "refresh"); the old sections describe the previous header.
-- [ ] T062 [P] Search `docs-portal/docs/**` in all four languages for the old header buttons and "Back to main menu"; update the pages and screenshots that name them.
+- [X] T061 [P] Refresh `docs/DESIGN.md` (Header and Navigation sections) and `.impeccable/design.json` with `/impeccable document` (choose "refresh"); the old sections describe the previous header.
+- [X] T062 [P] Search `docs-portal/docs/**` in all four languages for the old header buttons and "Back to main menu"; update the pages and screenshots that name them.
 - [ ] T063 [P] Check that the shell matches `specs/012-app-shell-navigation/mockup/index.html` at 1280 px and 390 px in light and dark (capture with `impeccable shot`); fix drift.
 - [ ] T064 Run all 13 scenarios in `quickstart.md` in light and dark and tick the done checklist in that file. Add the SC-009 hands-on check: with the approved mockup beside the app, a first-time user finds Backups, Favorites and Log out on the first try; record who ran it and the result in the PR.
 - [ ] T065 Manual screen-reader pass (VoiceOver on macOS and iOS): reach Favorites, open Backups, switch language and log out, on the desktop shell and the drawer (SC-010); record the result in the PR.
 - [ ] T066 Run `make lint`, `make test`, `npm run test:a11y`, and the targeted Playwright specs; confirm backend and frontend coverage are at or above 85 % and not below the T001 baseline.
-- [ ] T067 Update `specs/012-app-shell-navigation/spec.md` Open Questions to record the mockup decisions (top bar, Organize as a group of two links, Documentation in the Settings menu) and tick any remaining items in `checklists/requirements.md`.
+- [X] T067 Update `specs/012-app-shell-navigation/spec.md` Open Questions to record the mockup decisions (top bar, Organize as a group of two links, Documentation in the Settings menu) and tick any remaining items in `checklists/requirements.md`.
 
 ---
 
