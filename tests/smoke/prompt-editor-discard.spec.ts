@@ -39,19 +39,19 @@ test('sidebar filters only apply after discard', async ({ authenticatedPage: pag
     await expect(title).toHaveValue('Unfinished title');
   }
 
-  const favorites = page.locator('#favorites-filter');
-  await favorites.click();
+  const caseSensitive = page.locator('#case-sensitive-toggle');
+  await caseSensitive.click();
   await discardDialog(page).getByRole('button', { name: 'Keep editing' }).click();
-  await expect(favorites).not.toBeChecked();
+  await expect(caseSensitive).not.toBeChecked();
   await expect(title).toHaveValue('Unfinished title');
 
-  await favorites.click();
+  await caseSensitive.click();
   const search = page.waitForRequest(
-    (request) => new URL(request.url()).searchParams.get('favorites') === 'true'
+    (request) => new URL(request.url()).searchParams.get('case_sensitive') === 'true'
   );
   await discardDialog(page).getByRole('button', { name: 'Discard changes' }).click();
   await search;
-  await expect(favorites).toBeChecked();
+  await expect(caseSensitive).toBeChecked();
   await expect(page.locator('#prompt-editor')).toBeHidden();
 });
 

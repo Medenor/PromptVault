@@ -79,6 +79,41 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
     await context.setOffline(false);
   });
 
+  test('skills view offline with only a cached Library response shows the error state, not ordinary prompts', async ({
+    page,
+    context,
+  }) => {
+    await login(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.prompt-item').first()).toBeVisible();
+    await page.waitForFunction(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg?.active) return false;
+      return (await caches.match('/skills')) !== undefined;
+    });
+    // One controlled reload caches the Library list; the Skills search is never requested online.
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForFunction(async () => {
+      for (const name of await caches.keys()) {
+        if (!name.startsWith('promptvault-api-')) continue;
+        const cache = await caches.open(name);
+        if ((await cache.keys()).some((request) => request.url.includes('/api/prompts?'))) {
+          return true;
+        }
+      }
+      return false;
+    });
+
+    await context.setOffline(true);
+    await page.goto('/skills', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('main#main-content')).toHaveAttribute('data-library-view', 'skills');
+    await expect(page.locator('#prompts-error-state')).toBeVisible();
+    await expect(page.locator('#prompts-list .prompt-item')).toHaveCount(0);
+
+    await context.setOffline(false);
+  });
+
   for (const view of ['favorites', 'shared', 'skills'] as const) {
     test(`the ${view} view reloads offline from the warmed shell`, async ({ page, context }) => {
       await login(page);

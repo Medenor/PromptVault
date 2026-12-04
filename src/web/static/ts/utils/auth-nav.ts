@@ -115,7 +115,9 @@ export function revealAdminButtons(role: string | undefined): void {
 /** Locale keys for the roles shown under the user name in the Account menu. */
 const ROLE_LABEL_KEYS: Record<string, string> = {
   admin: 'admin.users.roleAdmin',
+  editor: 'admin.users.roleEditor',
   user: 'admin.users.roleUser',
+  viewer: 'admin.users.roleViewer',
 };
 
 /** The part of the `/api/auth/me` response that the shell uses. */

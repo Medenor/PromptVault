@@ -29,7 +29,7 @@ export interface DropdownOptions {
  * Enter, Space and ArrowDown open on the first item; ArrowUp opens on the last;
  * arrows wrap; Home and End jump; Escape closes and returns focus to the
  * trigger; Tab closes without trapping focus; clicking an item or outside
- * closes.
+ * closes (an item that does not navigate returns focus to the trigger).
  *
  * @param triggerId - Id of the trigger button.
  * @param menuId - Id of the menu container.
@@ -127,8 +127,17 @@ export function initDropdown(
 
   // Picking an item closes the menu (the item's own handler still runs).
   menu.addEventListener('click', (event: MouseEvent) => {
-    if ((event.target as HTMLElement).closest(DROPDOWN_ITEM_SELECTOR)) {
-      close(false);
+    const item = (event.target as HTMLElement).closest(DROPDOWN_ITEM_SELECTOR);
+    if (!item) return;
+    const anchor = item.closest('a[href]');
+    const navigates = anchor !== null && anchor.getAttribute('href') !== '#';
+    close(false);
+    // A selection that stays on the page (a language button, an action) would leave focus on
+    // <body> once the menu hides. Return it to the trigger unless the item's own handler already
+    // moved it elsewhere (a dialog, the editor). Links that navigate are left alone.
+    if (!navigates) {
+      const active = document.activeElement;
+      if (!active || active === document.body || menu.contains(active)) trigger.focus();
     }
   });
 

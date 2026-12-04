@@ -170,6 +170,14 @@ describe('initShellMenu', () => {
   });
 
   describe('language group', () => {
+    it('returns focus to the Account trigger when a language button closes the menu', () => {
+      el('account-menu-btn').click();
+      el('a-lang-fr').focus();
+      el('a-lang-fr').click();
+      expect(hidden('account-menu')).toBe(true);
+      expect(document.activeElement).toBe(el('account-menu-btn'));
+    });
+
     const pressed = (id: string): string | null => el(id).getAttribute('aria-pressed');
     const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 

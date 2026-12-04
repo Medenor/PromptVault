@@ -5,7 +5,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { initNewMenu } from '../new-menu';
+import { bindImportSkillTriggers, initNewMenu } from '../new-menu';
 
 function key(target: Element, k: string): void {
   target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -102,5 +102,26 @@ describe('initNewMenu', () => {
     second().click();
     expect(handler).toHaveBeenCalledTimes(1);
     expect(menu().classList.contains('hidden')).toBe(true);
+  });
+});
+
+describe('bindImportSkillTriggers', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <button id="import-skill-btn" type="button">Import skill</button>
+      <button id="empty-state-import-skill-link" type="button">Import skill</button>`;
+  });
+
+  it('runs the handler from the menu item and from the empty Skills state button', () => {
+    const handler = vi.fn();
+    bindImportSkillTriggers(handler);
+    document.getElementById('import-skill-btn')?.click();
+    document.getElementById('empty-state-import-skill-link')?.click();
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it('tolerates pages without either control', () => {
+    document.body.innerHTML = '';
+    expect(() => bindImportSkillTriggers(vi.fn())).not.toThrow();
   });
 });

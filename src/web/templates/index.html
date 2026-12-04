@@ -280,14 +280,14 @@
               Create Prompt
             </button>
             {% elif library_view == 'skills' %}
-            <a
+            <button
               id="empty-state-import-skill-link"
-              href="/?new=skill"
-              class="inline-block px-6 py-3 text-base font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              type="button"
+              class="px-6 py-3 text-base font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
               data-i18n="nav.importSkill"
             >
               Import skill
-            </a>
+            </button>
             {% else %}
             <a
               id="empty-state-library-link"

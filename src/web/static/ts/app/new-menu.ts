@@ -17,3 +17,17 @@ import { initDropdown } from '@/utils/dropdown';
 export function initNewMenu(): void {
   initDropdown('new-menu-btn', 'new-menu');
 }
+
+/** Ids of every control that starts the skill import on the current page. */
+const IMPORT_SKILL_TRIGGER_IDS = ['import-skill-btn', 'empty-state-import-skill-link'];
+
+/**
+ * Run `handler` from the New menu's Import skill item and from the empty
+ * Skills state's button. Both act on the current page, so neither navigates
+ * (a `/?new=skill` link would fail offline).
+ */
+export function bindImportSkillTriggers(handler: () => void): void {
+  for (const id of IMPORT_SKILL_TRIGGER_IDS) {
+    document.getElementById(id)?.addEventListener('click', handler);
+  }
+}

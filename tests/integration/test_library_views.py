@@ -233,3 +233,16 @@ class TestAnonymousServerRenderedList:
         assert not [n for n in listing.walk() if "prompt-item" in n.classes()]
         assert [n for n in listing.walk() if n.get("id") == "prompts-skeleton"]
         assert self.SEED_TITLE not in response.text
+
+
+@pytest.mark.usefixtures("anonymous_mode")
+class TestEmptySkillsImportControl:
+    """The empty Skills state imports on the current page, so it works offline."""
+
+    def test_import_skill_is_a_button_not_a_link(self, skill_api):
+        skill_api.client.cookies.clear()
+        root = parse(skill_api.client.get("/skills", follow_redirects=False).text)
+        assert not root.find_all("a", id="empty-state-import-skill-link")
+        (button,) = root.find_all("button", id="empty-state-import-skill-link")
+        assert button.get("type") == "button"
+        assert button.get("href") is None

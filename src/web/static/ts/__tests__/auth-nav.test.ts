@@ -265,6 +265,16 @@ describe('fillAccountBlock', () => {
     expect(role().getAttribute('data-i18n')).toBe('admin.users.roleAdmin');
   });
 
+  it.each([
+    ['viewer', 'admin.users.roleViewer'],
+    ['editor', 'admin.users.roleEditor'],
+  ])('shows a translated role line for the %s role', (roleName, key) => {
+    fillAccountBlock({ role: roleName, username: 'sam' });
+
+    expect(role().textContent).toBe(`tr:${key}`);
+    expect(role().getAttribute('data-i18n')).toBe(key);
+  });
+
   it('falls back to the username and stops the placeholder key from overwriting it', () => {
     fillAccountBlock({ role: 'user', username: 'sam', display_name: null });
 
@@ -281,7 +291,7 @@ describe('fillAccountBlock', () => {
   });
 
   it('keeps the placeholder when the data is missing and tolerates absent elements', () => {
-    fillAccountBlock({ role: 'viewer' });
+    fillAccountBlock({ role: 'unknown-role' });
     expect(name().textContent).toBe('Account');
     expect(role().textContent).toBe('');
 

@@ -40,7 +40,7 @@ import { createShareModal } from '@/components/share-modal';
 import { openSkillDetail } from '@/skills/skill-detail';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
-import { initNewMenu } from './new-menu';
+import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, searchState } from './prompt-filters';
 import { applyLibraryView, initLibraryViewTitle } from './library-view';
@@ -435,8 +435,8 @@ function setupEventListeners(): void {
   newPromptBtn?.addEventListener('click', showNewPromptForm);
 
   // Import skill (011-skill-packages)
-  const importSkillBtn = document.getElementById('import-skill-btn');
-  importSkillBtn?.addEventListener('click', importSkill);
+  // The empty Skills state's button runs the same handler on this page (no navigation).
+  bindImportSkillTriggers(importSkill);
 
   // Type filter (Prompts / Skills)
   document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {

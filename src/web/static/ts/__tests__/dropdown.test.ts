@@ -178,6 +178,34 @@ describe('initDropdown', () => {
     expect(isOpen()).toBe(false);
   });
 
+  it('picking a button item returns focus to the trigger instead of leaving it on body', () => {
+    initDropdown('trg', 'mnu');
+    trigger().click();
+    el('b').focus();
+    el('b').click();
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('keeps focus where the item handler moved it', () => {
+    initDropdown('trg', 'mnu');
+    el('b').addEventListener('click', () => el('field').focus());
+    trigger().click();
+    el('b').click();
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(el('field'));
+  });
+
+  it('does not move focus for a link that navigates', () => {
+    initDropdown('trg', 'mnu');
+    trigger().click();
+    el('a').addEventListener('click', (e) => e.preventDefault());
+    el('a').focus();
+    el('a').click();
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).not.toBe(trigger());
+  });
+
   it('ignoreKeyTarget also guards the trigger', () => {
     initDropdown('trg', 'mnu', { ignoreKeyTarget: () => true });
     key(trigger(), 'ArrowDown');

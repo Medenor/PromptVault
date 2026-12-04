@@ -141,8 +141,14 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     if (mode === 'search') {
       reportAppIssue('searchPrompts', error, { filters });
       showNotification(t('search.error'), 'error');
-      // Fallback to showing all prompts
-      void refreshPrompts({ forceBrowse: true });
+      if (currentLibraryView() === 'library') {
+        // Fallback to showing all prompts
+        void refreshPrompts({ forceBrowse: true });
+      } else {
+        // The browse endpoint ignores the view's base filter (favorites, shared,
+        // skills), so falling back would list unrelated prompts under the heading.
+        showLoadError();
+      }
     } else {
       reportAppIssue('loadPrompts', error);
       showLoadError();
