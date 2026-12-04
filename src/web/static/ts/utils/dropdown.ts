@@ -49,9 +49,15 @@ export function initDropdown(
   const ignoreKey = (event: KeyboardEvent): boolean =>
     options.ignoreKeyTarget?.(event.target) === true;
 
+  // Only a hidden ancestor between the item and the menu hides it. A wrapper outside the menu may
+  // carry `hidden` itself (a responsive `hidden md:flex` container) and must not hide every item.
+  const isHiddenInMenu = (el: HTMLElement): boolean => {
+    const hidden = el.closest('[hidden], .hidden');
+    return hidden !== null && hidden !== menu && menu.contains(hidden);
+  };
   const items = (): HTMLElement[] =>
     Array.from(menu.querySelectorAll<HTMLElement>(DROPDOWN_ITEM_SELECTOR)).filter(
-      (el) => !el.closest('[hidden], .hidden') && !(el as HTMLButtonElement).disabled
+      (el) => !isHiddenInMenu(el) && !(el as HTMLButtonElement).disabled
     );
   const isOpen = (): boolean => !menu.classList.contains('hidden');
 
@@ -83,6 +89,9 @@ export function initDropdown(
     if (ignoreKey(event)) return;
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
+      // The page-wide button activation (button-keyboard-activation.ts) turns Enter and Space on any
+      // button into a click on the trigger, which would toggle the menu shut again right away.
+      event.stopPropagation();
       open(0);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();

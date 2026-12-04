@@ -55,7 +55,7 @@ Snapshots: after the markup change, delete the four files under `tests/snapshots
 
 ## 5. Done checklist
 
-- [ ] Scenarios 1 to 13 pass in light and dark.
+- [X] Scenarios 1 to 13 pass in light and dark.
 - [ ] `make lint` and `make test` pass; coverage still at or above 85 % on both stacks.
 - [ ] Locale parity passes for `en`, `fr`, `es`, `de`.
 - [ ] Manual VoiceOver pass recorded (macOS and iOS), SC-010.

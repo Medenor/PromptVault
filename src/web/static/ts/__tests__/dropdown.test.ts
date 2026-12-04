@@ -5,6 +5,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { initButtonKeyboardActivation } from '@/utils/button-keyboard-activation';
 import { initDropdown } from '@/utils/dropdown';
 
 function key(target: Element, k: string): void {
@@ -71,6 +72,32 @@ describe('initDropdown', () => {
     expect(document.activeElement).toBe(el('b'));
     key(el('b'), 'ArrowDown');
     expect(document.activeElement).toBe(el('c'));
+  });
+
+  it('still finds the items when a wrapper outside the menu carries the hidden class', () => {
+    // The shell wraps each trigger and menu in `hidden md:flex` (shown from 768 px up).
+    const wrapper = document.createElement('div');
+    wrapper.className = 'relative hidden md:flex';
+    wrapper.append(trigger(), menu());
+    document.body.prepend(wrapper);
+    initDropdown('trg', 'mnu');
+    key(trigger(), 'ArrowDown');
+    expect(document.activeElement).toBe(el('a'));
+    key(el('a'), 'ArrowDown');
+    expect(document.activeElement).toBe(el('b'));
+  });
+
+  it('Enter and Space on the trigger open the menu and are not turned into a second click', () => {
+    initDropdown('trg', 'mnu');
+    initButtonKeyboardActivation();
+    for (const k of ['Enter', ' ']) {
+      key(trigger(), k);
+      expect(isOpen()).toBe(true);
+      expect(trigger().getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(el('a'));
+      key(el('a'), 'Escape');
+      expect(isOpen()).toBe(false);
+    }
   });
 
   it('wraps around with arrows and jumps with Home and End', () => {
