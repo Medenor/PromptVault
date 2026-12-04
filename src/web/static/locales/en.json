@@ -888,6 +888,7 @@
       "noLandmarks": "No landmarks detected on this page.",
       "shortcutHistory": "Open version history for selected prompt",
       "shortcutNewPrompt": "Create a new prompt",
+      "shortcutSearch": "Focus the search box",
       "shortcutEscape": "Close open dialogs and editor",
       "shortcutQuestion": "Open this keyboard shortcuts help",
       "shortcutArrows": "Move focus in category and tag filter lists (and version history list)",

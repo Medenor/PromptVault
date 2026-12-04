@@ -854,6 +854,7 @@
       "noLandmarks": "No se detectaron puntos de referencia en esta página.",
       "shortcutHistory": "Abrir el historial de versiones del prompt seleccionado",
       "shortcutNewPrompt": "Crear un nuevo prompt",
+      "shortcutSearch": "Enfocar el cuadro de búsqueda",
       "shortcutEscape": "Cerrar diálogos y el editor abiertos",
       "shortcutQuestion": "Abrir esta ayuda de atajos de teclado",
       "shortcutArrows": "Mover el foco en las listas de filtros de categorías y etiquetas (y en la lista de historial de versiones)",

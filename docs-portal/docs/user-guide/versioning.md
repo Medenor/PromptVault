@@ -23,7 +23,7 @@ You don't need to do anything to enable this — it happens on every update.
 
 Open the version history for any prompt via:
 
-- The keyboard shortcut `Cmd+H` (Mac) or `Ctrl+H` (Windows/Linux)
+- The keyboard shortcut `Alt+Shift+H`
 - The "Version History" button in the prompt editor
 
 The history modal lists every version newest-first, with its commit message and metadata, a search box to find a specific version, and quick actions to compare or revert.

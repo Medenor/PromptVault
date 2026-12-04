@@ -23,7 +23,7 @@ Vous n'avez rien à faire pour activer cela — c'est automatique à chaque mise
 
 Ouvrez l'historique des versions d'un prompt via :
 
-- Le raccourci clavier `Cmd+H` (Mac) ou `Ctrl+H` (Windows/Linux)
+- Le raccourci clavier `Alt+Maj+H`
 - Le bouton « Historique des versions » dans l'éditeur de prompt
 
 La fenêtre d'historique liste chaque version de la plus récente à la plus ancienne, avec son message et ses métadonnées, un champ de recherche pour retrouver une version précise, et des actions rapides de comparaison ou de restauration.

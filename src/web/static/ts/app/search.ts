@@ -20,17 +20,23 @@ import { isAnyFilterActive, searchState } from './prompt-filters';
 const SEARCH_OVERLAY_AUTO_CLOSE_MS = 1200;
 let overlayCloseTimeout: ReturnType<typeof setTimeout> | null = null;
 
+/** Escape clears only the search text; a second Escape (empty field) blurs the input. */
+function handleSearchEscape(event: KeyboardEvent): void {
+  if (event.key !== 'Escape') return;
+  const input = event.currentTarget as HTMLInputElement;
+  if (input.value) {
+    clearSearchTerm(input.id);
+  } else {
+    input.blur();
+  }
+}
+
 export function setupSearchEventListeners(clearAllFilters: () => void): void {
   // Search input with debouncing (desktop)
   const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
   if (searchInput) {
     searchInput.addEventListener('input', handleSearchInput);
-    searchInput.addEventListener('keydown', function (event) {
-      // Clear search on Escape
-      if (event.key === 'Escape') {
-        clearAllFilters();
-      }
-    });
+    searchInput.addEventListener('keydown', handleSearchEscape);
   }
 
   // Search input (mobile drawer)
@@ -39,12 +45,7 @@ export function setupSearchEventListeners(clearAllFilters: () => void): void {
   ) as HTMLInputElement | null;
   if (searchInputMobile) {
     searchInputMobile.addEventListener('input', handleSearchInput);
-    searchInputMobile.addEventListener('keydown', function (event) {
-      // Clear search on Escape
-      if (event.key === 'Escape') {
-        clearAllFilters();
-      }
-    });
+    searchInputMobile.addEventListener('keydown', handleSearchEscape);
   }
 
   // Search input (full-screen mobile overlay, FR-016)
