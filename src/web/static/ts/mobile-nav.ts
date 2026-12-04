@@ -28,7 +28,10 @@ export const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
 
 /** Closed-state translate class used by the shell drawer (it slides in from the right). */
 const CLOSED_CLASS = 'translate-x-full';
-/** Closed-state translate class of the legacy left-hand drawer, kept until every page uses the shell. */
+/**
+ * Closed-state translate class of the left-hand minimal drawer that the signed-out pages
+ * (sign-in, registration, password reset) still render from `macros/mobile_drawer.html`.
+ */
 const LEGACY_CLOSED_CLASS = '-translate-x-full';
 
 let removeFocusTrap: (() => void) | null = null;
@@ -46,14 +49,12 @@ function getDrawerElements(): {
   const backdrop = document.getElementById('sidebar-backdrop');
   if (!drawer || !backdrop) return null;
 
-  const toggles = Array.from(
-    document.querySelectorAll<HTMLElement>('#mobile-menu-toggle, #sidebar-toggle')
-  );
+  const toggles = Array.from(document.querySelectorAll<HTMLElement>('#mobile-menu-toggle'));
 
   return { drawer, backdrop, toggles };
 }
 
-/** Remember which translate class marks this drawer closed (right-hand shell, or legacy left-hand). */
+/** Remember which translate class marks this drawer closed (right-hand shell, or left-hand minimal drawer). */
 function rememberClosedClass(drawer: HTMLElement): void {
   if (drawer.classList.contains(LEGACY_CLOSED_CLASS)) {
     closedClass = LEGACY_CLOSED_CLASS;
@@ -152,7 +153,7 @@ function handleOutsideClick(event: MouseEvent): void {
   if (!isMobileDrawerOpen()) return;
 
   const drawer = document.getElementById('mobile-sidebar');
-  const toggles = document.querySelectorAll<HTMLElement>('#mobile-menu-toggle, #sidebar-toggle');
+  const toggles = document.querySelectorAll<HTMLElement>('#mobile-menu-toggle');
   const target = event.target as Node;
 
   const clickedInsideDrawer = !!drawer && drawer.contains(target);

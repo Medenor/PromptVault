@@ -20,7 +20,6 @@ function renderDrawerMarkup(): void {
     <div id="sidebar-backdrop" class="hidden"></div>
     <aside id="mobile-sidebar" class="translate-x-full" inert role="dialog" aria-modal="true">
       <button id="sidebar-close" aria-label="Close sidebar">Close</button>
-      <button id="sidebar-toggle">Toggle</button>
       <nav>
         <button id="new-prompt-btn-mobile">New Prompt</button>
         <button id="logout-btn-mobile">Logout</button>
@@ -79,27 +78,23 @@ describe('mobile-nav drawer', () => {
     expect(isMobileDrawerOpen()).toBe(false);
   });
 
-  it('sets aria-expanded=true on both triggers when opened', () => {
+  it('sets aria-expanded=true on the trigger when opened', () => {
     initMobileNav();
     openMobileDrawer();
 
     const toggle = document.getElementById('mobile-menu-toggle')!;
-    const sidebarToggle = document.getElementById('sidebar-toggle')!;
 
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(sidebarToggle.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('sets aria-expanded=false on both triggers when closed', () => {
+  it('sets aria-expanded=false on the trigger when closed', () => {
     initMobileNav();
     openMobileDrawer();
     closeMobileDrawer();
 
     const toggle = document.getElementById('mobile-menu-toggle')!;
-    const sidebarToggle = document.getElementById('sidebar-toggle')!;
 
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(sidebarToggle.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('closes on Escape keydown while open', () => {
@@ -190,7 +185,7 @@ describe('mobile-nav drawer', () => {
   });
 });
 
-describe('mobile-nav legacy left-hand drawer', () => {
+describe('mobile-nav left-hand minimal drawer (signed-out pages)', () => {
   beforeEach(() => {
     document.body.innerHTML = `
       <button id="mobile-menu-toggle">Menu</button>

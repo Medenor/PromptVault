@@ -127,26 +127,16 @@ describe('hideAuthOnlyElements', () => {
     document.body.innerHTML = '';
   });
 
-  it('hides the shell log-out buttons and the legacy auth-only elements when present', () => {
+  it('hides the shell log-out buttons and the sidebar Shared with me filter when present', () => {
     document.body.innerHTML = `
-      <div id="profile-btn"></div>
       <div id="logout-btn"></div>
       <div id="logout-btn-mobile"></div>
-      <div id="mobile-drawer-account-section"></div>
       <div id="shared-with-me-filter-label"></div>
-      <div id="shared-with-me-filter-label-mobile"></div>
     `;
 
     hideAuthOnlyElements();
 
-    [
-      'profile-btn',
-      'logout-btn',
-      'logout-btn-mobile',
-      'mobile-drawer-account-section',
-      'shared-with-me-filter-label',
-      'shared-with-me-filter-label-mobile',
-    ].forEach((id) => {
+    ['logout-btn', 'logout-btn-mobile', 'shared-with-me-filter-label'].forEach((id) => {
       expect(document.getElementById(id)?.style.display).toBe('none');
     });
   });
@@ -179,21 +169,6 @@ describe('hideAuthOnlyElements', () => {
     hideAuthOnlyElements();
 
     expect(document.getElementById('user-block')?.style.display).toBe('none');
-  });
-
-  it('hides profile navigation links matched by onclick selector', () => {
-    document.body.innerHTML = `
-      <button onclick="location.href='/auth/profile'">Profile</button>
-      <a onclick="window.location='/auth/profile'">Mobile Profile</a>
-      <button onclick="doSomethingElse()">Other</button>
-    `;
-
-    hideAuthOnlyElements();
-
-    const [profileBtn, mobileProfile, other] = Array.from(document.querySelectorAll('button, a'));
-    expect((profileBtn as HTMLElement).style.display).toBe('none');
-    expect((mobileProfile as HTMLElement).style.display).toBe('none');
-    expect((other as HTMLElement).style.display).toBe('');
   });
 });
 

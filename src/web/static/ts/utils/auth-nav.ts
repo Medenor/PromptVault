@@ -58,20 +58,13 @@ export async function logout(component: string): Promise<void> {
   }
 }
 
-/** Ids of auth-only elements: the shell's log-out buttons and the legacy header/drawer account chrome. */
-const AUTH_ONLY_IDS = [
-  'logout-btn',
-  'logout-btn-mobile',
-  'profile-btn',
-  'mobile-drawer-account-section',
-  'shared-with-me-filter-label',
-  'shared-with-me-filter-label-mobile',
-];
+/** Ids of auth-only elements: the shell's log-out buttons and the sidebar's Shared with me filter. */
+const AUTH_ONLY_IDS = ['logout-btn', 'logout-btn-mobile', 'shared-with-me-filter-label'];
 
 /**
  * Hide elements that only make sense when authentication is enabled
  * (log-out buttons, the Profile and Shared with me entries of the app shell,
- * the user block, and the legacy profile button and drawer account section).
+ * the user block, and the sidebar's Shared with me filter).
  *
  * The app shell macro already leaves these out when `auth_enabled` is false;
  * this is the client-side safety net for anonymous mode
@@ -93,11 +86,6 @@ export function hideAuthOnlyElements(): void {
   entries.forEach((el) => {
     const row = el.closest('li') ?? el;
     row.style.display = 'none';
-  });
-
-  // Legacy profile navigation links (button/anchor with an inline onclick).
-  document.querySelectorAll<HTMLElement>('[onclick*="/auth/profile"]').forEach((el) => {
-    el.style.display = 'none';
   });
 }
 
