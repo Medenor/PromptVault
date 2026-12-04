@@ -79,7 +79,7 @@ Every item below resolves a question the plan depends on. Facts come from the co
 
 ### R10. Responsive behaviour between 768 and 1023 px
 
-- **Decision**: CSS only. From `md` (768) the desktop bar shows; below `lg` (1024) the brand name hides and the Settings and Account triggers show their icons only, with the visible label moved to an `sr-only` span so the accessible name is unchanged. Below 768 the compact bar and drawer apply. This is the item the mockup flagged "not drawn, to confirm"; it follows the existing `md` breakpoint so no new breakpoint is introduced.
+- **Decision**: CSS only. From `md` (768) the desktop bar shows; below `xl` (1280) the brand name hides and the Settings and Account triggers show their icons only, with the visible label moved to an `sr-only` span so the accessible name is unchanged; below `lg` (1024) the primary items also drop their icons. Measured with the en, fr, es and de locales: with the brand name and labels from `lg` the bar overflowed by up to 137 px at 1024 px, so the labelled bar starts at `xl`. Below 768 the compact bar and drawer apply. This is the item the mockup flagged "not drawn, to confirm"; it follows the existing `md` breakpoint so no new breakpoint is introduced.
 
 ### R11. Keyboard shortcuts and skip link
 

@@ -4,6 +4,7 @@
 
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { ensureSignedIn } from './helpers/sign-in';
 
 /**
  * Mobile-specific ARIA audit (FR-020): drawer, FAB, swipe actions, search overlay.
@@ -12,6 +13,10 @@ import AxeBuilder from '@axe-core/playwright';
  */
 test.describe('Mobile ARIA audit (FR-020)', () => {
   test.use({ viewport: { width: 375, height: 812 } });
+
+  test.beforeEach(async ({ page }) => {
+    await ensureSignedIn(page);
+  });
 
   test('nav drawer has no automatically-detectable a11y violations when open', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
@@ -64,6 +69,61 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
     expect(focusStayedInDrawer).toBe(true);
   });
 
+  test('compact bar has no automatically-detectable a11y violations', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const results = await new AxeBuilder({ page })
+      .include('header[role="banner"]')
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+
+    expect(results.violations).toEqual([]);
+  });
+
+  test('drawer on an admin page has no automatically-detectable a11y violations', async ({
+    page,
+  }) => {
+    await page.goto('/admin/users', { waitUntil: 'networkidle' });
+    await page.locator('#mobile-menu-toggle').click();
+    await expect(page.locator('#mobile-sidebar')).toBeVisible();
+
+    const results = await new AxeBuilder({ page })
+      .include('#mobile-sidebar')
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+
+    expect(results.violations).toEqual([]);
+  });
+
+  test('drawer groups and the current page are exposed to assistive technology', async ({
+    page,
+  }) => {
+    await page.goto('/import-export', { waitUntil: 'networkidle' });
+    await page.locator('#mobile-menu-toggle').click();
+
+    const drawer = page.locator('#mobile-sidebar');
+    await expect(
+      drawer.getByRole('navigation', { name: 'Primary actions (mobile)' })
+    ).toBeVisible();
+    await expect(drawer.getByRole('group', { name: 'Settings' })).toBeVisible();
+    await expect(drawer.getByRole('group', { name: 'Account' })).toBeVisible();
+    await expect(drawer.getByRole('group', { name: 'Language' })).toBeVisible();
+    await expect(drawer.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(drawer.getByRole('link', { name: 'Import/Export' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  });
+
+  test('closed drawer is inert and only the open drawer is a visible dialog', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('#mobile-sidebar')).toHaveAttribute('inert', '');
+    await page.locator('#mobile-menu-toggle').click();
+    await expect(page.locator('#mobile-sidebar')).not.toHaveAttribute('inert', '');
+    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  });
+
   test('search overlay has no automatically-detectable a11y violations when open', async ({
     page,
   }) => {
@@ -114,7 +174,11 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
 
   test('swipe-revealed delete confirmation is an accessible, labeled dialog', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    const firstCard = page.locator('.prompt-item').first();
+    // Skill cards have no swipe-to-delete, so use the first prompt card.
+    const firstCard = page
+      .locator('.prompt-item')
+      .filter({ has: page.locator('.card-menu-btn') })
+      .first();
     await expect(firstCard).toBeVisible();
 
     const box = await firstCard.boundingBox();

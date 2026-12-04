@@ -140,7 +140,7 @@ description: "Task list for App Shell with Persistent Navigation (#150)"
 - [X] T048 [P] [US4] Create `tests/integration/test_shell_auth_variants.py`: authenticated regular user (Admin entry hidden by default), admin pages (Admin entry visible), `AUTH_ENABLED=false` (no Shared with me, Profile, Log out or user name; a Language trigger instead of the Account trigger).
 - [X] T049 [P] [US4] Add Vitest cases to `src/web/static/ts/__tests__/shell-menu.test.ts` for the language group: choosing a language sets `aria-pressed`, calls the existing language switch and updates `document.documentElement.lang`.
 - [X] T050 [US4] Implement the language group in the shell: adapt `src/web/templates/macros/language_selector.html` (and its TypeScript in `src/web/static/ts/utils/i18n.ts` or the module that handles the selector) to buttons with `aria-pressed` inside `role="group"`, and set `document.documentElement.lang` on change (FR-034).
-- [ ] T051 [US4] Implement the auth-disabled variant in `src/web/templates/macros/app_shell.html` (Language trigger instead of Account; no Shared with me, Profile or Log out) and confirm `hideAuthOnlyElements` in `utils/auth-nav.ts` no longer needs ids that were removed.
+- [X] T051 [US4] Implement the auth-disabled variant in `src/web/templates/macros/app_shell.html` (Language trigger instead of Account; no Shared with me, Profile or Log out) and confirm `hideAuthOnlyElements` in `utils/auth-nav.ts` no longer needs ids that were removed.
 - [X] T052 [US4] Confirm the Documentation link keeps working through `src/web/static/ts/utils/docs-portal.ts` (`[data-docs-portal-link]`), opens as an external link, and update `src/web/static/ts/__tests__/docs-portal.test.ts` if the markup changed.
 - [X] T053 [US4] Confirm `Log out` (`#logout-btn`, `#logout-btn-mobile`) and admin reveal are wired on every page through `utils/secondary-nav.ts` and `app/index.ts`; add a Vitest case for logout from the new Account menu.
 
@@ -156,13 +156,13 @@ description: "Task list for App Shell with Persistent Navigation (#150)"
 
 ### Tests for US5 (write first)
 
-- [ ] T054 [P] [US5] Create `tests/e2e/mobile-shell.spec.ts` at 390 px: no horizontal overflow on each page type (`scrollWidth <= clientWidth`); the drawer lists the same destinations and groups as the desktop bar; Escape, outside tap and the close button close it and return focus to the trigger; focus stays inside while open; rows are at least 44 px tall; reflow at 320 px and at 400 % zoom (FR-032); the Filters panel exposes search, case sensitive, categories, tags and clear filters; no item hides behind a sticky bar when focused.
-- [ ] T055 [P] [US5] Extend `tests/e2e/mobile-nav.spec.ts`, `tests/e2e/mobile-touch-targets.spec.ts` and `tests/e2e/mobile-aria-audit.spec.ts` for the unified drawer ids and the compact bar.
+- [X] T054 [P] [US5] Create `tests/e2e/mobile-shell.spec.ts` at 390 px: no horizontal overflow on each page type (`scrollWidth <= clientWidth`); the drawer lists the same destinations and groups as the desktop bar; Escape, outside tap and the close button close it and return focus to the trigger; focus stays inside while open; rows are at least 44 px tall; reflow at 320 px and at 400 % zoom (FR-032); the Filters panel exposes search, case sensitive, categories, tags and clear filters; no item hides behind a sticky bar when focused.
+- [X] T055 [P] [US5] Extend `tests/e2e/mobile-nav.spec.ts`, `tests/e2e/mobile-touch-targets.spec.ts` and `tests/e2e/mobile-aria-audit.spec.ts` for the unified drawer ids and the compact bar.
 
 ### Implementation for US5
 
-- [ ] T056 [US5] Implement the compact bar and responsive rules in `src/web/templates/macros/app_shell.html` (research R10): below 768 px logo, search, New and the menu button; from 768 to 1023 px the brand name hides and Settings and Account show icons only with their labels moved to `sr-only`; no transition on the drawer under `prefers-reduced-motion`.
-- [ ] T057 [US5] Verify `src/web/static/ts/mobile-nav.ts` focus trap, scroll lock and focus return with the unified drawer (T015), and fix what T054 reports.
+- [X] T056 [US5] Implement the compact bar and responsive rules in `src/web/templates/macros/app_shell.html` (research R10): below 768 px logo, search, New and the menu button; from 768 to 1023 px the brand name hides and Settings and Account show icons only with their labels moved to `sr-only`; no transition on the drawer under `prefers-reduced-motion`.
+- [X] T057 [US5] Verify `src/web/static/ts/mobile-nav.ts` focus trap, scroll lock and focus return with the unified drawer (T015), and fix what T054 reports.
 
 **Checkpoint**: scenario 9 passes in light and dark.
 
