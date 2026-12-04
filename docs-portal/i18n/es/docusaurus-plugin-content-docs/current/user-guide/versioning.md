@@ -23,7 +23,7 @@ No necesita hacer nada para habilitar esto — ocurre en cada actualización.
 
 Abra el historial de versiones de cualquier prompt mediante:
 
-- El atajo de teclado `Cmd+H` (Mac) o `Ctrl+H` (Windows/Linux)
+- El atajo de teclado `Alt+Mayús+H`
 - El botón "Historial de versiones" en el editor de prompts
 
 La ventana de historial enumera cada versión de la más reciente a la más antigua, con su mensaje de confirmación y metadatos, un cuadro de búsqueda para encontrar una versión específica y acciones rápidas para comparar o revertir.

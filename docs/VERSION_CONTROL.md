@@ -22,7 +22,7 @@ Every update to a prompt automatically creates a new version with:
 
 Access the version history of any prompt through:
 
-- **Keyboard Shortcut**: `Cmd+H` (Mac) or `Ctrl+H` (Windows/Linux)
+- **Keyboard Shortcut**: `Alt+Shift+H`
 - **UI Button**: Click the "Version History" button in the prompt editor
 
 The version history modal displays:
@@ -140,7 +140,7 @@ When you edit a prompt and save it:
 To view all versions of a prompt:
 
 1. Open the prompt in the editor
-2. Press `Cmd+H` (Mac) or `Ctrl+H` (Windows/Linux), or click "Version History"
+2. Press `Alt+Shift+H`, or click "Version History"
 3. Browse the list of versions with their commit messages and timestamps
 4. Use the search box to filter versions by commit message
 

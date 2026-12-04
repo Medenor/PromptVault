@@ -23,7 +23,7 @@ Sie müssen nichts aktivieren — dies geschieht bei jeder Aktualisierung automa
 
 Öffnen Sie den Versionsverlauf eines beliebigen Prompts über:
 
-- Die Tastenkombination `Cmd+H` (Mac) oder `Ctrl+H` (Windows/Linux)
+- Die Tastenkombination `Alt+Umschalt+H`
 - Die Schaltfläche „Versionsverlauf" im Prompt-Editor
 
 Das Verlaufsfenster listet jede Version von der neuesten bis zur ältesten mit Commit-Nachricht und Metadaten auf, bietet ein Suchfeld zum Auffinden einer bestimmten Version sowie Schnellaktionen zum Vergleichen oder Wiederherstellen.

@@ -164,7 +164,7 @@ PromptVault includes a robust, Git-like version control system for all prompts, 
 - **Version History View**: A dedicated modal dialog allows users to browse a prompt's complete version history with all commits and details
 - **Diff Visualization**: Easily compare any two versions to see precise changes in prompt content, title, category, and tags with color-coded highlighting
 - **Revert Functionality**: Users can safely revert a prompt to any previous version, which creates a new commit reflecting the reverted state (history is never lost)
-- **Keyboard Shortcuts**: Quick access with Cmd+H (Mac) or Ctrl+H (Windows/Linux) to open version history
+- **Keyboard Shortcuts**: Quick access with Alt+Shift+H to open version history
 - **Multi-language Support**: Version control UI available in English, French, Spanish, and German
 
 For detailed usage instructions, see [Version Control Documentation](docs/VERSION_CONTROL.md).

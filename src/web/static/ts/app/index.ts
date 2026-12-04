@@ -17,7 +17,7 @@ import { html, raw } from '@/utils/safe-html';
 import { showNotification } from '@/utils/notifications';
 import { createModal } from '@components';
 import { closeMobileDrawer, initKeyboardSafeScroll, initMobileNav } from '@/mobile-nav';
-import { initSearchOverlay } from '@/search-overlay';
+import { initSearchOverlay, openSearchOverlay } from '@/search-overlay';
 import { initOfflineIndicator, registerServiceWorker } from '@/sw-register';
 import { attachPullToRefresh } from '@/gestures';
 import { logout, hideAuthOnlyElements, fetchRoleAndRevealAdmin } from '@/utils/auth-nav';
@@ -156,11 +156,47 @@ function hideModal(): void {
   }
 }
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return (
+    !!el &&
+    (el.tagName === 'INPUT' ||
+      el.tagName === 'TEXTAREA' ||
+      el.tagName === 'SELECT' ||
+      el.isContentEditable)
+  );
+}
+
+/** Focus the desktop search box, or open the mobile search overlay when it is hidden. */
+function focusSearch(): void {
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  if (input && input.offsetParent !== null) {
+    input.focus();
+    input.select();
+    return;
+  }
+  openSearchOverlay();
+}
+
 // Keyboard Shortcuts (Phase 6)
 function handleKeyboardShortcuts(event: KeyboardEvent): void {
   if (event.defaultPrevented || isConfirmingPromptDiscard()) return;
-  // Ctrl/Cmd + H: Open version history for last selected prompt
-  if ((event.ctrlKey || event.metaKey) && event.key === 'h') {
+  // `/` and Ctrl/Cmd + K: focus search (not while typing in a field).
+  const isSlash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
+  const isCmdK =
+    (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k';
+  if ((isSlash || isCmdK) && !isTypingTarget(event.target)) {
+    event.preventDefault();
+    focusSearch();
+    return;
+  }
+
+  // Alt+Shift shortcuts use `event.code` because Option/Alt changes `event.key` on macOS.
+  // They are not reserved by Chrome, Firefox or Safari (unlike Cmd/Ctrl + N / H).
+  const isAltShift = event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey;
+
+  // Alt+Shift+H: Open version history for last selected prompt
+  if (isAltShift && event.code === 'KeyH') {
     event.preventDefault();
     if (lastSelectedPromptId) {
       showVersionHistoryModal(lastSelectedPromptId);
@@ -169,8 +205,8 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
     }
   }
 
-  // Ctrl/Cmd + N: New prompt
-  if ((event.ctrlKey || event.metaKey) && event.key === 'n') {
+  // Alt+Shift+N: New prompt
+  if (isAltShift && event.code === 'KeyN') {
     event.preventDefault();
     showNewPromptForm();
   }
@@ -229,8 +265,16 @@ function showKeyboardShortcutsHelpModal(): void {
     content.innerHTML = html`
       <p class="text-gray-600">${t('accessibility.keyboardHelp.shortcutsHeading')}</p>
       <ul class="list-disc list-inside space-y-1">
-        <li><strong>Ctrl/Cmd + H</strong>: ${t('accessibility.keyboardHelp.shortcutHistory')}</li>
-        <li><strong>Ctrl/Cmd + N</strong>: ${t('accessibility.keyboardHelp.shortcutNewPrompt')}</li>
+        <li>
+          <strong>/</strong>, <strong>Ctrl/Cmd + K</strong>:
+          ${t('accessibility.keyboardHelp.shortcutSearch')}
+        </li>
+        <li>
+          <strong>Alt + Shift + H</strong>: ${t('accessibility.keyboardHelp.shortcutHistory')}
+        </li>
+        <li>
+          <strong>Alt + Shift + N</strong>: ${t('accessibility.keyboardHelp.shortcutNewPrompt')}
+        </li>
         <li><strong>Escape</strong>: ${t('accessibility.keyboardHelp.shortcutEscape')}</li>
         <li><strong>?</strong>: ${t('accessibility.keyboardHelp.shortcutQuestion')}</li>
         <li><strong>Arrow keys</strong>: ${t('accessibility.keyboardHelp.shortcutArrows')}</li>
