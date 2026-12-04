@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-24T16:22:54.709411Z",
+  "generatedAt": "2026-12-04T13:11:37.186524Z",
   "title": "Design System: PromptVault",
   "extensions": {
     "colorMeta": {
@@ -197,9 +197,9 @@
     "dos": [
       "Do use Action Blue (#1d4ed8) for the single primary action in a view.",
       "Do keep surfaces flat; separate them with hairline borders and tonal fills.",
-      "Do use focus-visible styling and the 3px Focus Blue outline on every interactive element.",
+      "Do use `focus-visible` styling and the 3px Focus Blue outline on every interactive element.",
       "Do ship every new UI string through i18n and check it in light and dark mode.",
-      "Do reuse the components in src/web/static/ts/components/ before writing new markup."
+      "Do reuse the components exported from `../src/web/static/ts/components/index.ts` before writing new markup."
     ],
     "donts": [
       "Don't add shadows to resting cards, inputs or buttons.",

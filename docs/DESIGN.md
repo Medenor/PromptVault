@@ -92,7 +92,7 @@ components:
 
 PromptVault looks like a well-kept library: flat, legible, and unhurried. Content leads. Chrome recedes. One blue marks what you can act on, and everything else stays in gray and white (or their night equivalents). It is an Operate surface, used daily by people who may not be technical, so scanability and predictability beat expression.
 
-The system is Tailwind v4 utilities over a small set of tokens: one humanist sans (Outfit), two corner radii, hairline borders, tonal fills. Surfaces are flat. Depth is reserved for things that float above the page. Dark mode follows the OS preference and swaps surfaces for a gray-900/800/700 stack without changing the structure.
+The system is Tailwind v4 utilities over a small set of tokens: one humanist sans (Outfit), two corner radii, hairline borders, tonal fills. Surfaces are flat. Depth is reserved for things that float above the page. Dark mode follows the OS preference and swaps surfaces for a stack of gray-900, gray-800 and gray-700 without changing the structure.
 
 **Key Characteristics:**
 
@@ -131,7 +131,7 @@ A restrained blue-on-neutral palette. Blue is rare and means "act here"; the res
 - **Mist** (#f3f4f6): input fills, muted surfaces, secondary hover.
 - **Hairline** (#e5e7eb): borders, dividers, secondary button fill.
 - **Stone** (#6b7280): secondary and helper text.
-- **Night Page** (#111827), **Night Surface** (#1f2937), **Night Field** (#374151): the dark-mode page, card/modal, and input steps (Tailwind `dark:bg-gray-900/800/700`).
+- **Night Page** (#111827), **Night Surface** (#1f2937), **Night Field** (#374151): the dark-mode page, card/modal, and input steps (the Tailwind gray-900, gray-800 and gray-700 steps under the `dark:` variant).
 
 ### Named Rules
 
@@ -167,7 +167,7 @@ A mobile-first responsive layout on Tailwind's default breakpoints (`sm` 640, `m
 
 ## Elevation & Depth
 
-Flat by default. Cards, inputs and panels are separated by hairline borders and tonal fills (white on mist, or gray-800 on gray-900 at night). The theme config sets `shadow` to none, and flat is the baseline. Shadows appear only on overlays that float above the page: modals (`shadow-lg`), menus and popovers (`shadow-xl`/`shadow-lg`). A scrim (`bg-black/50`) sits behind modals. The "elevated" card variant exists but is the exception.
+Flat by default. Cards, inputs and panels are separated by hairline borders and tonal fills (white on mist, or gray-800 on gray-900 at night). The theme config sets `shadow` to none, and flat is the baseline. Shadows appear only on overlays that float above the page: modals (`shadow-lg`), menus and popovers (`shadow-xl`/`shadow-lg`). A scrim (black at 50% opacity) sits behind modals. The "elevated" card variant exists but is the exception.
 
 ### Named Rules
 
@@ -228,7 +228,7 @@ Quiet and predictable: each control looks the same wherever it appears.
 - **Do** keep surfaces flat; separate them with hairline borders and tonal fills.
 - **Do** use `focus-visible` styling and the 3px Focus Blue outline on every interactive element.
 - **Do** ship every new UI string through i18n and check it in light and dark mode.
-- **Do** reuse the components in `src/web/static/ts/components/` before writing new markup.
+- **Do** reuse the components exported from `../src/web/static/ts/components/index.ts` before writing new markup.
 
 ### Don't:
 
