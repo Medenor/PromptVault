@@ -1,9 +1,7 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [
-      "htmlcov/**"
-    ],
+    "ignoreFiles": ["htmlcov/**"],
     "ignoreValues": []
   }
 }
