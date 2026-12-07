@@ -5,19 +5,17 @@ sidebar_position: 1
 
 # Versionnage des prompts
 
-PromptVault conserve un historique complet, façon Git, de chaque prompt, afin que vous ne perdiez jamais la trace de son évolution et puissiez toujours revenir à une version antérieure.
+PromptVault conserve l’historique de chaque prompt pour vous permettre de suivre ses changements et de restaurer une version antérieure.
 
 ## Versionnage automatique {#automatic-versioning}
 
-À chaque enregistrement d'une modification sur un prompt, PromptVault crée automatiquement une nouvelle version enregistrant :
+Chaque enregistrement conserve une copie du prompt et lui attribue le numéro suivant, à partir de #1. Chaque version indique la date, l’auteur et la note de modification.
 
-- Un identifiant de version unique
-- Un horodatage
-- L'auteur de la modification
-- Un message décrivant ce qui a changé
-- Un instantané complet du prompt à ce moment précis
+Remplissez **Qu’avez-vous modifié ? (facultatif)** pour expliquer vos changements. Si vous laissez le champ vide, la note par défaut est « Created » au premier enregistrement ou « Edited » aux suivants.
 
-Vous n'avez rien à faire pour activer cela — c'est automatique à chaque mise à jour.
+Ouvrez **Options avancées** pour définir une version sémantique comme `1.0.0`. Le numéro existant apparaît ici lorsque vous modifiez le prompt. Un avertissement s’affiche si vous enregistrez un numéro inférieur.
+
+Dans le menu de la carte du prompt, **Copier avec le numéro de version** ajoute la version sémantique au prompt copié. Définissez-la dans **Options avancées** pour utiliser cette action.
 
 ## Consulter l'historique des versions {#viewing-version-history}
 

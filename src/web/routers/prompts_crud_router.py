@@ -159,7 +159,7 @@ async def create_prompt(
     prompt: str = Form(...),
     category: str = Form(""),
     tags: str = Form(""),
-    commit_message: str = Form("Initial commit"),
+    commit_message: str = Form("Created", max_length=500),
     semantic_version: str = Form(""),
     user: User | None = Depends(get_current_user_or_none),
     db: Session = Depends(get_db),
@@ -171,7 +171,7 @@ async def create_prompt(
         prompt: Prompt content
         category: Category name (optional)
         tags: Comma-separated tags (optional)
-        commit_message: Commit message for the initial version (optional, defaults to "Initial commit")
+        commit_message: Change note for the first version (optional, defaults to "Created")
         semantic_version: Optional semantic version label (MAJOR.MINOR.PATCH)
         user: Authenticated user
         db: Database session
@@ -221,13 +221,12 @@ async def create_prompt(
         user_id=user.id if user else None,
         created_at=datetime.now(UTC),
     )
-    db.commit()
 
     # Create initial version
     version = version_repo.create_version(
         prompt=new_prompt,
         author=user.username if user else "anonymous",
-        message=commit_message,
+        message=commit_message.strip() or "Created",
         parent_version_id=None,
         semantic_version=validated_data.semantic_version,
     )
@@ -274,7 +273,7 @@ async def create_prompt(
     - prompt: Prompt content (1-50,000 chars, required)
     - category: Category name (optional, max 100 chars)
     - tags: Comma-separated tags (optional, max 50 tags)
-    - commit_message: Version control message (optional, max 500 chars)
+    - commit_message: Change note (optional, max 500 chars, defaults to "Edited")
 
     **Behavior:**
     - Creates a new version in version history
@@ -297,7 +296,7 @@ async def update_prompt(
     prompt: str = Form(...),
     category: str = Form(""),
     tags: str = Form(""),
-    commit_message: str = Form("Update"),
+    commit_message: str = Form("Edited"),
     semantic_version: str = Form(""),
     user: User = Depends(get_current_user_or_default),
     db: Session = Depends(get_db),
@@ -310,7 +309,7 @@ async def update_prompt(
         prompt: New content
         category: New category
         tags: New tags (comma-separated)
-        commit_message: Version control message
+        commit_message: Change note (optional, defaults to "Edited")
         semantic_version: Optional semantic version label (MAJOR.MINOR.PATCH)
         user: Authenticated user
         db: Database session
@@ -327,7 +326,7 @@ async def update_prompt(
         prompt=prompt,
         category=category,
         tags=tags,
-        commit_message=commit_message,
+        commit_message=commit_message.strip() or "Edited",
         semantic_version=semantic_version or None,
     )
 

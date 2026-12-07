@@ -205,7 +205,7 @@ export function createPromptElement(id: string, item: ItemResponse): HTMLDivElem
   const categoryStyle = buildPillStyleFilled(categoryColor);
 
   const semVerBadge = prompt.semantic_version
-    ? `<span class="version-badge px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-100 ml-2">v${prompt.semantic_version}</span>`
+    ? `<span class="version-badge px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-100 ml-2">v${escapeHtml(prompt.semantic_version)}</span>`
     : '';
 
   // Sharing badges (007-prompt-sharing, US2): mutually exclusive — an
@@ -285,7 +285,10 @@ export function createPromptElement(id: string, item: ItemResponse): HTMLDivElem
                 </button>
                 <div id="${menuId}" role="menu" class="card-menu-list hidden absolute right-0 bottom-full mb-1 z-20 min-w-[11rem] overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg">
                     <button type="button" role="menuitem" class="history-btn ${menuItemClass}" data-id="${id}" data-i18n="version.history">History</button>
-                    <button type="button" role="menuitem" class="copy-with-version-btn ${menuItemClass}" data-id="${id}" data-i18n="version.copyWithMetadata">Copy+Version</button>
+                    <button type="button" role="menuitem" class="copy-with-version-btn ${menuItemClass}" data-id="${id}" aria-labelledby="${menuId}-copy-label" aria-describedby="${menuId}-copy-description">
+                        <span id="${menuId}-copy-label" data-i18n="version.copyWithMetadata">Copy with version label</span>
+                        <span id="${menuId}-copy-description" class="block text-xs text-gray-700 dark:text-gray-300" data-i18n="version.copyWithMetadataDescription">Adds the version label to the copied prompt.</span>
+                    </button>
                     ${shareButtonHTML}
                     ${deleteButtonHTML}
                 </div>

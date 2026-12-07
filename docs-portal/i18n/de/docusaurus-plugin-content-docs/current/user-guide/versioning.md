@@ -5,19 +5,17 @@ sidebar_position: 1
 
 # Prompt-Versionierung
 
-PromptVault führt einen vollständigen, Git-ähnlichen Verlauf jedes Prompts, sodass Sie nie den Überblick über dessen Entwicklung verlieren und jederzeit zu einer früheren Version zurückkehren können.
+PromptVault speichert den Verlauf jedes Prompts. So können Sie Änderungen nachvollziehen und frühere Versionen wiederherstellen.
 
 ## Automatische Versionierung {#automatic-versioning}
 
-Jedes Mal, wenn Sie eine Änderung an einem Prompt speichern, erstellt PromptVault automatisch eine neue Version mit:
+Bei jedem Speichern legt PromptVault eine Kopie des Prompts mit der nächsten fortlaufenden Nummer ab, beginnend bei #1. Jede Version enthält das Datum, den Namen der Person und die Änderungsnotiz.
 
-- Einer eindeutigen Versions-ID
-- Einem Zeitstempel
-- Dem Autor der Änderung
-- Einer Commit-Nachricht, die beschreibt, was geändert wurde
-- Einem vollständigen Snapshot des Prompts zu diesem Zeitpunkt
+Beschreiben Sie Ihre Änderungen unter **Was haben Sie geändert? (optional)**. Wenn das Feld leer bleibt, lautet die Standardnotiz beim ersten Speichern „Created“ und danach „Edited“.
 
-Sie müssen nichts aktivieren — dies geschieht bei jeder Aktualisierung automatisch.
+Unter **Erweitert** können Sie eine semantische Version wie `1.0.0` vergeben. Beim Bearbeiten steht dort das aktuelle Label. Beim Speichern eines niedrigeren Labels erscheint eine Warnung.
+
+Im Menü der Prompt-Karte fügt **Mit Versionslabel kopieren** dem kopierten Prompt das semantische Versionslabel hinzu. Legen Sie dafür unter **Erweitert** ein Label fest.
 
 ## Versionsverlauf anzeigen {#viewing-version-history}
 
@@ -26,7 +24,7 @@ Sie müssen nichts aktivieren — dies geschieht bei jeder Aktualisierung automa
 - Die Tastenkombination `Alt+Umschalt+H`
 - Die Schaltfläche „Versionsverlauf" im Prompt-Editor
 
-Das Verlaufsfenster listet jede Version von der neuesten bis zur ältesten mit Commit-Nachricht und Metadaten auf, bietet ein Suchfeld zum Auffinden einer bestimmten Version sowie Schnellaktionen zum Vergleichen oder Wiederherstellen.
+Das Verlaufsfenster listet jede Version von der neuesten bis zur ältesten mit Änderungsnotiz und Metadaten auf, bietet ein Suchfeld zum Auffinden einer bestimmten Version sowie Schnellaktionen zum Vergleichen oder Wiederherstellen.
 
 ## Versionen vergleichen {#comparing-versions}
 

@@ -19,11 +19,11 @@ Jede Seite der angemeldeten Anwendung zeigt dieselbe obere Leiste, sodass die Na
 
 ## Einen Prompt erstellen {#creating-a-prompt}
 
-Das Erstellen eines Prompts erfordert einen Titel und den eigentlichen Prompt-Inhalt; Kategorie und Tags sind optional. Das erste Speichern erzeugt außerdem die erste Version des Prompts mit einer Commit-Nachricht (standardmäßig „Initial commit", falls keine angegeben wird), sodass sie von Anfang an im [Versionsverlauf](./versioning.md) dieses Prompts erscheint.
+Für einen neuen Prompt brauchen Sie einen Titel und Inhalt. Kategorie, Tags und Änderungsnotiz sind optional. Beim ersten Speichern entsteht Version #1 im [Versionsverlauf](./versioning.md).
 
 ## Einen Prompt bearbeiten {#editing-a-prompt}
 
-Das Bearbeiten von Titel, Inhalt, Kategorie oder Tags eines Prompts erzeugt eine neue Version, statt die alte stillschweigend zu überschreiben — jedes Speichern wird nachverfolgt, und Sie können jederzeit eine frühere Version einsehen (oder zu ihr zurückkehren). Sie wählen die Commit-Nachricht für jede Bearbeitung, genauso wie bei der ursprünglichen Erstellung.
+Jede Bearbeitung speichert automatisch die nächste nummerierte Version. Unter **Was haben Sie geändert? (optional)** können Sie eine Notiz für den Verlauf hinzufügen.
 
 ## Einen Prompt löschen {#deleting-a-prompt}
 
