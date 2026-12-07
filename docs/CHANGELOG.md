@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Returning users get updated translations and other static assets after a deployment. The Service Worker refreshes cached translations in the background and keeps them available offline (#178).
+
 - Revert, history, sharing, and backup dialogs clarify which prompt or data is affected. Empty backup lists hide Delete All, and the system account is protected from deletion (#146).
 
 - Improved contrast, target sizes, accessible labels, and version selection cues on sign-in, library, and management pages (#149).

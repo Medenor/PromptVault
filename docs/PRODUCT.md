@@ -30,7 +30,7 @@ Self-hosted, you own the data. The instance runs on the user's own infrastructur
 - Prompts default to private (owner, admins, explicit grantees). Grants are `read` or `edit`; grantees cannot delete, re-share, transfer ownership or toggle favorites. Pre-existing prompts were grandfathered as "Public (legacy)".
 - Revert creates a new version; history is never lost.
 - Skills: imported from `.zip`, read in memory only and never extracted or executed; searchable, tagged, included in backups. Not yet available for skills: version history, sharing, placeholders, bulk Import/Export.
-- Frontend rules (see `docs/agents/frontend.md`): TypeScript only, Tailwind v4 utilities with no custom CSS, i18n keys for every UI string, dark mode via OS `prefers-color-scheme`, a component set in `src/web/static/ts/components/`, and a Service Worker `CACHE_VERSION` bump on any change under `src/web/static/`.
+- Frontend rules (see `docs/agents/frontend.md`): TypeScript only, Tailwind v4 utilities with no custom CSS, i18n keys for every UI string, dark mode via OS `prefers-color-scheme`, a component set in `src/web/static/ts/components/`.
 
 ## Brand Commitments
 
