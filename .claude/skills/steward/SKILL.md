@@ -75,8 +75,6 @@ poll continuously.
   before feature work.
 - Add a [`docs/CHANGELOG.md`](../../../docs/CHANGELOG.md) entry for a
   user-facing change.
-- Every change under `src/web/static/` requires a `CACHE_VERSION` bump in
-  `src/web/static/ts/sw.ts`.
 - A database model change requires an Alembic migration tested with SQLite and
   PostgreSQL.
 - Keep `docs/API_VALIDATION_AND_MONITORING.md` and

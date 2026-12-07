@@ -4,13 +4,49 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { defineConfig } from 'vite';
-import { resolve } from 'path';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+
+const staticRoot = resolve(__dirname, 'src/web/static');
+
+function serviceWorkerBuildId(): Plugin {
+  return {
+    name: 'service-worker-build-id',
+    config(_config, { command }) {
+      if (command === 'serve') {
+        return { define: { __BUILD_ID__: JSON.stringify('dev') } };
+      }
+
+      const files = ['favicon.png', 'manifest.json', 'theme.js', 'ts/sw.ts'];
+      for (const directory of ['images', 'locales']) {
+        for (const entry of readdirSync(resolve(staticRoot, directory), {
+          recursive: true,
+          withFileTypes: true,
+        })) {
+          if (entry.isFile()) {
+            const path = resolve(entry.parentPath, entry.name);
+            files.push(relative(staticRoot, path).replaceAll(sep, '/'));
+          }
+        }
+      }
+
+      const hash = createHash('sha256');
+      for (const file of files.sort()) {
+        const content = readFileSync(resolve(staticRoot, file));
+        hash.update(`${file}\0${content.length}\0`).update(content);
+      }
+      return { define: { __BUILD_ID__: JSON.stringify(hash.digest('hex')) } };
+    },
+  };
+}
 
 export default defineConfig({
   root: 'src/web/static',
   base: '/static/',
   publicDir: false,
+  plugins: [serviceWorkerBuildId()],
 
   build: {
     outDir: '../../../dist/static',

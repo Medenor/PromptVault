@@ -29,7 +29,7 @@ interface ExtendableEvent extends Event {
   waitUntil(promise: Promise<unknown>): void;
 }
 
-interface FetchEvent extends Event {
+interface FetchEvent extends ExtendableEvent {
   readonly request: Request;
   respondWith(response: Promise<Response> | Response): void;
 }
@@ -54,16 +54,10 @@ declare const self: {
 
 declare const caches: MinimalCacheStorage;
 
-const CACHE_VERSION = 'v28';
-const STATIC_CACHE = `promptvault-static-${CACHE_VERSION}`;
-const API_CACHE = `promptvault-api-${CACHE_VERSION}`;
+declare const __BUILD_ID__: string;
+const STATIC_CACHE = `promptvault-static-${__BUILD_ID__}`;
+const API_CACHE = `promptvault-api-${__BUILD_ID__}`;
 const CURRENT_CACHES = [STATIC_CACHE, API_CACHE];
-
-const STATIC_ASSET_PATH_PREFIXES = ['/static/'];
-
-function isStaticAssetRequest(url: URL): boolean {
-  return STATIC_ASSET_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
-}
 
 // Covers prompts (incl. per-prompt version history/diff sub-routes), categories,
 // and tags — the read data the app needs to stay usable offline, not just the
@@ -151,7 +145,7 @@ async function precacheShell(): Promise<void> {
   await Promise.all(
     Array.from(assetUrls).map(async (assetUrl) => {
       try {
-        const response = await fetch(assetUrl);
+        const response = await fetch(assetUrl, { cache: 'no-cache' });
         if (response.ok) {
           await cache.put(assetUrl, response);
         }
@@ -182,17 +176,32 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function cacheFirst(request: Request, cacheName: string): Promise<Response> {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
-  if (cached) {
-    return cached;
-  }
-  const response = await fetch(request);
+async function fetchAndCache(
+  request: Request,
+  cache: MinimalCache,
+  options?: RequestInit
+): Promise<Response> {
+  const response = await fetch(request, options);
   if (response.ok) {
     await cache.put(request, response.clone());
   }
   return response;
+}
+
+async function cacheFirst(request: Request): Promise<Response> {
+  const cache = await caches.open(STATIC_CACHE);
+  return (await cache.match(request)) ?? fetchAndCache(request, cache);
+}
+
+function staleWhileRevalidate(event: FetchEvent): void {
+  const cache = caches.open(STATIC_CACHE);
+  const cached = cache.then((opened) => opened.match(event.request));
+  const refresh = cache.then((opened) =>
+    fetchAndCache(event.request, opened, { cache: 'no-cache' })
+  );
+
+  event.waitUntil(refresh.catch(() => undefined));
+  event.respondWith(cached.then((response) => response ?? refresh));
 }
 
 async function networkFirst(request: Request, cacheName: string): Promise<Response> {
@@ -223,8 +232,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (isStaticAssetRequest(url)) {
-    event.respondWith(cacheFirst(request, STATIC_CACHE));
+  if (
+    request.method === 'GET' &&
+    url.origin === location.origin &&
+    url.pathname.startsWith('/static/')
+  ) {
+    if (url.pathname.startsWith('/static/dist/')) {
+      event.respondWith(cacheFirst(request));
+    } else {
+      staleWhileRevalidate(event);
+    }
     return;
   }
 
