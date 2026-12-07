@@ -37,7 +37,8 @@ BACKEND_TEST_CMD  = $(PYTEST)
 PG_TEST_FILES    := tests/test_fts_search.py tests/test_fts_snippet.py tests/test_fts_migration.py \
                     tests/test_migration_prompt_legacy_public.py tests/test_migration_prompt_shares.py \
                     tests/test_backup_full_roundtrip.py tests/integration/test_skill_search.py \
-                    tests/integration/test_skill_migration.py tests/integration/test_skill_backup_roundtrip.py
+                    tests/integration/test_skill_migration.py tests/integration/test_skill_backup_roundtrip.py \
+                    tests/integration/test_prompt_versioning_postgres.py
 FRONTEND_TEST_CMD = npm run test:unit:coverage
 COMPOSE          := docker compose
 
