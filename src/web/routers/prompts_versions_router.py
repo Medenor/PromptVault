@@ -31,7 +31,9 @@ from sqlalchemy.orm import Session
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
+from src.db.repositories.version_repository import VersionRepository
 from src.db.session import get_db
+from src.services.logging_service import logging_service
 from src.utils.diff_utils import compute_character_diff
 from src.web.dependencies.bypass import (
     get_current_user_or_default,
@@ -40,6 +42,8 @@ from src.web.dependencies.bypass import (
 from src.web.middleware.rate_limit import limiter, write_limit
 from src.web.models import VersionRevertRequest
 from src.web.routers.prompts_shared import effective_permission, reject_if_skill
+
+logger = logging_service.get_logger(__name__)
 
 router = APIRouter(
     prefix="/prompts",
@@ -75,23 +79,6 @@ def _check_read_access(prompt_id_int: int, user: User | None, db: Session) -> bo
     if prompt is None:
         return True
     return effective_permission(prompt, user, db) is not None
-
-
-def _check_edit_access(prompt_id_int: int, user: User | None, db: Session) -> bool:
-    """Return False (caller should 403) when user lacks 'edit' level.
-
-    Revert requires 'edit' (owner, admin, or an edit-grantee) — a
-    legacy_public prompt alone is insufficient (data-model.md). Unlike read
-    paths, insufficient-but-visible access reports 403, not 404 (contract
-    §6: mutation attempts on visible prompts are 403).
-    """
-    if not auth_settings.auth_enabled:
-        return True
-    prompt = PromptRepository(db).get_by_id(prompt_id_int)
-    if prompt is None:
-        return True
-    level = effective_permission(prompt, user, db)
-    return level in ("edit", "owner")
 
 
 @router.get("/{prompt_id}/versions")
@@ -300,56 +287,55 @@ async def revert_to_version(
             content={"error": "Validation failed", "details": e.errors()},
         )
 
-    reject_if_skill(PromptRepository(db).get_by_id(prompt_id_int), user, db)
-
-    data_service = _data_service()
-    prompts = data_service.load_prompts()
-    if prompt_id_int not in prompts:
+    prompt = PromptRepository(db).get_by_id(prompt_id_int)
+    reject_if_skill(prompt, user, db)
+    if prompt is None:
         return JSONResponse(status_code=404, content={"error": "Prompt not found"})
 
-    if not _check_read_access(prompt_id_int, user, db):
-        return JSONResponse(status_code=404, content={"error": "Prompt not found"})
-    if not _check_edit_access(prompt_id_int, user, db):
-        return JSONResponse(
-            status_code=403,
-            content={"error": "You don't have permission to revert this prompt."},
+    if auth_settings.auth_enabled:
+        permission = effective_permission(prompt, user, db)
+        if permission is None:
+            return JSONResponse(status_code=404, content={"error": "Prompt not found"})
+        if permission not in ("edit", "owner"):
+            return JSONResponse(
+                status_code=403,
+                content={"error": "You don't have permission to revert this prompt."},
+            )
+
+    try:
+        version = VersionRepository(db).revert_to_version(
+            prompt,
+            version_id,
+            author=user.username if user else "system",
+            message=validated_data.commit_message,
         )
-
-    versions = data_service.get_prompt_versions(prompt_id_int)
-
-    version_to_revert = None
-    for version in versions:
-        if version.get("version_id") == version_id:
-            version_to_revert = version
-            break
-
-    if not version_to_revert:
-        return JSONResponse(status_code=404, content={"error": "Version not found"})
-
-    reverted_data = version_to_revert.get("data", {}).copy()
-
-    success = data_service.revert_prompt_to_version(
-        prompt_id_int,
-        reverted_data,
-        validated_data.commit_message,
-        author=user.username if user else None,
-    )
-
-    if success:
-        new_versions = data_service.get_prompt_versions(prompt_id_int)
-        new_version_id = new_versions[-1].get("version_id") if new_versions else None
-        _record_validation_event(
-            endpoint="/api/prompts/version/revert",
-            success=True,
-        )
-        return JSONResponse(
-            content={
-                "success": True,
-                "message": f"Reverted to version {version_id}",
-                "new_version_id": new_version_id,
-            }
-        )
-    else:
+        if version is None:
+            return JSONResponse(status_code=404, content={"error": "Version not found"})
+        new_version_id = version.version_id
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Failed to revert prompt %s", prompt_id_int)
         return JSONResponse(
             status_code=500, content={"error": "Failed to revert version"}
         )
+
+    _data_service()._reset_state()
+    logging_service.log_audit_event(
+        action="prompt.update",
+        resource_type="prompt",
+        resource_id=str(prompt_id_int),
+        version_id=new_version_id,
+        commit_message=validated_data.commit_message,
+    )
+    _record_validation_event(
+        endpoint="/api/prompts/version/revert",
+        success=True,
+    )
+    return JSONResponse(
+        content={
+            "success": True,
+            "message": f"Reverted to version {version_id}",
+            "new_version_id": new_version_id,
+        }
+    )

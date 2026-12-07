@@ -9,12 +9,13 @@ version history, comparison, and revert operations.
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from src.db.models import Prompt, PromptVersion
+from src.db.models import Prompt, PromptBranch, PromptVersion
 from src.db.repositories.base import BaseRepository
+from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.tag_repository import TagRepository
 
 
@@ -141,6 +142,31 @@ class VersionRepository(BaseRepository[PromptVersion]):
         self.session.flush()
         return version
 
+    def append_main_version(
+        self, prompt: Prompt, author: str, message: str
+    ) -> PromptVersion:
+        """Snapshot flushed prompt changes and advance main in the caller's transaction."""
+        main_branch = (
+            self.session.query(PromptBranch)
+            .filter_by(prompt_id=prompt.id, branch_name="main")
+            .populate_existing()
+            .one_or_none()
+        )
+        version = self.create_version(
+            prompt=prompt,
+            author=author,
+            message=message,
+            parent_version_id=main_branch.current_version_id if main_branch else None,
+        )
+        if main_branch:
+            main_branch.current_version_id = version.version_id
+        else:
+            PromptRepository(self.session).create_main_branch(
+                prompt.id, version.version_id
+            )
+        self.session.flush()
+        return version
+
     def compare_versions(
         self, version_id_a: str, version_id_b: str
     ) -> tuple[PromptVersion, PromptVersion] | None:
@@ -212,40 +238,33 @@ class VersionRepository(BaseRepository[PromptVersion]):
         Returns:
             New version created from revert, or None if target version not found
         """
-        target_version = self.get_by_version_id(version_id)
-        if not target_version or target_version.prompt_id != prompt.id:
+        target_version = (
+            self.session.query(PromptVersion)
+            .filter_by(prompt_id=prompt.id, version_id=version_id)
+            .one_or_none()
+        )
+        if target_version is None:
             return None
 
-        # Update prompt to target version's data. title/prompt are nullable on
-        # PromptVersion (denormalized snapshot column) but NOT NULL on Prompt;
-        # application logic always populates them when creating a version.
+        # Title and content are required on the live prompt.
         assert target_version.title is not None
         assert target_version.prompt is not None
-        prompt.title = target_version.title
-        prompt.prompt = target_version.prompt
-        prompt.category_id = target_version.category_id
-        prompt.note = target_version.note
-        prompt.favorite = target_version.favorite
-
-        # Restore tags from the target version's denormalized snapshot
-        tag_repo = TagRepository(self.session)
-        prompt.tags = tag_repo.get_or_create_many(target_version.tags or [])
-
-        self.session.flush()
-
-        # Create new version documenting the revert
-        if not message:
-            message = f"Reverted to version {target_version.version_number}"
-
-        # Get current latest version as parent
-        current_latest = self.get_latest_version(prompt.id)
-        parent_id = current_latest.version_id if current_latest else None
-
-        new_version = self.create_version(
-            prompt=prompt, author=author, message=message, parent_version_id=parent_id
+        tags = TagRepository(self.session).get_or_create_many(target_version.tags or [])
+        PromptRepository(self.session).apply_update(
+            prompt,
+            tags,
+            title=target_version.title,
+            prompt=target_version.prompt,
+            category_id=target_version.category_id,
+            note=target_version.note or "",
+            favorite=target_version.favorite,
+            updated_at=datetime.now(UTC),
         )
-
-        return new_version
+        return self.append_main_version(
+            prompt,
+            author,
+            message or f"Reverted to version {target_version.version_number}",
+        )
 
     def get_version_count(self, prompt_id: int) -> int:
         """Get total number of versions for a prompt.

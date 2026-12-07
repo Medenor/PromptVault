@@ -14,7 +14,7 @@ import os
 import uuid
 import warnings
 from collections.abc import Iterable
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Any
 
 from src.db.models import Category, Prompt, PromptVersion, User
@@ -466,24 +466,11 @@ class PromptDataService:
                 prompt.tags.extend(tags)
                 session.flush()
 
-                # Create initial version
-                version = version_repo.create_version(
-                    prompt=prompt,
+                version = version_repo.append_main_version(
+                    prompt,
                     author=user.username if user else "system",
                     message=commit_message,
-                    parent_version_id=None,
                 )
-
-                # Create main branch
-                from src.db.models import PromptBranch
-
-                main_branch = PromptBranch(
-                    prompt_id=prompt.id,
-                    branch_name="main",
-                    current_version_id=version.version_id,
-                )
-                session.add(main_branch)
-                session.flush()
 
                 logging_service.log_audit_event(
                     action="prompt.create",
@@ -550,47 +537,19 @@ class PromptDataService:
                 tag_names = data.pop("tags", [])
                 tags = tag_repo.get_or_create_many(tag_names)
 
-                # Get current version ID (parent for new version)
-                main_branch = next(
-                    (b for b in prompt.branches if b.branch_name == "main"), None
+                prompt_repo.apply_update(
+                    prompt,
+                    tags,
+                    title=data["title"],
+                    prompt=data["prompt"],
+                    category_id=category.id,
+                    note=data.get("note", ""),
+                    favorite=data.get("favorite", False),
+                    updated_at=datetime.now(UTC),
                 )
-                parent_version_id = (
-                    main_branch.current_version_id if main_branch else None
+                version = version_repo.append_main_version(
+                    prompt, author=author or "system", message=commit_message
                 )
-
-                # Update prompt
-                prompt.title = data["title"]
-                prompt.prompt = data["prompt"]
-                prompt.category_id = category.id
-                prompt.note = data.get("note", "")
-                prompt.favorite = data.get("favorite", False)
-
-                # Update tags
-                prompt.tags.clear()
-                prompt.tags.extend(tags)
-                session.flush()
-
-                # Create new version
-                author_name = author if author else "system"
-                version = version_repo.create_version(
-                    prompt=prompt,
-                    author=author_name,
-                    message=commit_message,
-                    parent_version_id=parent_version_id,
-                )
-                # Update main branch
-                if main_branch:
-                    main_branch.current_version_id = version.version_id
-                else:
-                    from src.db.models import PromptBranch
-
-                    main_branch = PromptBranch(
-                        prompt_id=prompt.id,
-                        branch_name="main",
-                        current_version_id=version.version_id,
-                    )
-                    session.add(main_branch)
-                session.flush()
 
                 logging_service.log_audit_event(
                     action="prompt.update",
