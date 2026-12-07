@@ -31,6 +31,7 @@ from pydantic import ValidationError
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.sharing_repository import SharingRepository
 from src.db.session import get_db_session
+from src.services.exceptions import ImportExportError
 from src.services.logging_service import logging_service
 from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models import ExportFormat, ExportRequest, ImportMode, ImportRequest
@@ -268,15 +269,20 @@ async def import_prompts(
             imported_prompts = _filter_valid_prompts(imported_prompts)
 
         web_app = _app()
-        added_count = web_app.import_export_service.ingest_prompts(
-            imported_prompts,
-            validated_params.mode,
-            web_app.data_service,
-            web_app.backup_service,
-        )
-
-        if temp_file_path and os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
+        try:
+            added_count = web_app.import_export_service.ingest_prompts(
+                imported_prompts,
+                validated_params.mode,
+                web_app.data_service,
+                web_app.backup_service,
+            )
+        except ImportExportError as exc:
+            record_validation_event(
+                endpoint="/api/import", success=False, errors=[exc.user_message]
+            )
+            return JSONResponse(
+                status_code=exc.http_status, content={"error": exc.user_message}
+            )
 
         record_validation_event(
             endpoint="/api/import",
@@ -301,8 +307,6 @@ async def import_prompts(
         )
 
     except ValidationError as e:
-        if temp_file_path and os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
         record_validation_event(
             endpoint="/api/import",
             success=False,
@@ -313,11 +317,12 @@ async def import_prompts(
             content={"error": "Validation failed", "details": e.errors()},
         )
     except Exception as e:
-        if temp_file_path and os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
         return JSONResponse(
             status_code=500, content={"error": f"Import failed: {str(e)}"}
         )
+    finally:
+        if temp_file_path and os.path.exists(temp_file_path):
+            os.remove(temp_file_path)
 
 
 @router.get("/import-export/stats")
@@ -342,7 +347,9 @@ async def get_import_export_stats():
                 all_tags.update(prompt_tags)
 
         with get_db_session() as session:
-            active_shares_count = SharingRepository(session).count_all()
+            active_shares_count = SharingRepository(session).count_all(
+                item_type="prompt"
+            )
             skill_count = PromptRepository(session).count(item_type="skill")
 
         return JSONResponse(

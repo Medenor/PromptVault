@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Replace import preserves existing prompts and share grants if writing the replacement fails. Successful replacements leave skill packages intact (#138).
+- Replace import preserves existing prompts and share grants if writing the replacement fails. Replace requires at least one usable prompt and a successful backup. Skill packages and their share grants are preserved (#138, #192).
 
 - Creating, editing, or reverting a prompt saves the prompt and its version history together. Revert reports the ID of the new version it created (#139).
 

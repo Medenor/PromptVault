@@ -1998,6 +1998,13 @@ class TestTagRepository:
     # TRANSACTION/CONCURRENCY
     # ========================================================================
 
+    def test_new_tag_get_or_create_rolls_back_with_outer_transaction(
+        self, tag_repo, test_db_session
+    ):
+        tag_repo.get_or_create("uncommitted")
+        test_db_session.rollback()
+        assert tag_repo.get_by_name("uncommitted") is None
+
     def test_create_handles_integrity_error_on_conflict(
         self, tag_repo, test_db_session
     ):

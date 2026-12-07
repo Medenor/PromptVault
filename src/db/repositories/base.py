@@ -90,6 +90,20 @@ class BaseRepository(Generic[ModelType]):
         self.session.flush()
         return instance
 
+    def _create_with_savepoint(self, **kwargs: Any) -> ModelType:
+        """Insert without letting a constraint error roll back the caller's work."""
+        connection = self.session.connection()
+        if connection.dialect.name == "sqlite":
+            driver = connection.connection.driver_connection
+            assert driver is not None
+            if not driver.in_transaction:
+                # The SQLite driver's legacy mode does not start a transaction
+                # for SAVEPOINT. Releasing it would otherwise commit the insert.
+                connection.exec_driver_sql("BEGIN")
+
+        with self.session.begin_nested():
+            return self.create(**kwargs)
+
     def update(self, id: Any, **kwargs) -> ModelType | None:
         """Update an existing record.
 

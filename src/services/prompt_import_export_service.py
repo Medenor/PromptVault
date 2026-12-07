@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.session import get_db_session
-from src.services.exceptions import ImportExportError
+from src.services.exceptions import BackupError, DataPersistenceError, ImportExportError
 from src.services.logging_service import logging_service
 from src.web.models.enums import ImportMode
 
@@ -53,22 +53,42 @@ class PromptImportExportService:
         data_service: "PromptDataService",
         backup_service: "BackupService",
     ) -> int:
-        backup_id = backup_service.create_backup("pre_replace_import")
-        if backup_id:
-            logging_service.get_audit_logger().info(
-                "Automatic backup created before replace import",
-                extra={
-                    "event": "backup.auto",
-                    "action": "backup_before_replace_import",
-                    "resource_id": "import",
-                    "backup_id": backup_id,
-                },
+        if not prompts:
+            raise ImportExportError(
+                "Replace import requires at least one prompt.",
+                user_message="The file contains no prompts to replace.",
             )
 
-        with get_db_session() as session:
-            PromptRepository(session).lock_for_replacement()
-            removed_shares = data_service.stage_clear_prompts(session)
-            created = [data_service.stage_new_prompt(session, data) for data in prompts]
+        backup_id = backup_service.create_backup("pre_replace_import")
+        if not backup_id:
+            raise BackupError("Could not create the pre-import backup.")
+        logging_service.get_audit_logger().info(
+            "Automatic backup created before replace import",
+            extra={
+                "event": "backup.auto",
+                "action": "backup_before_replace_import",
+                "resource_id": "import",
+                "backup_id": backup_id,
+            },
+        )
+
+        failure_event = "import.replace.failure"
+        try:
+            with get_db_session() as session:
+                PromptRepository(session).lock_for_replacement()
+                failure_event = "prompts.clear.failure"
+                removed_shares = data_service.stage_clear_prompts(session)
+                failure_event = "prompt.create.failure"
+                created = [
+                    data_service.stage_new_prompt(session, data) for data in prompts
+                ]
+                failure_event = "import.replace.failure"
+        except Exception as exc:
+            logger.error(
+                "Failed to write replacement prompts",
+                extra={"event": failure_event, "error_type": type(exc).__name__},
+            )
+            raise DataPersistenceError("Unable to replace prompts.") from exc
 
         data_service._reset_state()
         if removed_shares:

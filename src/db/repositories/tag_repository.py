@@ -72,11 +72,9 @@ class TagRepository(BaseRepository[Tag]):
             return tag
 
         try:
-            tag = self.create(name=name)
-            return tag
+            return self._create_with_savepoint(name=name)
         except IntegrityError:
             # Race condition: another transaction created it
-            self.session.rollback()
             tag = self.get_by_name(name)
             if tag is None:
                 raise

@@ -9,7 +9,7 @@ Data access layer for PromptShare — per-prompt sharing grants between users.
 
 from sqlalchemy.orm import Session
 
-from src.db.models import PromptShare
+from src.db.models import Prompt, PromptShare
 from src.db.repositories.base import BaseRepository
 
 
@@ -125,16 +125,12 @@ class SharingRepository(BaseRepository[PromptShare]):
             .all()
         )
 
-    def count_all(self) -> int:
-        """Count all active sharing grants across every prompt.
-
-        Used to warn operators before destructive operations (e.g. a
-        REPLACE-mode import) that would cascade-delete every grant.
-
-        Returns:
-            Total number of PromptShare rows currently in the database
-        """
-        return self.session.query(PromptShare).count()
+    def count_all(self, *, item_type: str | None = None) -> int:
+        """Count sharing grants, optionally restricted to one item type."""
+        query = self.session.query(PromptShare)
+        if item_type is not None:
+            query = query.join(PromptShare.prompt).filter(Prompt.item_type == item_type)
+        return query.count()
 
     def permission_for(self, prompt_id: int, user_id: str) -> str | None:
         """Get the effective grant permission for a (prompt, user) pair.

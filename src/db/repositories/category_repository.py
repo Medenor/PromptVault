@@ -73,11 +73,9 @@ class CategoryRepository(BaseRepository[Category]):
             return category
 
         try:
-            category = self.create(name=name)
-            return category
+            return self._create_with_savepoint(name=name)
         except IntegrityError:
             # Race condition: another transaction created it
-            self.session.rollback()
             category = self.get_by_name(name)
             if category is None:
                 raise

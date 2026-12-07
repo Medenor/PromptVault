@@ -749,7 +749,7 @@ class TestImportEndpoints:
             assert prompt_id in api_data_service.load_prompts()
             with get_db_session() as session:
                 assert SharingRepository(session).count_all() == 1
-            return None
+            return "backup"
 
         monkeypatch.setattr(web_app.backup_service, "create_backup", capture_backup)
 
@@ -797,6 +797,77 @@ class TestImportEndpoints:
         assert kwargs["active_shares_count"] == 1
         assert kwargs["resource_type"] == "prompt_share"
 
+    @pytest.mark.parametrize("lookup", ["category", "tag"])
+    def test_import_replace_recovers_from_name_conflict(
+        self, api_client, api_data_service, monkeypatch, lookup
+    ):
+        from src.db.repositories.category_repository import CategoryRepository
+        from src.db.repositories.tag_repository import TagRepository
+        from src.db.session import get_db_session
+
+        repository = CategoryRepository if lookup == "category" else TagRepository
+        conflict_name = "Clash" if lookup == "category" else "clash"
+        with get_db_session() as session:
+            repository(session).create(name=conflict_name)
+
+        original_lookup = repository.get_by_name
+        missed = False
+
+        def miss_once(repo, name):
+            nonlocal missed
+            if name == conflict_name and not missed:
+                missed = True
+                return None
+            return original_lookup(repo, name)
+
+        monkeypatch.setattr(repository, "get_by_name", miss_once)
+        monkeypatch.setattr(
+            web_app.backup_service, "create_backup", lambda *_: "backup"
+        )
+        result = self._post_import(
+            api_client,
+            "replace.csv",
+            b"title,prompt,category,tags\nFirst,Body,Fresh,fresh\nSecond,Body,Clash,clash\n",
+            mode="replace",
+        )
+
+        assert missed
+        assert result["added_count"] == 2
+        assert {
+            entry["data"]["title"] for entry in api_data_service.load_prompts().values()
+        } == {"First", "Second"}
+
+    def test_import_replace_rejects_empty_upload(
+        self, api_client, api_data_service, monkeypatch
+    ):
+        def unexpected_backup(*args):
+            pytest.fail("Empty replacement should be rejected before backing up")
+
+        originals = api_data_service.load_prompts()
+        monkeypatch.setattr(web_app.backup_service, "create_backup", unexpected_backup)
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "replace"},
+            files={"file": ("replace.json", b'{"prompts": {}}', "application/json")},
+        )
+        assert response.status_code == 400
+        assert api_data_service.load_prompts() == originals
+
+    def test_import_replace_requires_backup(
+        self, api_client, api_data_service, monkeypatch
+    ):
+        originals = api_data_service.load_prompts()
+        monkeypatch.setattr(web_app.backup_service, "create_backup", lambda *_: None)
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "replace"},
+            files={
+                "file": ("replace.csv", b"title,prompt\nReplacement,Body\n", "text/csv")
+            },
+        )
+        assert response.status_code == 500
+        assert api_data_service.load_prompts() == originals
+
     def test_import_replace_rolls_back_after_staging_a_prompt(
         self, api_client, api_data_service, monkeypatch
     ):
@@ -814,7 +885,9 @@ class TestImportEndpoints:
                 granted_by="api-test-user-id",
             )
 
-        monkeypatch.setattr(web_app.backup_service, "create_backup", lambda *_: None)
+        monkeypatch.setattr(
+            web_app.backup_service, "create_backup", lambda *_: "backup"
+        )
         audit_actions = []
         monkeypatch.setattr(
             logging_service,
@@ -848,6 +921,7 @@ class TestImportEndpoints:
         )
 
         assert response.status_code == 500
+        assert response.json() == {"error": "Import failed: Unable to replace prompts."}
         assert staged_titles == ["First replacement"]
         assert api_data_service.load_prompts() == originals
         assert "New category" not in api_data_service.get_categories()
