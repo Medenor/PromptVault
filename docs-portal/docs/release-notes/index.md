@@ -9,6 +9,15 @@ Highlights from recent PromptVault releases. For the complete, unabridged histor
 
 For upgrade steps, see [Update PromptVault](../installation/update.md).
 
+## 1.18.0
+
+- **Security fix**: with authentication enabled, import, export and their statistics now require sign-in. Export and statistics cover only the prompts you can see, imported prompts belong to you, and only an admin can use Replace import. Scripts that call these routes must authenticate.
+- **Navigation**: every signed-in page shares one navigation bar, with a drawer on phones. Favorites, Shared with me and Skills have their own pages.
+- **Themes**: choose System, Light or Dark in your profile.
+- **Saving and shortcuts**: each save records the next version, with an optional change note. Press `/` or Ctrl/Cmd + K to search. New prompt is now Alt + Shift + N and history Alt + Shift + H.
+- **Fixes**: Replace import and prompt saves can no longer be left half done. The editor asks before discarding changes, and search, translations and accessibility are improved.
+- **Upgrade**: back up, rebuild the images, apply the database migration and restart.
+
 ## 1.17.1
 
 - **API fix**. Creating or deleting prompts and importing or replacing skill archives now return the expected status and rate-limit headers when rate limiting is enabled.

@@ -9,6 +9,15 @@ Highlights der letzten PromptVault-Releases. Die vollständige, ungekürzte Hist
 
 Die Schritte zum Aktualisieren finden Sie unter [PromptVault aktualisieren](../installation/update.md).
 
+## 1.18.0
+
+- **Sicherheitskorrektur**: Bei aktivierter Authentifizierung erfordern Import, Export und die zugehörige Statistik jetzt eine Anmeldung. Export und Statistik umfassen nur die Prompts, die Sie sehen können, importierte Prompts gehören Ihnen, und nur Administratoren können den Import im Modus „Ersetzen“ nutzen. Skripte, die diese Routen aufrufen, müssen sich authentifizieren.
+- **Navigation**: Alle Seiten nach der Anmeldung teilen sich eine Navigationsleiste, auf Smartphones als ausklappbares Menü. Favoriten, Mit mir geteilt und Skills haben eigene Seiten.
+- **Designs**: Wählen Sie im Profil zwischen System, Hell und Dunkel.
+- **Speichern und Tastenkürzel**: Jedes Speichern legt die nächste Version an, mit optionaler Änderungsnotiz. Mit `/` oder Strg/Cmd + K springen Sie zur Suche. Neuer Prompt ist jetzt Alt + Umschalt + N, der Verlauf Alt + Umschalt + H.
+- **Korrekturen**: Der Import im Modus „Ersetzen“ und das Speichern von Prompts bleiben nicht mehr halb ausgeführt. Der Editor fragt nach, bevor Änderungen verworfen werden, und Suche, Übersetzungen und Barrierefreiheit sind verbessert.
+- **Aktualisierung**: Sichern, Images neu bauen, Datenbankmigration anwenden und neu starten.
+
 ## 1.17.1
 
 - **API-Korrektur**. Bei aktivierter Ratenbegrenzung liefern das Erstellen und Löschen von Prompts sowie das Importieren und Ersetzen von Skill-Archiven jetzt den erwarteten HTTP-Status und die Header zur Ratenbegrenzung.

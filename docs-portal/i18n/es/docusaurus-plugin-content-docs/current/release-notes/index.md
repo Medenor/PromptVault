@@ -9,6 +9,15 @@ Aspectos destacados de las versiones recientes de PromptVault. Para el historial
 
 Consulte [Actualizar PromptVault](../installation/update.md) para ver los pasos de actualización.
 
+## 1.18.0
+
+- **Corrección de seguridad**: con la autenticación activada, la importación, la exportación y sus estadísticas requieren ahora iniciar sesión. La exportación y las estadísticas solo cubren los prompts que usted puede ver, los prompts importados le pertenecen y solo un administrador puede usar la importación en modo Reemplazar. Los scripts que llamen a estas rutas deben autenticarse.
+- **Navegación**: todas las páginas con sesión iniciada comparten una barra de navegación, con un panel lateral en el teléfono. Favoritos, Compartidos conmigo y Habilidades tienen su propia página.
+- **Temas**: elija Sistema, Claro u Oscuro en su perfil.
+- **Guardado y atajos**: cada guardado crea la versión siguiente, con una nota de cambio opcional. Pulse `/` o Ctrl/Cmd + K para buscar. Nuevo prompt pasa a Alt + Mayús + N y el historial a Alt + Mayús + H.
+- **Correcciones**: la importación en modo Reemplazar y el guardado de prompts ya no pueden quedar a medias. El editor pide confirmación antes de descartar cambios, y mejoran la búsqueda, las traducciones y la accesibilidad.
+- **Actualización**: haga una copia de seguridad, reconstruya las imágenes, aplique la migración de la base de datos y reinicie.
+
 ## 1.17.1
 
 - **Corrección de la API**. Con la limitación de solicitudes activada, la creación y eliminación de prompts y la importación y sustitución de archivos de habilidades devuelven el estado esperado y las cabeceras de limitación.

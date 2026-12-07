@@ -9,6 +9,15 @@ Points forts des versions récentes de PromptVault. Pour l'historique complet et
 
 Pour les étapes de mise à jour, consultez [Mettre à jour PromptVault](../installation/update.md).
 
+## 1.18.0
+
+- **Correctif de sécurité** : lorsque l'authentification est activée, l'import, l'export et leurs statistiques exigent désormais une connexion. L'export et les statistiques ne couvrent que les prompts que vous pouvez voir, les prompts importés vous appartiennent et seul un administrateur peut utiliser l'import en mode Remplacer. Les scripts qui appellent ces routes doivent s'authentifier.
+- **Navigation** : toutes les pages connectées partagent la même barre de navigation, avec un tiroir sur téléphone. Favoris, Partagés avec moi et Compétences ont leur propre page.
+- **Thèmes** : choisissez Système, Clair ou Sombre dans votre profil.
+- **Enregistrement et raccourcis** : chaque enregistrement crée la version suivante, avec une note de modification facultative. Appuyez sur `/` ou Ctrl/Cmd + K pour rechercher. Nouveau prompt passe à Alt + Maj + N et l'historique à Alt + Maj + H.
+- **Corrections** : l'import en mode Remplacer et l'enregistrement d'un prompt ne peuvent plus rester à moitié faits. L'éditeur demande confirmation avant d'abandonner des modifications, et la recherche, les traductions et l'accessibilité sont améliorées.
+- **Mise à jour** : sauvegardez, reconstruisez les images, appliquez la migration de base de données et redémarrez.
+
 ## 1.17.1
 
 - **Correction de l’API**. Lorsque la limitation de débit est activée, la création et la suppression de prompts ainsi que l’importation et le remplacement d’archives de compétences renvoient désormais le statut attendu et les en-têtes de limitation.
