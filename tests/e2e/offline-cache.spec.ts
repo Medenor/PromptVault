@@ -50,8 +50,7 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
     await page.waitForFunction(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
       if (!reg?.active) return false;
-      const cache = await caches.open('promptvault-static-v1');
-      return (await cache.match('/')) !== undefined;
+      return (await caches.match('/')) !== undefined;
     });
 
     // The prompt list fetched during that first visit predates the Service Worker taking
