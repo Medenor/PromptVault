@@ -317,6 +317,10 @@ class TestBulkTagUpdateOwnership:
 
 
 class TestBulkImportExport:
+    @pytest.fixture(autouse=True)
+    def _signed_in_admin(self, skill_api, skill_admin):
+        skill_api.client.headers.update(skill_admin)
+
     def _import(self, skill_api, csv: str, mode: str):
         files = {"file": ("data.csv", io.BytesIO(csv.encode()), "text/csv")}
         response = skill_api.client.post(

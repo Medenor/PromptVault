@@ -48,6 +48,7 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 ## Import/Export
 
 - `GET /import-export` — Management page
+- With authentication enabled, the three import/export routes below require sign-in. Export and stats cover only what the caller can see, imported prompts belong to the caller, and Replace mode requires an admin
 - `POST /api/export` — Export prompts (CSV/Markdown/JSON). Prompts only: skills are left out and counted in the `X-Skills-Excluded` header (and a `skills_excluded` key in JSON exports)
 - `POST /api/import` — Import prompts (Replace mode clears prompts only; skills are kept)
 - `GET /api/import-export/stats` — Import/export statistics (includes `skill_count`)

@@ -102,6 +102,11 @@ class PromptRepository(BaseRepository[Prompt]):
                     raise
             sleep(_REPLACEMENT_LOCK_RETRY_SECONDS)
 
+    def get_visible(self, user_id: str) -> list[Prompt]:
+        """Return every item the user owns, was granted, or that is legacy-public."""
+        q = self.session.query(Prompt)
+        return self._apply_visibility_filter(q, user_id, False).all()
+
     def _apply_visibility_filter(
         self,
         q,

@@ -265,10 +265,14 @@ class PromptDataService:
                 context={"data_file": self.data_file},
             ) from exc
 
-    def load_prompts(self) -> dict[int, dict]:
+    def load_prompts(self, visible_to_user_id: str | None = None) -> dict[int, dict]:
         """Load prompts from database.
 
         Converts ORM objects to dict format for backward compatibility.
+
+        Args:
+            visible_to_user_id: Only return prompts this user can see; None
+                returns every prompt.
 
         Returns:
             Dict[int, Dict]: The loaded prompts in legacy format:
@@ -284,15 +288,21 @@ class PromptDataService:
             with get_db_session() as session:
                 prompt_repo = PromptRepository(session)
                 # Skills are not prompts: export and the legacy dict API never see them
-                prompts = [p for p in prompt_repo.get_all() if p.item_type != "skill"]
+                rows = (
+                    prompt_repo.get_all()
+                    if visible_to_user_id is None
+                    else prompt_repo.get_visible(visible_to_user_id)
+                )
+                prompts = [p for p in rows if p.item_type != "skill"]
 
                 # Convert to legacy dict format
                 result = {}
                 for prompt in prompts:
                     result[prompt.id] = self._prompt_to_dict(prompt)
 
-                # Cache for next_id calculation
-                self._prompts_cache = result
+                # Cache for next_id calculation (a partial view must not feed it)
+                if visible_to_user_id is None:
+                    self._prompts_cache = result
 
                 logger.debug(
                     "Loaded prompts from database",

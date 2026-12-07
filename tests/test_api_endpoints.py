@@ -594,6 +594,10 @@ class TestCategoryAndTagEndpoints:
 class TestExportEndpoints:
     """Import/export endpoint testing."""
 
+    @pytest.fixture(autouse=True)
+    def _signed_in_admin(self, api_client, api_admin_auth_headers):
+        api_client.headers.update(api_admin_auth_headers)
+
     def test_export_prompts_csv(self, api_client):
         filename = "api_export_csv"
         response = api_client.post(
@@ -664,6 +668,10 @@ class TestExportEndpoints:
 
 class TestImportEndpoints:
     """Import scenarios for append/merge/replace and error handling."""
+
+    @pytest.fixture(autouse=True)
+    def _signed_in_admin(self, api_client, api_admin_auth_headers):
+        api_client.headers.update(api_admin_auth_headers)
 
     def _post_import(self, api_client, filename, content_bytes, mode="append"):
         files = {"file": (filename, io.BytesIO(content_bytes), "text/csv")}
@@ -898,10 +906,10 @@ class TestImportEndpoints:
         stage_prompt = api_data_service.stage_new_prompt
         staged_titles = []
 
-        def fail_second_prompt(session, data):
+        def fail_second_prompt(session, data, user_id):
             if staged_titles:
                 raise RuntimeError("Injected replacement write failure")
-            result = stage_prompt(session, data)
+            result = stage_prompt(session, data, user_id)
             staged_titles.append(data["title"])
             return result
 
@@ -999,6 +1007,10 @@ class TestImportEndpoints:
 class TestImportExportStats:
     """Stats endpoint tests."""
 
+    @pytest.fixture(autouse=True)
+    def _signed_in_admin(self, api_client, api_admin_auth_headers):
+        api_client.headers.update(api_admin_auth_headers)
+
     def test_get_import_export_stats(self, api_client):
         response = api_client.get("/api/import-export/stats")
         assert response.status_code == 200
@@ -1074,6 +1086,10 @@ class TestApiErrorPaths:
 class TestImportExportPages:
     """Coverage for import/export page rendering and branching."""
 
+    @pytest.fixture(autouse=True)
+    def _signed_in_admin(self, api_client, api_admin_auth_headers):
+        api_client.headers.update(api_admin_auth_headers)
+
     def test_import_export_page_renders(self, api_client):
         response = api_client.get("/import-export")
         assert response.status_code == 200
@@ -1114,6 +1130,10 @@ class TestImportExportPages:
 
 class TestImportMarkdownAndJson:
     """Cover Markdown and JSON import branches."""
+
+    @pytest.fixture(autouse=True)
+    def _signed_in_admin(self, api_client, api_admin_auth_headers):
+        api_client.headers.update(api_admin_auth_headers)
 
     def test_import_markdown_file(self, api_client, api_data_service):
         markdown_content = (
@@ -1499,3 +1519,66 @@ def test_bulk_delete_creates_backup(api_client_context, api_admin_auth_headers):
     assert result["success"] is True
     assert "backup_id" in result
     assert result["backup_id"] is not None
+
+
+class TestImportExportAccessControl:
+    """The bulk routes require sign-in and respect ownership."""
+
+    UPLOAD = {"file": ("data.csv", b"title,prompt\nMine,Body\n", "text/csv")}
+
+    @pytest.mark.parametrize(
+        ("method", "url", "kwargs"),
+        [
+            ("post", "/api/import", {"data": {"mode": "replace"}, "files": UPLOAD}),
+            ("post", "/api/import", {"data": {"mode": "append"}, "files": UPLOAD}),
+            ("post", "/api/export", {"data": {"format": "json"}}),
+            ("get", "/api/import-export/stats", {}),
+        ],
+    )
+    def test_anonymous_is_rejected(
+        self, api_client, api_data_service, method, url, kwargs
+    ):
+        before = api_data_service.load_prompts()
+        response = getattr(api_client, method)(url, **kwargs)
+        assert response.status_code == 401
+        assert api_data_service.load_prompts() == before
+
+    def test_non_admin_cannot_replace(
+        self, api_client, api_data_service, api_auth_headers
+    ):
+        before = api_data_service.load_prompts()
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "replace"},
+            files=self.UPLOAD,
+            headers=api_auth_headers,
+        )
+        assert response.status_code == 403
+        assert api_data_service.load_prompts() == before
+
+    @pytest.mark.parametrize("mode", ["append", "merge"])
+    def test_non_admin_sees_only_own_prompts_and_owns_imports(
+        self, api_client, api_data_service, api_auth_headers, mode
+    ):
+        # A system-owned prompt the editor cannot see; its title must not
+        # block the editor's own merge import.
+        api_data_service.create_prompt({"title": "Mine", "prompt": "Hidden"})
+
+        imported = api_client.post(
+            "/api/import",
+            data={"mode": mode},
+            files=self.UPLOAD,
+            headers=api_auth_headers,
+        )
+        assert imported.json()["added_count"] == 1
+
+        exported = api_client.post(
+            "/api/export", data={"format": "json"}, headers=api_auth_headers
+        ).json()
+        bodies = {p["data"]["prompt"] for p in exported["prompts"].values()}
+        assert bodies == {"Content 1", "Content 2", "Body"}
+
+        stats = api_client.get(
+            "/api/import-export/stats", headers=api_auth_headers
+        ).json()
+        assert stats["total_prompts"] == 3
