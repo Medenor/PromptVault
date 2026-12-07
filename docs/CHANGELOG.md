@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Replace import preserves existing prompts and share grants if writing the replacement fails. Successful replacements leave skill packages intact (#138).
+
 - Creating, editing, or reverting a prompt saves the prompt and its version history together. Revert reports the ID of the new version it created (#139).
 
 - Returning users get updated translations and other static assets after a deployment. The Service Worker refreshes cached translations in the background and keeps them available offline (#178).

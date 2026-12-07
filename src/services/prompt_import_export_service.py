@@ -3,10 +3,17 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import csv
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from src.db.repositories.prompt_repository import PromptRepository
+from src.db.session import get_db_session
 from src.services.exceptions import ImportExportError
 from src.services.logging_service import logging_service
+from src.web.models.enums import ImportMode
+
+if TYPE_CHECKING:
+    from src.services.backup_service_db import BackupService
+    from src.services.prompt_data_service_db import PromptDataService
 
 logger = logging_service.get_logger(__name__)
 
@@ -17,6 +24,64 @@ class PromptImportExportService:
     def __init__(self):
         """Initialize the PromptImportExportService."""
         pass
+
+    def ingest_prompts(
+        self,
+        prompts: list[dict[str, Any]],
+        mode: ImportMode,
+        data_service: "PromptDataService",
+        backup_service: "BackupService",
+    ) -> int:
+        """Persist imported prompts and return the number added."""
+        if mode == ImportMode.REPLACE:
+            return self._replace_prompts(prompts, data_service, backup_service)
+
+        added_count = 0
+        for data in prompts:
+            if mode == ImportMode.MERGE and any(
+                prompt.get("data", {}).get("title") == data.get("title")
+                for prompt in data_service.load_prompts().values()
+            ):
+                continue
+            data_service.create_prompt(data)
+            added_count += 1
+        return added_count
+
+    def _replace_prompts(
+        self,
+        prompts: list[dict[str, Any]],
+        data_service: "PromptDataService",
+        backup_service: "BackupService",
+    ) -> int:
+        backup_id = backup_service.create_backup("pre_replace_import")
+        if backup_id:
+            logging_service.get_audit_logger().info(
+                "Automatic backup created before replace import",
+                extra={
+                    "event": "backup.auto",
+                    "action": "backup_before_replace_import",
+                    "resource_id": "import",
+                    "backup_id": backup_id,
+                },
+            )
+
+        with get_db_session() as session:
+            PromptRepository(session).lock_for_replacement()
+            removed_shares = data_service.stage_clear_prompts(session)
+            created = [data_service.stage_new_prompt(session, data) for data in prompts]
+
+        data_service._reset_state()
+        if removed_shares:
+            logging_service.log_audit_event(
+                action="prompt.shares.destroyed_by_replace_import",
+                resource_type="prompt_share",
+                resource_id="all",
+                active_shares_count=removed_shares,
+            )
+        data_service.audit_prompts_cleared()
+        for prompt_id, details in created:
+            data_service.audit_prompt_creation(prompt_id, details)
+        return len(created)
 
     def export_to_csv(
         self, file_path: str, prompts: list[tuple[int, dict[str, Any]]]

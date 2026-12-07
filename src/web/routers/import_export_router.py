@@ -103,64 +103,6 @@ def _filter_valid_prompts(imported_prompts: list[dict]) -> list[dict]:
     return valid_prompts
 
 
-def _ingest_prompts(imported_prompts: list[dict], mode: ImportMode) -> int:
-    """Persist imported prompts according to the requested import mode.
-
-    Returns the number of prompts actually added. In REPLACE mode an automatic
-    pre-import backup is created and existing prompts are cleared first.
-    """
-    web_app = _app()
-    data_service = web_app.data_service
-    backup_service = web_app.backup_service
-    audit_logger = logging_service.get_audit_logger()
-
-    added_count = 0
-    if mode == ImportMode.REPLACE:
-        backup_id = backup_service.create_backup("pre_replace_import")
-        if backup_id:
-            audit_logger.info(
-                "Automatic backup created before replace import",
-                extra={
-                    "event": "backup.auto",
-                    "action": "backup_before_replace_import",
-                    "resource_id": "import",
-                    "backup_id": backup_id,
-                },
-            )
-
-        with get_db_session() as session:
-            active_shares_count = SharingRepository(session).count_all()
-
-        if active_shares_count:
-            logging_service.log_audit_event(
-                action="prompt.shares.destroyed_by_replace_import",
-                resource_type="prompt_share",
-                resource_id="all",
-                active_shares_count=active_shares_count,
-            )
-
-        data_service.clear_all_prompts()
-
-    for prompt_data in imported_prompts:
-        if mode == ImportMode.MERGE:
-            existing_prompts = data_service.load_prompts()
-            exists = any(
-                p.get("data", {}).get("title") == prompt_data.get("title")
-                for p in existing_prompts.values()
-            )
-            if not exists:
-                data_service.create_prompt(prompt_data)
-                added_count += 1
-        elif mode == ImportMode.REPLACE:
-            data_service.create_prompt(prompt_data)
-            added_count += 1
-        else:
-            data_service.create_prompt(prompt_data)
-            added_count += 1
-
-    return added_count
-
-
 @router.post("/export", responses={429: {"description": "Rate limit exceeded"}})
 @limiter.limit(expensive_limit)
 async def export_prompts(
@@ -325,7 +267,13 @@ async def import_prompts(
         if validated_params.validate_data:
             imported_prompts = _filter_valid_prompts(imported_prompts)
 
-        added_count = _ingest_prompts(imported_prompts, validated_params.mode)
+        web_app = _app()
+        added_count = web_app.import_export_service.ingest_prompts(
+            imported_prompts,
+            validated_params.mode,
+            web_app.data_service,
+            web_app.backup_service,
+        )
 
         if temp_file_path and os.path.exists(temp_file_path):
             os.remove(temp_file_path)

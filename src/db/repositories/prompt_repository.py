@@ -67,6 +67,15 @@ class PromptRepository(BaseRepository[Prompt]):
         """
         super().__init__(Prompt, session)
 
+    def lock_for_replacement(self) -> None:
+        """Serialize prompt and share writers until the replacement finishes."""
+        if active_dialect(self.session) == "sqlite":
+            self.session.execute(text("BEGIN IMMEDIATE"))
+        else:
+            self.session.execute(
+                text("LOCK TABLE prompts, prompt_shares IN SHARE ROW EXCLUSIVE MODE")
+            )
+
     def _apply_visibility_filter(
         self,
         q,

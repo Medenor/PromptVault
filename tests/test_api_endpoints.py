@@ -693,6 +693,7 @@ class TestImportEndpoints:
             "title,prompt,note,category,tags,favorite\n"
             "API Prompt 1,Duplicate,,Testing,,No\n"
             "Unique Merge Prompt,Body,,Docs,,Yes\n"
+            "Unique Merge Prompt,Repeated in upload,,Docs,,No\n"
         )
         result = self._post_import(
             api_client, "merge.csv", csv_content.encode("utf-8"), mode="merge"
@@ -741,12 +742,31 @@ class TestImportEndpoints:
                 granted_by="api-test-user-id",
             )
 
+        backup_calls = []
+
+        def capture_backup(backup_type):
+            backup_calls.append(backup_type)
+            assert prompt_id in api_data_service.load_prompts()
+            with get_db_session() as session:
+                assert SharingRepository(session).count_all() == 1
+            return None
+
+        monkeypatch.setattr(web_app.backup_service, "create_backup", capture_backup)
+
         audit_calls = []
         original_log_audit_event = (
             logging_service_module.logging_service.log_audit_event
         )
 
         def _capture_audit_event(*, action, **kwargs):
+            if action == "prompt.shares.destroyed_by_replace_import":
+                assert backup_calls == ["pre_replace_import"]
+                assert [
+                    entry["data"]["title"]
+                    for entry in api_data_service.load_prompts().values()
+                ] == ["Replacement Prompt"]
+                with get_db_session() as session:
+                    assert SharingRepository(session).count_all() == 0
             audit_calls.append((action, kwargs))
             return original_log_audit_event(action=action, **kwargs)
 
@@ -776,6 +796,72 @@ class TestImportEndpoints:
         _, kwargs = matching[0]
         assert kwargs["active_shares_count"] == 1
         assert kwargs["resource_type"] == "prompt_share"
+
+    def test_import_replace_rolls_back_after_staging_a_prompt(
+        self, api_client, api_data_service, monkeypatch
+    ):
+        from src.db.repositories.sharing_repository import SharingRepository
+        from src.db.session import get_db_session
+        from src.services.logging_service import logging_service
+
+        originals = api_data_service.load_prompts()
+        prompt_id = next(iter(originals))
+        with get_db_session() as session:
+            SharingRepository(session).upsert(
+                prompt_id=int(prompt_id),
+                grantee_user_id="api-test-user-id",
+                permission="read",
+                granted_by="api-test-user-id",
+            )
+
+        monkeypatch.setattr(web_app.backup_service, "create_backup", lambda *_: None)
+        audit_actions = []
+        monkeypatch.setattr(
+            logging_service,
+            "log_audit_event",
+            lambda *, action, **_: audit_actions.append(action),
+        )
+
+        stage_prompt = api_data_service.stage_new_prompt
+        staged_titles = []
+
+        def fail_second_prompt(session, data):
+            if staged_titles:
+                raise RuntimeError("Injected replacement write failure")
+            result = stage_prompt(session, data)
+            staged_titles.append(data["title"])
+            return result
+
+        monkeypatch.setattr(api_data_service, "stage_new_prompt", fail_second_prompt)
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "replace"},
+            files={
+                "file": (
+                    "replace.csv",
+                    b"title,prompt,category,tags\n"
+                    b"First replacement,Body,New category,new-tag\n"
+                    b"Second replacement,Body,,\n",
+                    "text/csv",
+                )
+            },
+        )
+
+        assert response.status_code == 500
+        assert staged_titles == ["First replacement"]
+        assert api_data_service.load_prompts() == originals
+        assert "New category" not in api_data_service.get_categories()
+        assert "new-tag" not in api_data_service.get_tags()
+        with get_db_session() as session:
+            assert (
+                SharingRepository(session).permission_for(
+                    int(prompt_id), "api-test-user-id"
+                )
+                == "read"
+            )
+        assert "prompt.shares.destroyed_by_replace_import" not in audit_actions
+        assert "prompt.clear_all" not in audit_actions
+        assert "prompt.create" not in audit_actions
 
     def test_import_csv_replace_mode_no_shares_skips_audit_event(
         self, api_client, api_data_service, monkeypatch
