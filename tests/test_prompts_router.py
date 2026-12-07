@@ -175,6 +175,47 @@ class TestOwnershipEnforcement:
         assert response.status_code == 200
 
 
+def test_save_assigns_version_numbers_and_defaults_for_blank_notes(
+    api_client, api_auth_headers
+):
+    prompt_fields = {"title": "Versioned prompt", "prompt": "Original content"}
+    created = api_client.post(
+        "/api/prompts",
+        headers=api_auth_headers,
+        data={**prompt_fields, "semantic_version": "2.0.0", "commit_message": ""},
+    )
+    assert created.status_code == 201
+    prompt_id = created.json()["prompt_id"]
+    prompt_url = f"/api/prompts/{prompt_id}"
+
+    for content, note in (
+        ("Updated content", "   "),
+        ("Final content", "Clarified wording"),
+    ):
+        saved = api_client.put(
+            prompt_url,
+            headers=api_auth_headers,
+            data={**prompt_fields, "prompt": content, "commit_message": note},
+        )
+        assert saved.status_code == 200
+
+    history = api_client.get(f"{prompt_url}/versions", headers=api_auth_headers)
+    assert history.status_code == 200
+    versions = history.json()["versions"]
+    assert [
+        (version["version_number"], version["message"], version["semantic_version"])
+        for version in versions
+    ] == [
+        (3, "Clarified wording", "2.0.0"),
+        (2, "Edited", "2.0.0"),
+        (1, "Created", "2.0.0"),
+    ]
+
+    listing = api_client.get("/api/prompts", headers=api_auth_headers)
+    assert listing.status_code == 200
+    assert listing.json()["prompts"][str(prompt_id)]["semantic_version"] == "2.0.0"
+
+
 class TestVersionDowngradeHeader:
     """update_prompt's X-Version-Downgrade response header behavior."""
 

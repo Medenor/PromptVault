@@ -19,11 +19,11 @@ Chaque page de l'application, une fois connecté, affiche la même barre supéri
 
 ## Créer un prompt {#creating-a-prompt}
 
-La création d'un prompt nécessite un titre et le contenu du prompt lui-même ; la catégorie et les tags sont facultatifs. Le premier enregistrement crée aussi la version initiale du prompt, associée à un message de commit (par défaut « Initial commit » si vous n'en fournissez pas), afin qu'elle apparaisse dès le départ dans l'[historique des versions](./versioning.md) de ce prompt.
+Pour créer un prompt, indiquez un titre et un contenu. La catégorie, les tags et la note de modification sont facultatifs. Le premier enregistrement crée la version #1 dans l’[historique des versions](./versioning.md).
 
 ## Modifier un prompt {#editing-a-prompt}
 
-Modifier le titre, le contenu, la catégorie ou les tags d'un prompt crée une nouvelle version au lieu d'écraser silencieusement l'ancienne — chaque enregistrement est tracé, et vous pouvez toujours consulter (ou revenir à) une version antérieure. Vous choisissez le message de commit pour chaque modification, de la même manière que pour la création initiale.
+Chaque modification enregistre automatiquement la version numérotée suivante. Utilisez **Qu’avez-vous modifié ? (facultatif)** pour ajouter une note à l’historique.
 
 ## Supprimer un prompt {#deleting-a-prompt}
 

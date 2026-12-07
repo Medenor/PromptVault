@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Prompt saves automatically record the next version with an optional change note. Semantic version labels are under Advanced, and the card menu explains what Copy with version label adds (#156).
 - Navigation items are real links, and the current page is marked with bold text and an underline, not color alone. The Favorites and Shared with me checkboxes are removed from the search filters (#150).
 - On phones, search and filters move into a Filters panel at the top of the library, and the New menu replaces the floating New Prompt button (#150).
 

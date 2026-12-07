@@ -5,19 +5,17 @@ sidebar_position: 1
 
 # Prompt Versioning
 
-PromptVault keeps a full, Git-like history of every prompt, so you never lose track of how a prompt evolved and can always revert to an earlier version.
+PromptVault keeps a history of each prompt so you can see how it changed and restore an earlier version.
 
 ## Automatic Versioning {#automatic-versioning}
 
-Every time you save a change to a prompt, PromptVault automatically creates a new version recording:
+Every save takes a snapshot of the prompt and assigns the next history number, starting at #1. Each version records the date, author, and change note.
 
-- A unique version ID
-- A timestamp
-- The author of the change
-- A commit message describing what changed
-- A complete snapshot of the prompt at that point in time
+Enter a note in **What did you change? (optional)** to explain your changes. A blank note gets a default: “Created” on the first save or “Edited” on later saves.
 
-You don't need to do anything to enable this — it happens on every update.
+Open **Advanced** to set a semantic version label such as `1.0.0`. Existing labels appear here when you edit a prompt. Saving a lower label shows a warning.
+
+In the prompt card’s menu, **Copy with version label** copies the prompt with its semantic version label. Set a label in **Advanced** to use this action.
 
 ## Viewing Version History {#viewing-version-history}
 
@@ -26,7 +24,7 @@ Open the version history for any prompt via:
 - The keyboard shortcut `Alt+Shift+H`
 - The "Version History" button in the prompt editor
 
-The history modal lists every version newest-first, with its commit message and metadata, a search box to find a specific version, and quick actions to compare or revert.
+The history modal lists every version newest-first, with its change note and metadata, a search box to find a specific version, and quick actions to compare or revert.
 
 ## Comparing Versions {#comparing-versions}
 

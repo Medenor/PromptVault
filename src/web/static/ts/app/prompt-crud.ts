@@ -73,6 +73,7 @@ export function showNewPromptForm(): void {
 
 function resetPromptEditorFields(tags: string[]): void {
   clearPromptFormErrors();
+  document.querySelector<HTMLDetailsElement>('#prompt-version-options')?.removeAttribute('open');
   setSelectedTags(tags);
   const tagInput = getTagInputElement();
   if (tagInput) tagInput.value = '';
@@ -138,16 +139,13 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
   const semVerValue = formData.get('semantic_version');
   const semVer = typeof semVerValue === 'string' ? semVerValue.trim() : '';
   if (semVer && !/^\d+\.\d+\.\d+$/.test(semVer)) {
-    const semVerError = document.getElementById('semantic-version-error');
-    if (semVerError) {
-      semVerError.textContent = t('validation.semanticVersionFormat');
-    }
-    const semVerInput = document.getElementById('semantic-version') as HTMLInputElement | null;
-    semVerInput?.focus();
-    return;
-  } else {
-    const semVerError = document.getElementById('semantic-version-error');
-    if (semVerError) semVerError.textContent = '';
+    const options = document.querySelector<HTMLDetailsElement>('#prompt-version-options');
+    if (options) options.open = true;
+    errors.push({
+      fieldId: 'semantic-version',
+      errorId: 'semantic-version-error',
+      messageKey: 'validation.semanticVersionFormat',
+    });
   }
 
   if (errors.length > 0) {
@@ -176,6 +174,9 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
     const responseData = (await response.json()) as { error?: string; prompt_id?: number };
 
     if (response.ok) {
+      if (response.headers.get('X-Version-Downgrade') === 'true') {
+        showNotification(t('version.downgradeWarning'), 'warning');
+      }
       if (getPromptEditorSession() === session) {
         session.baseline = submittedFields;
         if (!isEditMode && responseData.prompt_id !== undefined) {

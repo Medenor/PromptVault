@@ -5,19 +5,17 @@ sidebar_position: 1
 
 # Versionado de prompts
 
-PromptVault mantiene un historial completo, al estilo de Git, de cada prompt, para que nunca pierda de vista cómo evolucionó y siempre pueda revertir a una versión anterior.
+PromptVault guarda un historial de cada prompt para que puedas ver sus cambios y restaurar una versión anterior.
 
 ## Versionado automático {#automatic-versioning}
 
-Cada vez que guarda un cambio en un prompt, PromptVault crea automáticamente una nueva versión que registra:
+Cada vez que guardas, PromptVault conserva una copia del prompt y asigna el siguiente número del historial, empezando por el #1. Cada versión registra la fecha, el autor y la nota de cambios.
 
-- Un identificador de versión único
-- Una marca de tiempo
-- El autor del cambio
-- Un mensaje de confirmación que describe qué cambió
-- Una instantánea completa del prompt en ese momento
+Usa **¿Qué cambiaste? (opcional)** para explicar los cambios. Si dejas el campo vacío, se usa «Created» en el primer guardado o «Edited» en los siguientes.
 
-No necesita hacer nada para habilitar esto — ocurre en cada actualización.
+Abre **Opciones avanzadas** para definir una etiqueta de versión semántica como `1.0.0`. La etiqueta actual se muestra aquí al editar el prompt. Al guardar una etiqueta inferior, se muestra un aviso.
+
+En el menú de la tarjeta del prompt, **Copiar con etiqueta de versión** añade la etiqueta de versión semántica al prompt copiado. Define una etiqueta en **Opciones avanzadas** para usar esta acción.
 
 ## Ver el historial de versiones {#viewing-version-history}
 
