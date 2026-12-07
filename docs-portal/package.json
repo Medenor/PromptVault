@@ -10,7 +10,7 @@
     "build": "docusaurus build",
     "clear": "docusaurus clear",
     "typecheck": "tsc --noEmit",
-    "lint": "ESLINT_USE_FLAT_CONFIG=false eslint . --ext .ts,.tsx"
+    "lint": "eslint \"**/*.{ts,tsx}\""
   },
   "dependencies": {
     "@docusaurus/core": "^3.10.2",
@@ -22,9 +22,11 @@
     "@docusaurus/module-type-aliases": "^3.10.2",
     "@docusaurus/tsconfig": "^3.10.2",
     "@docusaurus/types": "^3.10.2",
+    "@eslint/js": "^10.0.1",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.0.0",
-    "eslint": "^8.57.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "gray-matter": "^4.0.3",
     "tsx": "^4.23.15",
     "typescript": "^5.6.0"
