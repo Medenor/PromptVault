@@ -7,37 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-07
+
 ### Added
 
 - Profile offers System, Light, and Dark themes. The account saves the choice, and sign-in pages use the browser’s last choice (#55).
 - One navigation shell on every signed-in page, with a top bar, a Settings menu, an Account menu, and a drawer on phones. It replaces the separate headers and the “Back to main menu” links (#150).
 - Favorites, Shared with me, and Skills are their own pages (`/favorites`, `/shared`, `/skills`). They keep their view on reload, open in a new tab, and work with Back and Forward (#150).
+- Press `/` or Ctrl/Cmd + K to focus search (#144).
 
 ### Changed
 
+- New prompt is now Alt + Shift + N and version history Alt + Shift + H, so they no longer clash with browser shortcuts (#144).
 - Prompt saves automatically record the next version with an optional change note. Semantic version labels are under Advanced, and the card menu explains what Copy with version label adds (#156).
 - Navigation items are real links, and the current page is marked with bold text and an underline, not color alone. The Favorites and Shared with me checkboxes are removed from the search filters (#150).
 - On phones, search and filters move into a Filters panel at the top of the library, and the New menu replaces the floating New Prompt button (#150).
 
 ### Security
 
-- With authentication enabled, import, export, and their statistics require sign-in. Export and statistics cover only the prompts you can see, imported prompts belong to you, and only an admin can use Replace import.
+- With authentication enabled, import, export, and their statistics require sign-in. Export and statistics cover only the prompts you can see, imported prompts belong to you, and only an admin can use Replace import. API clients must now authenticate on these routes (GHSA-rwqv-vpfr-3rh7).
 
 ### Fixed
 
 - Replace import preserves existing prompts and share grants if writing the replacement fails. Replace requires at least one usable prompt and a successful backup. Skill packages and their share grants are preserved (#138, #192).
-
 - Creating, editing, or reverting a prompt saves the prompt and its version history together. Revert reports the ID of the new version it created (#139).
-
 - Returning users get updated translations and other static assets after a deployment. The Service Worker refreshes cached translations in the background and keeps them available offline (#178).
-
 - Revert, history, sharing, and backup dialogs clarify which prompt or data is affected. Empty backup lists hide Delete All, and the system account is protected from deletion (#146).
-
 - Improved contrast, target sizes, accessible labels, and version selection cues on sign-in, library, and management pages (#149).
 - Localized missing UI labels and empty states in all four languages and corrected French result counts. An empty search now shows one message with the query and offers actions to clear filters or create a prompt (#148).
 - The prompt editor asks before discarding unsaved changes, including when you change filters, press Back, or leave the page (#143).
 - Prompt search and listing resume automatically after inactivity when the session can still be renewed. Overlapping requests share a single token refresh and retry their reads.
 - Production update and rollback commands use the production environment file and verify database access from the web container. Docker Compose disables the Uvicorn file watcher by default.
+- Search results and their totals now agree (#140).
+- Changing filters quickly no longer lets an older request overwrite the prompt list, and Load More keeps the current filters (#137).
+- The editor refreshes its character counters when it opens, no longer turns half-typed text into a tag when it loses focus, and the login page drops a hard-coded hint (#147).
 
 ## [1.17.1] - 2026-11-25
 
