@@ -160,9 +160,7 @@ async def list_prompts(
 
     prompts_dict = {}
     for prompt, _match_context in prompts:
-        prompt_dict = _prompt_to_dict(prompt, viewer=user, session=db)
-        prompt_dict.pop("semantic_version", None)
-        prompts_dict[str(prompt.id)] = prompt_dict
+        prompts_dict[str(prompt.id)] = _prompt_to_dict(prompt, viewer=user, session=db)
 
     result = _build_pagination_envelope(prompts_dict, page, limit, total_count)
 

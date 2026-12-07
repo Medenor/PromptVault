@@ -1,10 +1,10 @@
 # Version Control Documentation
 
-PromptVault includes a robust, Git-like version control system for all prompts, ensuring full traceability and a clear history of changes. This documentation covers how to use the version control features effectively.
+PromptVault records each prompt save in its version history so you can review changes and restore an earlier version.
 
 ## Overview
 
-Every time you update a prompt in PromptVault, a new version is automatically created with complete metadata including timestamp, author, and commit message. This ensures you never lose track of how your prompts evolved and can easily revert to previous versions if needed.
+The first save creates version #1. Each later save assigns the next version number automatically.
 
 ## Key Features
 
@@ -12,10 +12,10 @@ Every time you update a prompt in PromptVault, a new version is automatically cr
 
 Every update to a prompt automatically creates a new version with:
 
-- **Unique Version ID**: A UUID identifier for reliable tracking
+- **Version number** shown in the history
 - **Timestamp**: When the version was created
 - **Author**: Who made the change
-- **Commit Message**: A description of what changed and why
+- **Change note** describing what changed
 - **Complete Snapshot**: Full copy of the prompt data at that point in time
 
 ### Version History View
@@ -28,7 +28,7 @@ Access the version history of any prompt through:
 The version history modal displays:
 
 - List of all versions in chronological order (newest first)
-- Commit messages and metadata for each version
+- Change notes and metadata for each version
 - Search functionality to find specific versions
 - Quick actions for comparison and revert
 
@@ -131,9 +131,14 @@ The interface will automatically match your application language preference.
 When you edit a prompt and save it:
 
 1. Make your changes to the prompt title, content, category, tags, or notes
-2. Enter a descriptive commit message (e.g., "Improved clarity in instructions")
-3. Click "Save"
-4. A new version is automatically created with your changes and commit message
+2. Optionally add a note under **What did you change?**
+3. Click **Save**. The next version is created with your note. A blank note is saved as “Created” on the first save or “Edited” on later saves.
+
+### Setting or Copying a Version Label
+
+Open **Advanced** in the editor to see or set a semantic version label such as `1.0.0`. Saving a lower label shows a warning.
+
+Choose **Copy with version label** from the prompt card’s menu to copy the prompt with its semantic version label. Set a label in **Advanced** to use this action.
 
 ### Viewing Version History
 
@@ -141,8 +146,8 @@ To view all versions of a prompt:
 
 1. Open the prompt in the editor
 2. Press `Alt+Shift+H`, or click "Version History"
-3. Browse the list of versions with their commit messages and timestamps
-4. Use the search box to filter versions by commit message
+3. Browse the list of versions with their change notes and timestamps
+4. Use the search box to filter versions by change note
 
 ### Comparing Versions
 
@@ -166,9 +171,9 @@ To restore a prompt to a previous state:
 
 ## Best Practices
 
-### Commit Messages
+### Change Notes
 
-Write clear, descriptive commit messages that explain **why** you made changes, not just **what** changed:
+A change note can explain why you made an edit.
 
 - **Good**: "Simplified language for better AI understanding"
 - **Good**: "Added examples to clarify expected output format"
@@ -189,7 +194,7 @@ Use the revert feature when:
 - Compare adjacent versions to see incremental changes
 - Compare distant versions to see the full evolution
 - Use character-level diff to spot subtle changes like punctuation
-- Review the commit messages to understand the context of changes
+- Review the change notes to understand the context of changes
 
 ## Integration with Other Features
 

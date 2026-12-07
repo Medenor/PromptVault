@@ -19,11 +19,11 @@ Todas las páginas de la aplicación con la sesión iniciada muestran la misma b
 
 ## Crear un prompt {#creating-a-prompt}
 
-Crear un prompt requiere un título y el propio contenido del prompt; la categoría y las etiquetas son opcionales. El primer guardado también crea la versión inicial del prompt, registrada con un mensaje de commit (por defecto "Initial commit" si no proporcionas uno), para que aparezca desde el principio en el [historial de versiones](./versioning.md) de ese prompt.
+Para crear un prompt, escribe un título y su contenido. La categoría, las etiquetas y la nota de cambios son opcionales. El primer guardado crea la versión #1 en el [historial de versiones](./versioning.md).
 
 ## Editar un prompt {#editing-a-prompt}
 
-Editar el título, contenido, categoría o etiquetas de un prompt crea una nueva versión en lugar de sobrescribir silenciosamente la anterior — cada guardado queda registrado, y siempre puedes consultar (o volver a) una versión anterior. Eliges el mensaje de commit para cada edición, igual que en la creación inicial.
+Cada edición guarda la siguiente versión numerada automáticamente. Usa **¿Qué cambiaste? (opcional)** para añadir una nota al historial.
 
 ## Eliminar un prompt {#deleting-a-prompt}
 

@@ -20,6 +20,7 @@ export function clearPromptFormErrors(): void {
     'prompt-content-error',
     'prompt-tags-error',
     'commit-message-error',
+    'semantic-version-error',
   ];
   errorFields.forEach((id) => {
     const el = document.getElementById(id);
@@ -35,6 +36,7 @@ export function clearPromptFormErrors(): void {
     'prompt-tags',
     'prompt-tags-input',
     'commit-message',
+    'semantic-version',
   ];
   inputs.forEach((id) => {
     const field = document.getElementById(id);
