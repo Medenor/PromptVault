@@ -10,7 +10,11 @@ Extracted from the original ``app.py`` god-file. Contains:
 - ``POST /import``              import prompts from an uploaded file
 - ``GET  /import-export/stats`` current import/export statistics
 
-Route paths, methods, response shapes, and status codes are unchanged. The
+All three routes require a signed-in user when authentication is enabled.
+Export and stats cover only what that user can see, imported prompts belong to
+them, and Replace mode is limited to admins.
+
+The
 router is mounted under ``/api`` by ``routing_setup``, yielding the original
 ``/api/export``, ``/api/import``, and ``/api/import-export/stats`` paths.
 
@@ -24,17 +28,20 @@ import json
 import os
 from datetime import datetime
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
 
+from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.sharing_repository import SharingRepository
 from src.db.session import get_db_session
 from src.services.exceptions import ImportExportError
 from src.services.logging_service import logging_service
+from src.web.dependencies.auth import get_user_or_bypass
 from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models import ExportFormat, ExportRequest, ImportMode, ImportRequest
+from src.web.routers.prompts_search_router import _visibility_scope
 from src.web.validators import (
     create_secure_temp_file,
     get_file_extension_from_format,
@@ -47,10 +54,12 @@ router = APIRouter(tags=["Legacy"])
 SKILLS_EXCLUDED_HEADER = "X-Skills-Excluded"
 
 
-def _count_skills() -> int:
-    """Return how many skills exist; bulk import/export never touch them (FR-024a)."""
+def _count_skills(visible_to_user_id: str | None) -> int:
+    """Return how many skills are visible; bulk import/export never touch them (FR-024a)."""
     with get_db_session() as session:
-        return PromptRepository(session).count(item_type="skill")
+        return PromptRepository(session).count(
+            item_type="skill", visible_to_user_id=visible_to_user_id
+        )
 
 
 def _app():
@@ -112,6 +121,7 @@ async def export_prompts(
     filename: str = Form("promptvault_export"),
     include_favorites: bool = Form(False),
     include_metadata: bool = Form(True),
+    user: User | None = Depends(get_user_or_bypass),
 ):
     """Export prompts in specified format with validation and secure file handling."""
     web_app = _app()
@@ -146,8 +156,9 @@ async def export_prompts(
             include_metadata=include_metadata,
         )
 
-        prompts = data_service.load_prompts()  # prompts only: skills are excluded
-        skills_excluded = _count_skills()
+        scope = _visibility_scope(user)
+        prompts = data_service.load_prompts(scope)  # prompts only: skills are excluded
+        skills_excluded = _count_skills(scope)
         if validated_data.include_favorites:
             prompts = {
                 k: v
@@ -232,6 +243,7 @@ async def import_prompts(
     file: UploadFile = File(...),
     mode: str = Form("append"),
     validate_data: bool = Form(True),
+    user: User | None = Depends(get_user_or_bypass),
 ):
     """Import prompts from uploaded file with comprehensive security validation."""
     record_validation_event = _app().record_validation_event
@@ -242,6 +254,17 @@ async def import_prompts(
             mode=ImportMode(mode.lower()),
             validate_data=validate_data,
         )
+
+        # user is None only when authentication is disabled
+        if (
+            validated_params.mode == ImportMode.REPLACE
+            and user is not None
+            and user.role != "admin"
+        ):
+            return JSONResponse(
+                status_code=403,
+                content={"error": "Only an admin can use Replace import."},
+            )
 
         is_valid, error_message = await validate_upload_file(file)
         if not is_valid:
@@ -275,6 +298,8 @@ async def import_prompts(
                 validated_params.mode,
                 web_app.data_service,
                 web_app.backup_service,
+                user_id=user.id if user else None,
+                visible_to_user_id=_visibility_scope(user),
             )
         except ImportExportError as exc:
             record_validation_event(
@@ -326,11 +351,14 @@ async def import_prompts(
 
 
 @router.get("/import-export/stats")
-async def get_import_export_stats():
+async def get_import_export_stats(
+    user: User | None = Depends(get_user_or_bypass),
+):
     """Get current import/export statistics"""
     data_service = _app().data_service
     try:
-        prompts = data_service.load_prompts()
+        scope = _visibility_scope(user)
+        prompts = data_service.load_prompts(scope)
 
         total_prompts = len(prompts)
         favorite_prompts = 0
@@ -347,10 +375,13 @@ async def get_import_export_stats():
                 all_tags.update(prompt_tags)
 
         with get_db_session() as session:
-            active_shares_count = SharingRepository(session).count_all(
-                item_type="prompt"
+            # The count feeds the Replace warning, which only admins can act on
+            active_shares_count = (
+                SharingRepository(session).count_all(item_type="prompt")
+                if scope is None
+                else 0
             )
-            skill_count = PromptRepository(session).count(item_type="skill")
+        skill_count = _count_skills(scope)
 
         return JSONResponse(
             content={

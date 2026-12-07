@@ -7,6 +7,8 @@
 import json
 from pathlib import Path
 
+from src.web.dependencies.auth import get_user_or_bypass
+
 
 def test_monitor_tracks_prompt_validation(api_client_context, tmp_path):
     """Ensure validation monitor records successes and failures for prompts."""
@@ -70,9 +72,15 @@ def test_monitor_tracks_prompt_validation(api_client_context, tmp_path):
     assert on_disk["recent_failures"], "Recent failures should be persisted to disk"
 
 
-def test_monitor_records_import_upload_failures(api_client_context, tmp_path):
+def test_monitor_records_import_upload_failures(
+    api_client_context, tmp_path, monkeypatch
+):
     """Ensure upload validation failures are captured in monitoring."""
     client = api_client_context["client"]
+    # Upload validation is what is under test, not sign-in
+    monkeypatch.setitem(
+        client.app.dependency_overrides, get_user_or_bypass, lambda: None
+    )
 
     bad_file = tmp_path / "payload.exe"
     bad_file.write_text("binary-content")

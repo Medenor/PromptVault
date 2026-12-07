@@ -31,19 +31,26 @@ class PromptImportExportService:
         mode: ImportMode,
         data_service: "PromptDataService",
         backup_service: "BackupService",
+        user_id: str | None = None,
+        visible_to_user_id: str | None = None,
     ) -> int:
-        """Persist imported prompts and return the number added."""
+        """Persist imported prompts and return the number added.
+
+        New prompts belong to ``user_id`` (the system user when None). Merge
+        mode compares titles only against what ``visible_to_user_id`` can see.
+        Authorizing Replace mode is the caller's responsibility.
+        """
         if mode == ImportMode.REPLACE:
-            return self._replace_prompts(prompts, data_service, backup_service)
+            return self._replace_prompts(prompts, data_service, backup_service, user_id)
 
         added_count = 0
         for data in prompts:
             if mode == ImportMode.MERGE and any(
                 prompt.get("data", {}).get("title") == data.get("title")
-                for prompt in data_service.load_prompts().values()
+                for prompt in data_service.load_prompts(visible_to_user_id).values()
             ):
                 continue
-            data_service.create_prompt(data)
+            data_service.add_new_prompt(data, user_id)
             added_count += 1
         return added_count
 
@@ -52,6 +59,7 @@ class PromptImportExportService:
         prompts: list[dict[str, Any]],
         data_service: "PromptDataService",
         backup_service: "BackupService",
+        user_id: str | None,
     ) -> int:
         if not prompts:
             raise ImportExportError(
@@ -80,7 +88,8 @@ class PromptImportExportService:
                 removed_shares = data_service.stage_clear_prompts(session)
                 failure_event = "prompt.create.failure"
                 created = [
-                    data_service.stage_new_prompt(session, data) for data in prompts
+                    data_service.stage_new_prompt(session, data, user_id)
+                    for data in prompts
                 ]
                 failure_event = "import.replace.failure"
         except Exception as exc:

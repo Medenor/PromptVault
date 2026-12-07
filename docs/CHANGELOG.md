@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Navigation items are real links, and the current page is marked with bold text and an underline, not color alone. The Favorites and Shared with me checkboxes are removed from the search filters (#150).
 - On phones, search and filters move into a Filters panel at the top of the library, and the New menu replaces the floating New Prompt button (#150).
 
+### Security
+
+- With authentication enabled, import, export, and their statistics require sign-in. Export and statistics cover only the prompts you can see, imported prompts belong to you, and only an admin can use Replace import.
+
 ### Fixed
 
 - Replace import preserves existing prompts and share grants if writing the replacement fails. Replace requires at least one usable prompt and a successful backup. Skill packages and their share grants are preserved (#138, #192).
