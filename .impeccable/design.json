@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T19:02:31Z",
+  "generatedAt": "2026-12-07T09:41:25.493Z",
   "title": "Design System: PromptVault",
   "extensions": {
     "colorMeta": {
@@ -212,7 +212,7 @@
       },
       {
         "name": "The Contrast Floor Rule",
-        "body": "Text and interactive boundaries meet WCAG 2.1 AA. Reach for the 700 step on light backgrounds, not the 500 step.",
+        "body": "Text and interactive boundaries meet WCAG 2.1 AA (4.5:1 text, 3:1 UI). Reach for the 700 step on light backgrounds, not the 500 step.",
         "section": "colors"
       },
       {
@@ -227,7 +227,7 @@
       },
       {
         "name": "The Overlay-Only Shadow Rule",
-        "body": "A shadow means this sits above the page. Do not put shadows on resting cards, inputs, or buttons.",
+        "body": "A shadow means \"this sits above the page.\" Do not put shadows on resting cards, inputs, or buttons.",
         "section": "elevation"
       },
       {
@@ -247,7 +247,7 @@
       "Do use `focus-visible` styling and the 3px Focus Blue outline on every interactive element.",
       "Do ship every new UI string through i18n and check it in light and dark mode.",
       "Do reuse the components exported from `../src/web/static/ts/components/index.ts` before writing new markup.",
-      "Do render every signed-in page through the one `macros/app_shell.html` shell, and mark the current location with `aria-current` plus a bold, underlined or checked cue."
+      "Do render every signed-in page through the one `../src/web/templates/macros/app_shell.html` shell, and mark the current location with `aria-current` plus a bold, underlined or checked cue."
     ],
     "donts": [
       "Don't add shadows to resting cards, inputs or buttons.",
