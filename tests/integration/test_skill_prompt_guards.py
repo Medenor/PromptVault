@@ -359,6 +359,18 @@ class TestBulkImportExport:
         assert "Exported prompt" in titles
         assert "Guarded skill" not in titles
 
+    def test_stats_exclude_skill_shares_from_replace_warning(self, skill_api, skill_id):
+        from src.db.repositories.sharing_repository import SharingRepository
+        from src.db.session import get_db_session
+
+        with get_db_session() as session:
+            shares = SharingRepository(session)
+            shares.upsert(skill_id, "skill-owner-id", "read", "skill-owner-id")
+
+        stats = skill_api.client.get("/api/import-export/stats").json()
+        assert stats["skill_count"] == 1
+        assert stats["active_shares_count"] == 0
+
     def test_stats_count_skills_apart_from_prompts(
         self, skill_api, skill_admin, skill_id
     ):

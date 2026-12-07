@@ -31,6 +31,7 @@ from pydantic import ValidationError
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.sharing_repository import SharingRepository
 from src.db.session import get_db_session
+from src.services.exceptions import ImportExportError
 from src.services.logging_service import logging_service
 from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models import ExportFormat, ExportRequest, ImportMode, ImportRequest
@@ -101,64 +102,6 @@ def _filter_valid_prompts(imported_prompts: list[dict]) -> list[dict]:
         if prompt.get("title") and prompt.get("prompt"):
             valid_prompts.append(prompt)
     return valid_prompts
-
-
-def _ingest_prompts(imported_prompts: list[dict], mode: ImportMode) -> int:
-    """Persist imported prompts according to the requested import mode.
-
-    Returns the number of prompts actually added. In REPLACE mode an automatic
-    pre-import backup is created and existing prompts are cleared first.
-    """
-    web_app = _app()
-    data_service = web_app.data_service
-    backup_service = web_app.backup_service
-    audit_logger = logging_service.get_audit_logger()
-
-    added_count = 0
-    if mode == ImportMode.REPLACE:
-        backup_id = backup_service.create_backup("pre_replace_import")
-        if backup_id:
-            audit_logger.info(
-                "Automatic backup created before replace import",
-                extra={
-                    "event": "backup.auto",
-                    "action": "backup_before_replace_import",
-                    "resource_id": "import",
-                    "backup_id": backup_id,
-                },
-            )
-
-        with get_db_session() as session:
-            active_shares_count = SharingRepository(session).count_all()
-
-        if active_shares_count:
-            logging_service.log_audit_event(
-                action="prompt.shares.destroyed_by_replace_import",
-                resource_type="prompt_share",
-                resource_id="all",
-                active_shares_count=active_shares_count,
-            )
-
-        data_service.clear_all_prompts()
-
-    for prompt_data in imported_prompts:
-        if mode == ImportMode.MERGE:
-            existing_prompts = data_service.load_prompts()
-            exists = any(
-                p.get("data", {}).get("title") == prompt_data.get("title")
-                for p in existing_prompts.values()
-            )
-            if not exists:
-                data_service.create_prompt(prompt_data)
-                added_count += 1
-        elif mode == ImportMode.REPLACE:
-            data_service.create_prompt(prompt_data)
-            added_count += 1
-        else:
-            data_service.create_prompt(prompt_data)
-            added_count += 1
-
-    return added_count
 
 
 @router.post("/export", responses={429: {"description": "Rate limit exceeded"}})
@@ -325,10 +268,21 @@ async def import_prompts(
         if validated_params.validate_data:
             imported_prompts = _filter_valid_prompts(imported_prompts)
 
-        added_count = _ingest_prompts(imported_prompts, validated_params.mode)
-
-        if temp_file_path and os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
+        web_app = _app()
+        try:
+            added_count = web_app.import_export_service.ingest_prompts(
+                imported_prompts,
+                validated_params.mode,
+                web_app.data_service,
+                web_app.backup_service,
+            )
+        except ImportExportError as exc:
+            record_validation_event(
+                endpoint="/api/import", success=False, errors=[exc.user_message]
+            )
+            return JSONResponse(
+                status_code=exc.http_status, content={"error": exc.user_message}
+            )
 
         record_validation_event(
             endpoint="/api/import",
@@ -353,8 +307,6 @@ async def import_prompts(
         )
 
     except ValidationError as e:
-        if temp_file_path and os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
         record_validation_event(
             endpoint="/api/import",
             success=False,
@@ -365,11 +317,12 @@ async def import_prompts(
             content={"error": "Validation failed", "details": e.errors()},
         )
     except Exception as e:
-        if temp_file_path and os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
         return JSONResponse(
             status_code=500, content={"error": f"Import failed: {str(e)}"}
         )
+    finally:
+        if temp_file_path and os.path.exists(temp_file_path):
+            os.remove(temp_file_path)
 
 
 @router.get("/import-export/stats")
@@ -394,7 +347,9 @@ async def get_import_export_stats():
                 all_tags.update(prompt_tags)
 
         with get_db_session() as session:
-            active_shares_count = SharingRepository(session).count_all()
+            active_shares_count = SharingRepository(session).count_all(
+                item_type="prompt"
+            )
             skill_count = PromptRepository(session).count(item_type="skill")
 
         return JSONResponse(

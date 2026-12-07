@@ -17,6 +17,8 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy.orm import Session
+
 from src.db.models import Category, Prompt, PromptVersion, User
 from src.db.repositories import (
     CategoryRepository,
@@ -428,63 +430,12 @@ class PromptDataService:
             int: The ID of the new prompt
         """
         try:
-            data = self._normalize_prompt_payload(data.copy())
-            commit_message = data.pop("commit_message", "Initial commit")
-
             with get_db_session() as session:
-                prompt_repo = PromptRepository(session)
-                version_repo = VersionRepository(session)
-                category_repo = CategoryRepository(session)
-                tag_repo = TagRepository(session)
+                prompt_id, audit_details = self.stage_new_prompt(session, data, user_id)
 
-                # Get or create category
-                category_name = data.get("category", "No category")
-                category = category_repo.get_or_create(category_name)
-
-                # Get or create tags
-                tag_names = data.pop("tags", [])
-                tags = tag_repo.get_or_create_many(tag_names)
-
-                # Get user (specified user_id or default system user)
-                if user_id:
-                    user = session.query(User).filter_by(id=user_id).first()
-                else:
-                    user = session.query(User).filter_by(username="system").first()
-
-                # Create prompt
-                prompt = prompt_repo.create(
-                    title=data["title"],
-                    prompt=data["prompt"],
-                    category_id=category.id,
-                    note=data.get("note", ""),
-                    favorite=data.get("favorite", False),
-                    user_id=user.id if user else None,
-                    item_type="prompt",
-                )
-
-                # Add tags
-                prompt.tags.extend(tags)
-                session.flush()
-
-                version = version_repo.append_main_version(
-                    prompt,
-                    author=user.username if user else "system",
-                    message=commit_message,
-                )
-
-                logging_service.log_audit_event(
-                    action="prompt.create",
-                    resource_type="prompt",
-                    resource_id=str(prompt.id),
-                    title=data.get("title"),
-                    version_id=version.version_id,
-                    commit_message=commit_message,
-                )
-
-                # Invalidate cache
-                self._prompts_cache = None
-
-                return prompt.id
+            self._prompts_cache = None
+            self.audit_prompt_creation(prompt_id, audit_details)
+            return prompt_id
 
         except Exception as exc:
             logger.error(
@@ -495,6 +446,68 @@ class PromptDataService:
             raise DataPersistenceError(
                 "Could not create prompt in database.", context={"data": data}
             ) from exc
+
+    def stage_new_prompt(
+        self, session: Session, data: dict[str, Any], user_id: str | None = None
+    ) -> tuple[int, dict[str, Any]]:
+        """Write a prompt and its initial history in the caller's transaction."""
+        data = self._normalize_prompt_payload(data.copy())
+        commit_message = data.pop("commit_message", "Initial commit")
+
+        prompt_repo = PromptRepository(session)
+        version_repo = VersionRepository(session)
+        category_repo = CategoryRepository(session)
+        tag_repo = TagRepository(session)
+
+        # Get or create category
+        category_name = data.get("category", "No category")
+        category = category_repo.get_or_create(category_name)
+
+        # Get or create tags
+        tag_names = data.pop("tags", [])
+        tags = tag_repo.get_or_create_many(tag_names)
+
+        # Get user (specified user_id or default system user)
+        if user_id:
+            user = session.query(User).filter_by(id=user_id).first()
+        else:
+            user = session.query(User).filter_by(username="system").first()
+
+        # Create prompt
+        prompt = prompt_repo.create(
+            title=data["title"],
+            prompt=data["prompt"],
+            category_id=category.id,
+            note=data.get("note", ""),
+            favorite=data.get("favorite", False),
+            user_id=user.id if user else None,
+            item_type="prompt",
+        )
+
+        # Add tags
+        prompt.tags.extend(tags)
+        session.flush()
+
+        version = version_repo.append_main_version(
+            prompt,
+            author=user.username if user else "system",
+            message=commit_message,
+        )
+
+        return prompt.id, {
+            "title": data["title"],
+            "version_id": version.version_id,
+            "commit_message": commit_message,
+        }
+
+    @staticmethod
+    def audit_prompt_creation(prompt_id: int, details: dict[str, Any]) -> None:
+        logging_service.log_audit_event(
+            action="prompt.create",
+            resource_type="prompt",
+            resource_id=str(prompt_id),
+            **details,
+        )
 
     def update_prompt(
         self,
@@ -690,32 +703,27 @@ class PromptDataService:
             "failed_count": len(failed_ids),
         }
 
-    def clear_all_prompts(self) -> bool:
-        """Clear all prompts and reset the data service to initial state.
+    def stage_clear_prompts(self, session: Session) -> int:
+        """Delete prompts in the caller's transaction and count their share grants."""
+        prompt_repo = PromptRepository(session)
+        removed_shares = 0
+        for prompt in prompt_repo.get_all():
+            if prompt.item_type == "skill":
+                continue
+            share_count = len(prompt.shares)
+            if prompt_repo.delete(prompt.id):
+                removed_shares += share_count
+        return removed_shares
 
-        Returns:
-            bool: True if successful, False otherwise
-        """
+    def clear_all_prompts(self) -> bool:
+        """Clear all prompts and reset the data service to initial state."""
         try:
             with get_db_session() as session:
-                prompt_repo = PromptRepository(session)
-                prompts = [p for p in prompt_repo.get_all() if p.item_type != "skill"]
+                self.stage_clear_prompts(session)
 
-                for prompt in prompts:
-                    prompt_repo.delete(prompt.id)
-
-                logging_service.log_audit_event(
-                    action="prompt.clear_all",
-                    resource_type="prompt",
-                    resource_id="all",
-                )
-
-                # Invalidate caches
-                self._prompts_cache = None
-                self._categories_cache = None
-                self._tags_cache = None
-
-                return True
+            self._reset_state()
+            self.audit_prompts_cleared()
+            return True
 
         except Exception as exc:
             logger.error(
@@ -726,6 +734,14 @@ class PromptDataService:
             raise DataPersistenceError(
                 "Unable to clear prompt storage.", context={}
             ) from exc
+
+    @staticmethod
+    def audit_prompts_cleared() -> None:
+        logging_service.log_audit_event(
+            action="prompt.clear_all",
+            resource_type="prompt",
+            resource_id="all",
+        )
 
     def get_prompt_data(self, prompt_id: int) -> dict[str, Any]:
         """Get the current data for a prompt.

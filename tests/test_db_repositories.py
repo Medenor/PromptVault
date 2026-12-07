@@ -22,11 +22,16 @@ Each test class focuses on one repository and covers:
 Target: 90%+ repository coverage
 """
 
+from contextlib import nullcontext
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
 import pytest
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from src.db.models import Category, Tag
 from src.db.repositories import (
+    PromptRepository,
     TagRepository,
 )
 
@@ -1998,6 +2003,13 @@ class TestTagRepository:
     # TRANSACTION/CONCURRENCY
     # ========================================================================
 
+    def test_new_tag_get_or_create_rolls_back_with_outer_transaction(
+        self, tag_repo, test_db_session
+    ):
+        tag_repo.get_or_create("uncommitted")
+        test_db_session.rollback()
+        assert tag_repo.get_by_name("uncommitted") is None
+
     def test_create_handles_integrity_error_on_conflict(
         self, tag_repo, test_db_session
     ):
@@ -2024,3 +2036,26 @@ class TestTagRepository:
         tag = tag_repo.create(name="second")
         test_db_session.flush()
         assert tag.name == "second"
+
+
+@pytest.mark.parametrize(
+    ("sqlstates", "attempts", "raises"),
+    [
+        (["55P03", None], 2, False),  # busy once, then free
+        (["57014"], 1, True),  # any other error is not retried
+    ],
+)
+def test_replacement_lock_retries_only_busy_tables(sqlstates, attempts, raises):
+    session = MagicMock()
+    session.get_bind.return_value.dialect.name = "postgresql"
+    session.begin_nested.return_value.__exit__.return_value = False
+    session.execute.side_effect = [
+        OperationalError("LOCK", {}, SimpleNamespace(sqlstate=state)) if state else None
+        for state in sqlstates
+    ]
+
+    expected = pytest.raises(OperationalError) if raises else nullcontext()
+    with expected:
+        PromptRepository(session).lock_for_replacement()
+
+    assert session.execute.call_count == attempts

@@ -693,6 +693,7 @@ class TestImportEndpoints:
             "title,prompt,note,category,tags,favorite\n"
             "API Prompt 1,Duplicate,,Testing,,No\n"
             "Unique Merge Prompt,Body,,Docs,,Yes\n"
+            "Unique Merge Prompt,Repeated in upload,,Docs,,No\n"
         )
         result = self._post_import(
             api_client, "merge.csv", csv_content.encode("utf-8"), mode="merge"
@@ -741,12 +742,31 @@ class TestImportEndpoints:
                 granted_by="api-test-user-id",
             )
 
+        backup_calls = []
+
+        def capture_backup(backup_type):
+            backup_calls.append(backup_type)
+            assert prompt_id in api_data_service.load_prompts()
+            with get_db_session() as session:
+                assert SharingRepository(session).count_all() == 1
+            return "backup"
+
+        monkeypatch.setattr(web_app.backup_service, "create_backup", capture_backup)
+
         audit_calls = []
         original_log_audit_event = (
             logging_service_module.logging_service.log_audit_event
         )
 
         def _capture_audit_event(*, action, **kwargs):
+            if action == "prompt.shares.destroyed_by_replace_import":
+                assert backup_calls == ["pre_replace_import"]
+                assert [
+                    entry["data"]["title"]
+                    for entry in api_data_service.load_prompts().values()
+                ] == ["Replacement Prompt"]
+                with get_db_session() as session:
+                    assert SharingRepository(session).count_all() == 0
             audit_calls.append((action, kwargs))
             return original_log_audit_event(action=action, **kwargs)
 
@@ -776,6 +796,146 @@ class TestImportEndpoints:
         _, kwargs = matching[0]
         assert kwargs["active_shares_count"] == 1
         assert kwargs["resource_type"] == "prompt_share"
+
+    @pytest.mark.parametrize("lookup", ["category", "tag"])
+    def test_import_replace_recovers_from_name_conflict(
+        self, api_client, api_data_service, monkeypatch, lookup
+    ):
+        from src.db.repositories.category_repository import CategoryRepository
+        from src.db.repositories.tag_repository import TagRepository
+        from src.db.session import get_db_session
+
+        repository = CategoryRepository if lookup == "category" else TagRepository
+        conflict_name = "Clash" if lookup == "category" else "clash"
+        with get_db_session() as session:
+            repository(session).create(name=conflict_name)
+
+        original_lookup = repository.get_by_name
+        missed = False
+
+        def miss_once(repo, name):
+            nonlocal missed
+            if name == conflict_name and not missed:
+                missed = True
+                return None
+            return original_lookup(repo, name)
+
+        monkeypatch.setattr(repository, "get_by_name", miss_once)
+        monkeypatch.setattr(
+            web_app.backup_service, "create_backup", lambda *_: "backup"
+        )
+        result = self._post_import(
+            api_client,
+            "replace.csv",
+            b"title,prompt,category,tags\nFirst,Body,Fresh,fresh\nSecond,Body,Clash,clash\n",
+            mode="replace",
+        )
+
+        assert missed
+        assert result["added_count"] == 2
+        assert {
+            entry["data"]["title"] for entry in api_data_service.load_prompts().values()
+        } == {"First", "Second"}
+
+    def test_import_replace_rejects_empty_upload(
+        self, api_client, api_data_service, monkeypatch
+    ):
+        def unexpected_backup(*args):
+            pytest.fail("Empty replacement should be rejected before backing up")
+
+        originals = api_data_service.load_prompts()
+        monkeypatch.setattr(web_app.backup_service, "create_backup", unexpected_backup)
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "replace"},
+            files={"file": ("replace.json", b'{"prompts": {}}', "application/json")},
+        )
+        assert response.status_code == 400
+        assert api_data_service.load_prompts() == originals
+
+    def test_import_replace_requires_backup(
+        self, api_client, api_data_service, monkeypatch
+    ):
+        originals = api_data_service.load_prompts()
+        monkeypatch.setattr(web_app.backup_service, "create_backup", lambda *_: None)
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "replace"},
+            files={
+                "file": ("replace.csv", b"title,prompt\nReplacement,Body\n", "text/csv")
+            },
+        )
+        assert response.status_code == 500
+        assert api_data_service.load_prompts() == originals
+
+    def test_import_replace_rolls_back_after_staging_a_prompt(
+        self, api_client, api_data_service, monkeypatch
+    ):
+        from src.db.repositories.sharing_repository import SharingRepository
+        from src.db.session import get_db_session
+        from src.services.logging_service import logging_service
+
+        originals = api_data_service.load_prompts()
+        prompt_id = next(iter(originals))
+        with get_db_session() as session:
+            SharingRepository(session).upsert(
+                prompt_id=int(prompt_id),
+                grantee_user_id="api-test-user-id",
+                permission="read",
+                granted_by="api-test-user-id",
+            )
+
+        monkeypatch.setattr(
+            web_app.backup_service, "create_backup", lambda *_: "backup"
+        )
+        audit_actions = []
+        monkeypatch.setattr(
+            logging_service,
+            "log_audit_event",
+            lambda *, action, **_: audit_actions.append(action),
+        )
+
+        stage_prompt = api_data_service.stage_new_prompt
+        staged_titles = []
+
+        def fail_second_prompt(session, data):
+            if staged_titles:
+                raise RuntimeError("Injected replacement write failure")
+            result = stage_prompt(session, data)
+            staged_titles.append(data["title"])
+            return result
+
+        monkeypatch.setattr(api_data_service, "stage_new_prompt", fail_second_prompt)
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "replace"},
+            files={
+                "file": (
+                    "replace.csv",
+                    b"title,prompt,category,tags\n"
+                    b"First replacement,Body,New category,new-tag\n"
+                    b"Second replacement,Body,,\n",
+                    "text/csv",
+                )
+            },
+        )
+
+        assert response.status_code == 500
+        assert response.json() == {"error": "Import failed: Unable to replace prompts."}
+        assert staged_titles == ["First replacement"]
+        assert api_data_service.load_prompts() == originals
+        assert "New category" not in api_data_service.get_categories()
+        assert "new-tag" not in api_data_service.get_tags()
+        with get_db_session() as session:
+            assert (
+                SharingRepository(session).permission_for(
+                    int(prompt_id), "api-test-user-id"
+                )
+                == "read"
+            )
+        assert "prompt.shares.destroyed_by_replace_import" not in audit_actions
+        assert "prompt.clear_all" not in audit_actions
+        assert "prompt.create" not in audit_actions
 
     def test_import_csv_replace_mode_no_shares_skips_audit_event(
         self, api_client, api_data_service, monkeypatch
