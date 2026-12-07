@@ -626,8 +626,13 @@ class PromptRepository(BaseRepository[Prompt]):
         Returns:
             The updated Prompt
         """
-        for key, value in kwargs.items():
-            setattr(instance, key, value)
+        # Write every supplied value and lock the prompt row before loading its
+        # tags. A concurrent edit may have changed values already in this session.
+        values = {getattr(Prompt, field): value for field, value in kwargs.items()}
+        self.session.query(Prompt).filter_by(id=instance.id).update(
+            values, synchronize_session=False
+        )
+        self.session.expire(instance)
         instance.tags = tags
         self.session.flush()
         return instance

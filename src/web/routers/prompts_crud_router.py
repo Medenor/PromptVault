@@ -222,17 +222,11 @@ async def create_prompt(
         created_at=datetime.now(UTC),
     )
 
-    # Create initial version
-    version = version_repo.create_version(
-        prompt=new_prompt,
+    version_repo.append_main_version(
+        new_prompt,
         author=user.username if user else "anonymous",
         message=commit_message.strip() or "Created",
-        parent_version_id=None,
-        semantic_version=validated_data.semantic_version,
     )
-
-    # Create main branch pointing to initial version
-    prompt_repo.create_main_branch(new_prompt.id, version.version_id)
     db.commit()
 
     # Log action
@@ -336,7 +330,7 @@ async def update_prompt(
     version_repo = VersionRepository(db)
 
     # Get prompt
-    existing_prompt = prompt_repo.get_with_relationships(prompt_id)
+    existing_prompt = prompt_repo.get_by_id(prompt_id)
     if not existing_prompt:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -394,31 +388,11 @@ async def update_prompt(
         instance=existing_prompt, tags=tag_objects, **update_fields
     )
 
-    # Get current version ID (parent for new version)
-    main_branch = next(
-        (b for b in existing_prompt.branches if b.branch_name == "main"), None
-    )
-    parent_version_id = main_branch.current_version_id if main_branch else None
-
-    # Create new version with the updated prompt data
-    author_name = user.username
-    version = version_repo.create_version(
-        prompt=existing_prompt,
-        author=author_name,
+    version_repo.append_main_version(
+        existing_prompt,
+        author=user.username,
         message=validated_data.commit_message,
-        parent_version_id=parent_version_id,
-        semantic_version=validated_data.semantic_version,
     )
-
-    # Update main branch to point to new version
-    if main_branch:
-        main_branch.current_version_id = version.version_id
-    else:
-        main_branch = prompt_repo.create_main_branch(
-            existing_prompt.id, version.version_id
-        )
-
-    # Commit all changes
     db.commit()
 
     # Log action

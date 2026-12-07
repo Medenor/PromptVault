@@ -745,3 +745,34 @@ class TestUnGrandfather:
 # at construction time (route mounting happens once, at startup, per
 # routing_setup.configure_routing), which api_client_context here cannot
 # replicate by toggling auth_settings after the fact.
+
+
+def test_edit_grantee_is_author_of_edit_and_revert(
+    api_client, owner_auth_headers, grantee_auth_headers, owned_prompt_id
+):
+    path = f"/api/prompts/{owned_prompt_id}"
+    shared = api_client.post(
+        f"{path}/shares",
+        headers=owner_auth_headers,
+        json={"identifier": "share_grantee", "permission": "edit"},
+    )
+    assert shared.status_code == 201
+    edited = api_client.put(
+        path,
+        headers=grantee_auth_headers,
+        data={"title": "Grantee edit", "prompt": "Updated by editor"},
+    )
+    assert edited.status_code == 200
+    history = api_client.get(f"{path}/versions", headers=owner_auth_headers)
+    edit, original = history.json()["versions"]
+
+    reverted = api_client.post(
+        f"{path}/versions/{original['version_id']}/revert", headers=grantee_auth_headers
+    )
+    assert reverted.status_code == 200
+    history = api_client.get(f"{path}/versions", headers=owner_auth_headers)
+    revert, recorded_edit, recorded_original = history.json()["versions"]
+    assert revert["version_id"] == reverted.json()["new_version_id"]
+    assert revert["parents"] == [edit["version_id"]]
+    assert revert["author"] == recorded_edit["author"] == "share_grantee"
+    assert recorded_original["author"] == "share_owner"
