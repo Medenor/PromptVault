@@ -10,6 +10,7 @@ search, filtering, and relationship management capabilities.
 
 import logging
 import re
+from time import monotonic, sleep
 from typing import NamedTuple
 
 from sqlalchemy import or_, select, text
@@ -32,6 +33,10 @@ logger = logging.getLogger(__name__)
 _RANK_WEIGHT_TITLE = 10.0
 _RANK_WEIGHT_PROMPT = 4.0
 _RANK_WEIGHT_NOTE = 1.0
+
+_REPLACEMENT_LOCK_TIMEOUT_SECONDS = 10.0
+_REPLACEMENT_LOCK_RETRY_SECONDS = 0.05
+_LOCK_NOT_AVAILABLE = "55P03"
 
 
 class RankedMatch(NamedTuple):
@@ -68,17 +73,34 @@ class PromptRepository(BaseRepository[Prompt]):
         super().__init__(Prompt, session)
 
     def lock_for_replacement(self) -> None:
-        """Serialize replacement with metadata, prompt, and share writes."""
+        """Serialize replacement with metadata, prompt, and share writes.
+
+        PostgreSQL writers touch these tables in different orders, so no lock
+        order is safe. Take every lock at once or none: a failed NOWAIT attempt
+        releases its partial locks with the savepoint, then retries.
+
+        Raises:
+            OperationalError: The tables stayed busy until the timeout.
+        """
         if active_dialect(self.session) == "sqlite":
             self.session.execute(text("BEGIN IMMEDIATE"))
-        else:
-            self.session.execute(
-                # Prompt creation can write category and tag rows before it writes a prompt.
-                text(
-                    "LOCK TABLE categories, tags, prompts, prompt_shares "
-                    "IN SHARE ROW EXCLUSIVE MODE"
-                )
-            )
+            return
+
+        statement = text(
+            "LOCK TABLE categories, tags, prompts, prompt_shares, prompt_tags, "
+            "prompt_versions, prompt_branches IN SHARE ROW EXCLUSIVE MODE NOWAIT"
+        )
+        deadline = monotonic() + _REPLACEMENT_LOCK_TIMEOUT_SECONDS
+        while True:
+            try:
+                with self.session.begin_nested():
+                    self.session.execute(statement)
+                return
+            except OperationalError as exc:
+                busy = getattr(exc.orig, "sqlstate", None) == _LOCK_NOT_AVAILABLE
+                if not busy or monotonic() >= deadline:
+                    raise
+            sleep(_REPLACEMENT_LOCK_RETRY_SECONDS)
 
     def _apply_visibility_filter(
         self,

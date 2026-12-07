@@ -38,7 +38,8 @@ PG_TEST_FILES    := tests/test_fts_search.py tests/test_fts_snippet.py tests/tes
                     tests/test_migration_prompt_legacy_public.py tests/test_migration_prompt_shares.py \
                     tests/test_backup_full_roundtrip.py tests/integration/test_skill_search.py \
                     tests/integration/test_skill_migration.py tests/integration/test_skill_backup_roundtrip.py \
-                    tests/integration/test_prompt_versioning_postgres.py
+                    tests/integration/test_prompt_versioning_postgres.py \
+                    tests/integration/test_replace_lock_postgres.py
 FRONTEND_TEST_CMD = npm run test:unit:coverage
 COMPOSE          := docker compose
 
