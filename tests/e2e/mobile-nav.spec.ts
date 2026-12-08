@@ -2,14 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect } from '@playwright/test';
-import { ensureSignedIn } from './helpers/sign-in';
+import { expect } from '@playwright/test';
+import { test } from './fixtures/auth';
 
 test.describe('Mobile navigation drawer', () => {
-  test.beforeEach(async ({ page }) => {
-    await ensureSignedIn(page);
-  });
-
   test('hamburger opens the unified drawer with the shell navigation', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 

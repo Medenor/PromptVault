@@ -13,12 +13,8 @@
  */
 
 import { expect } from '@playwright/test';
-import {
-  authenticatedAdminTest,
-  navigateToProtectedRoute,
-} from '../accessibility/fixtures/auth.js';
-
-const test = authenticatedAdminTest;
+import { test } from '../e2e/fixtures/auth';
+import { navigateToProtectedRoute } from '../accessibility/fixtures/auth.js';
 
 function uniqueName(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;

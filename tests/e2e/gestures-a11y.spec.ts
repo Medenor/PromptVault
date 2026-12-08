@@ -2,7 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './fixtures/auth';
 
 test.describe('Accessible equivalents for gesture-driven actions (FR-020)', () => {
   test('the prompt card has Edit visible and Delete reachable from the More menu without swiping', async ({

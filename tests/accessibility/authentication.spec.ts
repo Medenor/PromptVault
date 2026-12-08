@@ -1510,18 +1510,13 @@ authenticatedUserTest.describe('Profile Page Accessibility Tests', () => {
   authenticatedUserTest.describe('Mobile Accessibility', () => {
     authenticatedUserTest(
       'profile form should be accessible at mobile viewport',
-      async ({ browser }) => {
-        const context = await browser.newContext({ viewport: { width: 375, height: 667 } });
-        const page = await context.newPage();
+      async ({ authenticatedPage }) => {
+        await authenticatedPage.setViewportSize({ width: 375, height: 667 });
+        await authenticatedPage.goto(`${baseURL}/auth/profile`, { waitUntil: 'networkidle' });
+        await expect(authenticatedPage).toHaveURL(/\/auth\/profile/);
 
-        // Navigate to profile page (this will skip if not authenticated)
-        await page.goto(`${baseURL}/auth/profile`, { waitUntil: 'networkidle' });
-
-        // Test form is still accessible
-        const labels = await validateFormLabels(page);
+        const labels = await validateFormLabels(authenticatedPage);
         expect(labels.allLabeled).toBe(true); // Form labels should be accessible on mobile;
-
-        await context.close();
       }
     );
 

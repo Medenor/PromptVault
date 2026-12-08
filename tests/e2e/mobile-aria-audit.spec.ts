@@ -2,9 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './fixtures/auth';
 import AxeBuilder from '@axe-core/playwright';
-import { ensureSignedIn } from './helpers/sign-in';
 
 /**
  * Mobile-specific ARIA audit (FR-020): drawer, FAB, swipe actions, search overlay.
@@ -13,10 +13,6 @@ import { ensureSignedIn } from './helpers/sign-in';
  */
 test.describe('Mobile ARIA audit (FR-020)', () => {
   test.use({ viewport: { width: 375, height: 812 } });
-
-  test.beforeEach(async ({ page }) => {
-    await ensureSignedIn(page);
-  });
 
   test('nav drawer has no automatically-detectable a11y violations when open', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
@@ -153,7 +149,7 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
     await expect(searchToggle).toBeFocused();
   });
 
-  test('swipe-revealed delete confirmation is an accessible, labeled dialog', async ({ page }) => {
+  test('swipe-revealed Trash confirmation is an accessible, labeled dialog', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     // Skill cards have no swipe-to-delete, so use the first prompt card.
     const firstCard = page
@@ -178,7 +174,7 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
       [box.x + box.width / 2, box.y + 20]
     );
 
-    const confirmModal = page.getByRole('dialog', { name: /confirm delete/i });
+    const confirmModal = page.getByRole('dialog', { name: 'Move to Trash', exact: true });
     await expect(confirmModal).toBeVisible({ timeout: 5000 });
 
     const modalId = await confirmModal.getAttribute('id');

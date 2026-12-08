@@ -2,7 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test, adminStatePath } from './fixtures/auth';
 
 /**
  * Library views (spec 012, US2): Library, Favorites, Shared with me and Skills
@@ -10,15 +11,11 @@ import { test, expect, type Page } from '@playwright/test';
  * reload, opens in a new tab and takes part in browser history, and search runs
  * inside the current view (FR-007, FR-008, FR-009).
  *
- * Needs a running dev server with a test admin (see scripts/init_test_admin.py).
  * Runs at a desktop width so the primary navigation and the sidebar search show.
  */
 
 test.use({ viewport: { width: 1280, height: 800 } });
 test.describe.configure({ mode: 'serial' });
-
-const TEST_ADMIN_USERNAME = process.env.TEST_ADMIN_USERNAME ?? 'test_admin_ui';
-const TEST_ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD ?? 'TestAdmin@Pass123456';
 
 interface ViewCase {
   view: 'library' | 'favorites' | 'shared' | 'skills';
@@ -43,20 +40,6 @@ const PLAIN_WORD = `zzplain${STAMP}`;
 const PLAIN_TITLE = `${TOKEN} ${PLAIN_WORD} beta`;
 
 const seededIds: number[] = [];
-
-async function login(page: Page): Promise<void> {
-  await page.goto('/auth/login', { waitUntil: 'networkidle' });
-  await page.locator('#username-or-email').fill(TEST_ADMIN_USERNAME);
-  await page.locator('#password').fill(TEST_ADMIN_PASSWORD);
-  await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        response.url().includes('/api/auth/login') && response.request().method() === 'POST'
-    ),
-    page.locator('#login-form button[type="submit"]').click(),
-  ]);
-  await page.waitForURL((url) => !url.pathname.startsWith('/auth/'));
-}
 
 async function createPrompt(page: Page, title: string): Promise<number> {
   const response = await page.request.post('/api/prompts', {
@@ -91,10 +74,10 @@ async function searchFor(page: Page, term: string): Promise<void> {
   ]);
 }
 
-test.beforeAll(async ({ browser }) => {
-  const context = await browser.newContext();
+test.beforeAll(async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, storageState: adminStatePath });
   const page = await context.newPage();
-  await login(page);
+
   const favoriteId = await createPrompt(page, FAVORITE_TITLE);
   const plainId = await createPrompt(page, PLAIN_TITLE);
   seededIds.push(favoriteId, plainId);
@@ -103,19 +86,15 @@ test.beforeAll(async ({ browser }) => {
   await context.close();
 });
 
-test.afterAll(async ({ browser }) => {
+test.afterAll(async ({ browser, baseURL }) => {
   if (seededIds.length === 0) return;
-  const context = await browser.newContext();
+  const context = await browser.newContext({ baseURL, storageState: adminStatePath });
   const page = await context.newPage();
-  await login(page);
+
   for (const id of seededIds) {
     await page.request.delete(`/api/prompts/${id}`);
   }
   await context.close();
-});
-
-test.beforeEach(async ({ page }) => {
-  await login(page);
 });
 
 test.describe('Library views are addressable', () => {

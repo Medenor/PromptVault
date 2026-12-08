@@ -11,6 +11,12 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": ["scripts/**/*.ts", "playwright.config.ts", "tests/accessibility/**/*.ts"],
+  "include": [
+    "scripts/**/*.ts",
+    "playwright.config.ts",
+    "tests/accessibility/**/*.ts",
+    "tests/e2e/fixtures/**/*.ts",
+    "tests/journeys/**/*.ts"
+  ],
   "exclude": ["tests/accessibility/**/*.spec.ts", "tests/accessibility/sample-test.example.ts"]
 }

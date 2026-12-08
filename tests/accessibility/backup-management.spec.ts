@@ -35,9 +35,9 @@ import {
   testUIContrast,
   captureFocusState,
 } from './utils/index.js';
-import { authenticatedUserTest, navigateToProtectedRoute } from './fixtures/auth.js';
+import { authenticatedAdminTest, navigateToProtectedRoute } from './fixtures/auth.js';
 
-const test = authenticatedUserTest;
+const test = authenticatedAdminTest;
 
 // Define test suites organized by feature
 test.describe('@regression-a11y Backup Management Page Accessibility Tests', () => {
@@ -1145,60 +1145,56 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
 // ============================================================================
 // AUTHENTICATED USER TESTS
 // ============================================================================
-authenticatedUserTest.describe('Backup Management Page Accessibility - Authenticated User', () => {
-  authenticatedUserTest.beforeEach(async ({ authenticatedPage: page }) => {
+test.describe('Backup Management Page Accessibility - Admin', () => {
+  test.beforeEach(async ({ authenticatedPage: page }) => {
     // Navigate to backup management page
     await navigateToProtectedRoute(page, '/backup-management');
   });
 
-  authenticatedUserTest(
-    'user should be able to access backup management functionality',
-    async ({ authenticatedPage: page }) => {
-      // Verify page loaded
-      const mainContent = page.locator('main[role="main"], [role="main"]').first();
-      expect(await mainContent.count()).toBeGreaterThan(0);
+  test('user should be able to access backup management functionality', async ({
+    authenticatedPage: page,
+  }) => {
+    // Verify page loaded
+    const mainContent = page.locator('main[role="main"], [role="main"]').first();
+    expect(await mainContent.count()).toBeGreaterThan(0);
 
-      // Verify backup create form is present
-      const createForm = page.locator('#backup-create-form').first();
-      expect(await createForm.count()).toBeGreaterThan(0);
+    // Verify backup create form is present
+    const createForm = page.locator('#backup-create-form').first();
+    expect(await createForm.count()).toBeGreaterThan(0);
 
-      // Verify backup list is present
-      const backupList = page.locator('#backup-list').first();
-      expect(await backupList.count()).toBeGreaterThan(0);
+    // Verify backup list is present
+    const backupList = page.locator('#backup-list').first();
+    expect(await backupList.count()).toBeGreaterThan(0);
+  });
+
+  test('all backup management buttons should be accessible to authenticated user', async ({
+    authenticatedPage: page,
+  }) => {
+    const buttons = await validateButtonLabels(page);
+    expect(buttons.allButtonsLabeled).toBe(true);
+  });
+
+  test('authenticated user should be able to navigate backup form with keyboard', async ({
+    authenticatedPage: page,
+  }) => {
+    const tabOrder = await extractTabOrder(page);
+    expect(tabOrder.length).toBeGreaterThan(0);
+
+    // Navigate through form fields
+    for (let i = 0; i < Math.min(3, tabOrder.length); i++) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(':focus')).toHaveCount(1);
     }
-  );
+  });
 
-  authenticatedUserTest(
-    'all backup management buttons should be accessible to authenticated user',
-    async ({ authenticatedPage: page }) => {
-      const buttons = await validateButtonLabels(page);
-      expect(buttons.allButtonsLabeled).toBe(true);
+  test('authenticated user should see all form labels properly associated', async ({
+    authenticatedPage: page,
+  }) => {
+    const formLabels = await validateFormLabels(page);
+    expect(formLabels.allLabeled).toBe(true);
+
+    if (!formLabels.allLabeled) {
+      console.error('Unlabeled inputs:', formLabels.unlabeledElements);
     }
-  );
-
-  authenticatedUserTest(
-    'authenticated user should be able to navigate backup form with keyboard',
-    async ({ authenticatedPage: page }) => {
-      const tabOrder = await extractTabOrder(page);
-      expect(tabOrder.length).toBeGreaterThan(0);
-
-      // Navigate through form fields
-      for (let i = 0; i < Math.min(3, tabOrder.length); i++) {
-        await page.keyboard.press('Tab');
-        await expect(page.locator(':focus')).toHaveCount(1);
-      }
-    }
-  );
-
-  authenticatedUserTest(
-    'authenticated user should see all form labels properly associated',
-    async ({ authenticatedPage: page }) => {
-      const formLabels = await validateFormLabels(page);
-      expect(formLabels.allLabeled).toBe(true);
-
-      if (!formLabels.allLabeled) {
-        console.error('Unlabeled inputs:', formLabels.unlabeledElements);
-      }
-    }
-  );
+  });
 });

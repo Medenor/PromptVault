@@ -18,10 +18,8 @@ permissions:
   contents: read
 
 jobs:
-  # The workflow always runs so the required `lint` and `test` checks always
-  # report. A path filter at the workflow level (`paths-ignore`) would leave them
-  # pending forever on docs-only PRs and block merging. Instead, `lint` and `test`
-  # are skipped here, and a skipped job satisfies a required check.
+  # Keep the workflow running for docs-only changes so skipped jobs still report
+  # a successful conclusion if they become required checks.
   changes:
     name: changes
     runs-on: ubuntu-latest
@@ -56,7 +54,7 @@ jobs:
             echo "Code changes detected:"; echo "$code_files"
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Docs-only change; lint and test are skipped."
+            echo "Docs-only change."
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -124,6 +122,51 @@ jobs:
 
       - name: Test
         run: make test
+
+  # End-to-end browser coverage is visible on each code change, but remains
+  # advisory until branch protection is explicitly updated.
+  e2e:
+    name: e2e
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install dependencies
+        run: make install
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end browser suite
+        run: make e2e
+
+      - name: Upload Playwright report and failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-e2e-failure-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The `test` job runs on SQLite, so a PostgreSQL-only regression (wrong driver,
   # dialect-specific SQL, pg_dump/psql backups) passes it unnoticed. This job runs the

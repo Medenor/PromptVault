@@ -2,26 +2,22 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect, type Page } from '@playwright/test';
-import { ensureSignedIn, SHELL_PAGES } from './helpers/sign-in';
+import { expect, type Page } from '@playwright/test';
+import { test } from './fixtures/auth';
+import { SHELL_PAGES } from './helpers/sign-in';
 
 /**
  * The app shell on a phone (spec 012, US5): the same navigation as the desktop
  * bar, reached through one compact bar and one drawer (FR-023, FR-028, FR-031,
  * FR-032, SC-007).
  *
- * Needs a running dev server with a test admin (see scripts/init_test_admin.py).
- * With authentication enabled the suite signs in as that admin, so the Admin
+ * The shared admin session makes the Admin
  * entries and the Admin sections band are part of the comparison.
  */
 
 const MIN_TOUCH_TARGET = 44;
 
 test.use({ viewport: { width: 390, height: 844 } });
-
-test.beforeEach(async ({ page }) => {
-  await ensureSignedIn(page);
-});
 
 async function openPage(page: Page, path: string): Promise<void> {
   await page.goto(path, { waitUntil: 'networkidle' });

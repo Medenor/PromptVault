@@ -18,9 +18,11 @@
 # Load .env (if present) so recipes inherit local secrets/config without
 # requiring developers to manually export them before running make.
 # ------------------------------------------------------------------------------
+ifeq (,$(filter e2e,$(MAKECMDGOALS)))
 ifneq (,$(wildcard .env))
 include .env
 export
+endif
 endif
 
 # ------------------------------------------------------------------------------
@@ -53,7 +55,7 @@ COMPOSE          := docker compose
         check-runtime check-deps \
         install install-backend install-frontend \
         dev \
-        test test-backend test-postgres test-frontend \
+        test test-backend test-postgres test-frontend e2e \
         lint lint-backend lint-frontend lint-fix check-file-sizes \
         build build-frontend build-image \
         release-prepare release-prepare-dry-run release release-dry-run \
@@ -167,6 +169,9 @@ dev: ## Start backend + frontend dev servers concurrently (Ctrl-C to stop)
 # ==============================================================================
 # US2 — Run the Full Test Suite
 # ==============================================================================
+
+e2e: check-deps ## Run disposable browser journeys (E2E_ARGS passes Playwright options)
+	@$(PYTHON) scripts/run_e2e.py
 
 test-backend: ## Run backend test suite with coverage (python3 -m pytest)
 	$(BACKEND_TEST_CMD)

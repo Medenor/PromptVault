@@ -2,16 +2,12 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect } from '@playwright/test';
-import { ensureSignedIn } from './helpers/sign-in';
+import { expect } from '@playwright/test';
+import { test } from './fixtures/auth';
 
 const MIN_TOUCH_TARGET = 44;
 
 test.describe('Mobile touch target sizing (SC-002)', () => {
-  test.beforeEach(async ({ page }) => {
-    await ensureSignedIn(page);
-  });
-
   test('header hamburger, search and New triggers are >= 44x44px', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
