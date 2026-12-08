@@ -12,6 +12,7 @@ pre-sanitized representation. See research.md Decisions 3-5.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
@@ -29,6 +30,8 @@ _OPERATOR_CHARS = set('"*^:()-+~|&!<>@')
 
 _QUOTED_PHRASE_RE = re.compile(r'"([^"]+)"')
 _TOKEN_RE = re.compile(r"[^\s]+")
+# A word is a run of letters/digits; underscores separate words, as in the index.
+_WORD_RE = re.compile(r"[^\W_]+")
 
 
 @dataclass
@@ -113,6 +116,25 @@ def sanitize_fts_query(raw: str | None) -> SafeQuery | None:
     if query.is_empty():
         return None
     return query
+
+
+def case_sensitive_word_pattern(raw: str) -> re.Pattern[str] | None:
+    """Match any term or phrase of ``raw`` as whole words with the same case.
+
+    Mirrors the OR semantics of the full-text query. The pattern expects NFC
+    text. Returns None when ``raw`` holds no words.
+    """
+    query = sanitize_fts_query(unicodedata.normalize("NFC", raw))
+    if query is None:
+        return None
+    alternatives = []
+    for item in query.phrases + query.terms:
+        words = _WORD_RE.findall(item)
+        if words:
+            alternatives.append(r"[\W_]+".join(words))
+    if not alternatives:
+        return None
+    return re.compile(rf"(?<![^\W_])(?:{'|'.join(alternatives)})(?![^\W_])")
 
 
 # --- Snippet helpers (research.md Decision 5) --------------------------

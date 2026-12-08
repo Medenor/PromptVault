@@ -12,6 +12,7 @@
     "filters": "Filtros",
     "search": "Buscar en título, prompt, nota...",
     "searchPlaceholder": "Buscar prompts...",
+    "partialSearch": "Búsqueda parcial",
     "caseSensitive": "Sensible a mayúsculas",
     "clearFilters": "Limpiar todos los filtros",
     "importExport": "Importar/Exportar",
@@ -266,6 +267,7 @@
       "category": "categoría: {{category}}",
       "tag": "etiqueta: {{tag}}",
       "favorites": "solo favoritos",
+      "partial": "búsqueda parcial",
       "caseSensitive": "sensible a mayúsculas",
       "type": "tipo: {{type}}"
     },

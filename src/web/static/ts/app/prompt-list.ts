@@ -52,6 +52,7 @@ export let paginationState: PaginationState = createInitialPaginationState({
   favorites: false,
   sharedWithMe: false,
   caseSensitive: false,
+  partial: false,
   itemType: 'all',
 });
 
@@ -111,7 +112,7 @@ function announceResultCount(count: number): void {
  */
 export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): Promise<boolean> {
   const filters = currentFilters();
-  const narrowed = hasActiveFilters(filters) || filters.caseSensitive;
+  const narrowed = hasActiveFilters(filters) || filters.caseSensitive || filters.partial;
   const mode = !options.forceBrowse && narrowed ? 'search' : 'browse';
   const query: AppliedQuery = { filters, pageSize: paginationState.pageSize, mode };
   const token = ++requestToken;
@@ -315,6 +316,9 @@ function updateSearchResultsInfo(
     if (filters.favorites && !base.favorites) {
       activeFilters.push(t('search.filter.favorites'));
     }
+    if (filters.partial) {
+      activeFilters.push(t('search.filter.partial'));
+    }
     if (filters.caseSensitive) {
       activeFilters.push(t('search.filter.caseSensitive'));
     }
@@ -337,7 +341,11 @@ function updateSearchResultsInfo(
 
   // Update the clear filters buttons (sidebar and mobile Filters panel) to show result count
   // The view's own base filter (Favorites, Shared with me, Skills) is not clearable.
-  const clearable = resultCount !== totalCount || hasUserFilters(filters) || filters.caseSensitive;
+  const clearable =
+    resultCount !== totalCount ||
+    hasUserFilters(filters) ||
+    filters.caseSensitive ||
+    filters.partial;
   for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) {
     const clearAllFiltersBtn = document.getElementById(id);
     if (!clearAllFiltersBtn) continue;
@@ -368,7 +376,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
     const applied = paginationState.activeFilters;
     const query = applied.searchTerm;
 
-    if (hasUserFilters(applied) || applied.caseSensitive) {
+    if (hasUserFilters(applied) || applied.caseSensitive || applied.partial) {
       const title = document.getElementById('search-empty-title');
       if (title) {
         setTranslatedText(

@@ -181,17 +181,17 @@ async def list_prompts(
     - No authentication required
 
     **Full-text ranking:**
-    - `search` runs against a full-text index (SQLite FTS5 / PostgreSQL
+    - By default `search` matches whole words and runs against a full-text index (SQLite FTS5 / PostgreSQL
       tsvector+GIN), ranked title > prompt body > note. Bare multi-word
-      queries are OR-joined, so partial-word matches are still returned,
-      just ranked below all-words matches. `"quoted phrases"` match as a
+      queries are OR-joined, so rows matching only some of the words are
+      still returned. `"quoted phrases"` match as a
       unit. An unparseable/operator-only query never errors — it falls
       back to a plain substring search and still returns `200`.
     - Each result may include an optional `match_context` field: a snippet
       of the matched body/note text with the match wrapped in
       `[[MATCH]]...[[/MATCH]]` sentinels (not HTML). Present when the
       ranked engine produced a body/note snippet; absent for title-only
-      matches, `ranked=false`, or `case_sensitive=true`. Clients must
+      matches, `ranked=false`, `case_sensitive=true` or `partial=true`. Clients must
       HTML-escape the string first, then replace the sentinels with
       `<mark>`/`</mark>` — never render it as raw HTML.
 
@@ -200,11 +200,13 @@ async def list_prompts(
     - category: Filter by specific category
     - tag: Filter by specific tag
     - favorites: Show only favorite prompts (requires authentication)
-    - case_sensitive: Enable case-sensitive search (exact substring match;
-      disables ranking and `match_context` snippets)
+    - partial: Match the whole query as a substring anywhere in the title,
+      prompt content, or notes (default `false`; orders by `updated_at desc`)
+    - case_sensitive: Match capitalization too (default `false`), with or
+      without `partial`
     - ranked: Order results by relevance instead of `updated_at desc`
       (default `true`); explicit `sort` selections, when supported, still
-      override relevance. Set `false` to restore the legacy ordering.
+      override relevance. Set `false` to order by `updated_at desc`.
     - page: Page number, 1-indexed (default 1; values <1 normalize to 1)
     - limit: Page size (default 50; clamped to a maximum of 100)
     - item_type: `all` (default), `prompt` or `skill`
@@ -231,6 +233,7 @@ async def search_prompts(
     limit: int = DEFAULT_PAGE_SIZE,
     filter: str | None = None,
     item_type: ItemTypeFilter = "all",
+    partial: bool = False,
     user: User | None = Depends(_get_prompt_reader),
     db: Session = Depends(get_db),
 ):
@@ -241,7 +244,7 @@ async def search_prompts(
         category: Category filter
         tag: Tag filter
         favorites: Filter by favorites (requires auth)
-        case_sensitive: Case-sensitive search (disables ranking/snippets)
+        case_sensitive: Match capitalization too (disables snippets)
         ranked: Order by relevance (title > body > note) instead of the
             legacy updated_at-desc ordering; default True
         page: Page number, 1-indexed
@@ -249,6 +252,7 @@ async def search_prompts(
         filter: 'shared-with-me' narrows to explicit grants only (excludes
             legacy-public prompts); any other value is ignored
         item_type: 'all' (default), 'prompt' or 'skill'
+        partial: Substring matching instead of whole words
         user: Authenticated user (optional)
         db: Database session
 
@@ -293,6 +297,7 @@ async def search_prompts(
         shared_only=shared_only,
         ranked=ranked,
         item_type=_item_type_arg(item_type),
+        partial=partial,
     )
 
     prompts_dict = {}

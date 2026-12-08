@@ -19,7 +19,9 @@ Suchergebnisse enthalten einen hervorgehobenen Ausschnitt, der die passenden Beg
 
 ## Exakte und Phrasen-Übereinstimmung {#exact-and-phrase-matching}
 
-- `case_sensitive=true`-Suchen behalten die exakte Groß-/Kleinschreibung bei.
+- Die Suche findet ganze Wörter: `orchid` findet `orchidée` nicht.
+- **Teilwortsuche** (`partial=true`) findet Ihren Text an beliebiger Stelle in Titel, Inhalt oder Notiz: `chid` findet `orchidée`. Die Ergebnisse sind nach letzter Änderung sortiert, ohne Hervorhebung.
+- **Groß-/Kleinschreibung beachten** (`case_sensitive=true`) verlangt zusätzlich dieselbe Schreibweise, mit oder ohne Teilwortsuche. Die Ergebnisse haben keine Hervorhebung.
 - Das Setzen einer Anfrage in Anführungszeichen (`"exakte Phrase"`) sucht nach genau dieser Phrase, statt sie als separate, per OR verknüpfte Wörter zu behandeln.
 
 ## Zuverlässigkeit {#reliability}

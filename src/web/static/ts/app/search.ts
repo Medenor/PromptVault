@@ -32,6 +32,11 @@ function handleSearchEscape(event: KeyboardEvent): void {
   }
 }
 
+const MATCHING_TOGGLES = [
+  ['partial-search-toggle', 'partial'],
+  ['case-sensitive-toggle', 'caseSensitive'],
+] as const;
+
 export function setupSearchEventListeners(clearAllFilters: () => void): void {
   // Search input with debouncing (desktop)
   const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
@@ -69,9 +74,11 @@ export function setupSearchEventListeners(clearAllFilters: () => void): void {
     clearBtn?.addEventListener('click', () => clearSearchTerm(inputId));
   }
 
-  const handleCaseSensitiveFilter = checkboxFilterHandler('case-sensitive-toggle', 'caseSensitive');
-  for (const id of ['case-sensitive-toggle', 'case-sensitive-toggle-mobile']) {
-    document.getElementById(id)?.addEventListener('change', handleCaseSensitiveFilter);
+  for (const [id, key] of MATCHING_TOGGLES) {
+    const handler = checkboxFilterHandler(id, key);
+    for (const controlId of [id, `${id}-mobile`]) {
+      document.getElementById(controlId)?.addEventListener('change', handler);
+    }
   }
 
   // Clear all filters button (desktop)
@@ -96,7 +103,10 @@ function applyFilterChange(action: () => void): void {
   requestPromptEditorClose(action);
 }
 
-function checkboxFilterHandler(id: string, key: 'caseSensitive'): (event: Event) => void {
+function checkboxFilterHandler(
+  id: string,
+  key: 'caseSensitive' | 'partial'
+): (event: Event) => void {
   return (event) => {
     const target = event.target as HTMLInputElement | null;
     if (!target) return;
@@ -303,6 +313,7 @@ function resetFilters(): void {
   searchState.category = 'all';
   searchState.tag = 'all';
   searchState.caseSensitive = false;
+  searchState.partial = false;
   // The view's base filter (Favorites, Shared with me, Skills) is not a facet
   // and survives a clear; the Type select returns to the view's own value.
   applyViewBaseFilter(searchState, currentLibraryView());
@@ -326,11 +337,11 @@ function resetFilters(): void {
 
   updateSearchClearButtons();
 
-  const caseSensitiveToggle = document.getElementById(
-    'case-sensitive-toggle'
-  ) as HTMLInputElement | null;
-  if (caseSensitiveToggle) {
-    caseSensitiveToggle.checked = false;
+  for (const [id] of MATCHING_TOGGLES) {
+    for (const controlId of [id, `${id}-mobile`]) {
+      const control = document.querySelector<HTMLInputElement>(`#${controlId}`);
+      if (control) control.checked = false;
+    }
   }
 
   // Reset UI elements (mobile)
@@ -339,13 +350,6 @@ function resetFilters(): void {
   ) as HTMLInputElement | null;
   if (searchInputMobile) {
     searchInputMobile.value = '';
-  }
-
-  const caseSensitiveToggleMobile = document.getElementById(
-    'case-sensitive-toggle-mobile'
-  ) as HTMLInputElement | null;
-  if (caseSensitiveToggleMobile) {
-    caseSensitiveToggleMobile.checked = false;
   }
 
   // Reset active states in sidebar (desktop)

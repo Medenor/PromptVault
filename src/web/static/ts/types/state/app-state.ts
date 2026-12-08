@@ -15,6 +15,7 @@ export interface SearchState {
   tag: string;
   favorites: boolean;
   caseSensitive: boolean;
+  partial: boolean;
   isLoading: boolean;
 }
 

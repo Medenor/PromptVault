@@ -31,6 +31,8 @@ export const searchState: {
    * shared with the current user (excludes legacy_public-only prompts). */
   sharedWithMe: boolean;
   caseSensitive: boolean;
+  /** Match substrings instead of whole words. */
+  partial: boolean;
   /** 011-skill-packages: show all items, only prompts, or only skills. */
   itemType: ItemTypeFilter;
 } = {
@@ -40,6 +42,7 @@ export const searchState: {
   favorites: false,
   sharedWithMe: false,
   caseSensitive: false,
+  partial: false,
   itemType: 'all',
 };
 
@@ -51,6 +54,7 @@ export function currentFilters() {
     favorites: searchState.favorites,
     sharedWithMe: searchState.sharedWithMe,
     caseSensitive: searchState.caseSensitive,
+    partial: searchState.partial,
     itemType: searchState.itemType,
   };
 }
@@ -70,13 +74,14 @@ export function buildSearchUrl(
   if (filters.favorites) params.append('favorites', 'true');
   if (filters.sharedWithMe) params.append('filter', 'shared-with-me');
   if (filters.caseSensitive) params.append('case_sensitive', 'true');
+  if (filters.partial) params.append('partial', 'true');
   if (filters.itemType !== 'all') params.append('item_type', filters.itemType);
   params.append('page', String(page));
   params.append('limit', String(pageSize));
   return `/api/prompts/search?${params.toString()}`;
 }
 
-/** True when a filter snapshot narrows the list (case sensitivity alone does not). */
+/** True when a filter snapshot narrows the list (matching toggles alone do not). */
 export function hasActiveFilters(filters: AppliedFilters): boolean {
   return !!(
     filters.searchTerm.trim() ||
@@ -90,7 +95,7 @@ export function hasActiveFilters(filters: AppliedFilters): boolean {
 
 /**
  * True when a filter snapshot narrows the list beyond the current view's base
- * filter (Favorites, Shared with me or Skills). Case sensitivity alone does not.
+ * filter (Favorites, Shared with me or Skills). Matching toggles alone do not.
  */
 export function hasUserFilters(filters: AppliedFilters): boolean {
   const base = viewBaseFilter(currentLibraryView());
