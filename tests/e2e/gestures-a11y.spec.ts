@@ -4,19 +4,17 @@
 
 import { expect } from '@playwright/test';
 import { test } from './fixtures/auth';
+import { openFirstPrompt, openPaneMenu, pane, paneAction } from './helpers/library';
 
 test.describe('Accessible equivalents for gesture-driven actions (FR-020)', () => {
-  test('the prompt card has Edit visible and Delete reachable from the More menu without swiping', async ({
-    page,
-  }) => {
+  test('the reading pane offers Edit and Move to Trash without swiping', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible();
+    await openFirstPrompt(page);
+    await openPaneMenu(page);
 
-    const editBtn = firstCard.locator('.edit-btn').first();
-    const deleteBtn = firstCard.locator('.delete-btn').first();
+    const editBtn = pane(page).locator('.edit-btn');
+    const deleteBtn = pane(page).locator('.delete-btn');
     await expect(editBtn).toBeVisible();
-    await firstCard.locator('.card-menu-btn').click();
     await expect(deleteBtn).toBeVisible();
 
     // Both must be real, keyboard-focusable buttons (not gesture-only divs).
@@ -34,8 +32,7 @@ test.describe('Accessible equivalents for gesture-driven actions (FR-020)', () =
 
   test('Edit button opens the editor without performing a swipe', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    const firstCard = page.locator('.prompt-item').first();
-    await firstCard.locator('.edit-btn').first().click();
+    await paneAction(page, '.edit-btn');
     await expect(page.locator('#prompt-editor')).toBeVisible();
   });
 });

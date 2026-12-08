@@ -18,6 +18,7 @@ import { createFocusTrap } from '@/utils/keyboard-nav';
 import { initSecondaryNav } from '@/utils/secondary-nav';
 import { clearStoredTokens, refreshTokens } from '@/utils/api';
 import { initProfileTwoFactor } from './profile-2fa';
+import { returnPathFromSearch } from '@/utils/return-path';
 
 const API_BASE = '/api/auth';
 
@@ -353,7 +354,7 @@ function showEnrollmentRequiredInterstitial(): void {
       t('auth.login.enrollmentRequired.success') || 'Two-factor authentication is now enabled.',
       'success'
     );
-    window.location.href = '/';
+    window.location.href = returnPathFromSearch(window.location.search);
   });
 
   announce(t('auth.login.enrollmentRequired.title') || 'Two-factor authentication required', {
@@ -418,7 +419,7 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
       if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
       showNotification(t('auth.login.twoFactorSuccess') || 'Login successful!', 'success');
       setTimeout(() => {
-        window.location.href = '/';
+        window.location.href = returnPathFromSearch(window.location.search);
       }, 1000);
       return;
     }
@@ -548,7 +549,7 @@ async function handleLoginSubmit(event: Event): Promise<void> {
       showNotification(t('auth.login.success') || 'Login successful!', 'success');
 
       setTimeout(() => {
-        window.location.href = '/';
+        window.location.href = returnPathFromSearch(window.location.search);
       }, 1000);
     } else if (response.status === 401) {
       addFieldError(
@@ -704,7 +705,7 @@ async function handleRegisterSubmit(event: Event): Promise<void> {
       showNotification(t('auth.register.success') || 'Registration successful!', 'success');
 
       setTimeout(() => {
-        window.location.href = '/';
+        window.location.href = returnPathFromSearch(window.location.search);
       }, 1000);
     } else if (data.detail) {
       if (data.detail.includes('username')) {
@@ -847,10 +848,21 @@ async function redirectIfAuthenticated(): Promise<void> {
     return;
   }
   if (await refreshTokens()) {
-    window.location.replace('/');
+    window.location.replace(returnPathFromSearch(window.location.search));
   } else {
     clearStoredTokens();
   }
+}
+
+/** Keep the return address when moving between the sign-in and register pages. */
+function carryReturnPath(): void {
+  const next = returnPathFromSearch(window.location.search);
+  if (next === '/') return;
+  document
+    .querySelectorAll<HTMLAnchorElement>('a[href="/auth/login"], a[href="/auth/register"]')
+    .forEach((link) => {
+      link.href = `${link.getAttribute('href')}?next=${encodeURIComponent(next)}`;
+    });
 }
 
 function initializeAuthPage(): void {
@@ -865,6 +877,7 @@ function initializeAuthPage(): void {
   });
 
   updateStaticTranslations();
+  carryReturnPath();
   initSecondaryNav({ component: 'auth' });
 
   if (document.getElementById('login-form')) {

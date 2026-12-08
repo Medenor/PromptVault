@@ -221,6 +221,29 @@ async function networkFirst(request: Request, cacheName: string): Promise<Respon
   }
 }
 
+// A prompt address (/prompts/7, /favorites/prompts/7, …) is the page of its
+// view with a prompt selected (014-library-reading-pane).
+const PROMPT_ADDRESS_PATTERN = /^\/(?:(favorites|shared)\/)?prompts\/[^/]+$/;
+
+// Offline, an address never loaded as a page falls back to the cached view
+// page: the client reads the prompt from the address and loads it from the API
+// cache, or says it is unavailable. Prompt pages need no precaching this way.
+async function navigationResponse(request: Request, url: URL): Promise<Response> {
+  try {
+    return await networkFirst(request, STATIC_CACHE);
+  } catch (error) {
+    const address = PROMPT_ADDRESS_PATTERN.exec(url.pathname);
+    if (address) {
+      const cache = await caches.open(STATIC_CACHE);
+      const viewPage = await cache.match(address[1] ? `/${address[1]}` : '/');
+      if (viewPage) {
+        return viewPage;
+      }
+    }
+    throw error;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -228,7 +251,7 @@ self.addEventListener('fetch', (event) => {
   // Cache navigations (the HTML page itself) so a reload while offline has a
   // shell to fall back to, instead of the browser's own offline network error.
   if (isNavigationRequest(request)) {
-    event.respondWith(networkFirst(request, STATIC_CACHE));
+    event.respondWith(navigationResponse(request, url));
     return;
   }
 

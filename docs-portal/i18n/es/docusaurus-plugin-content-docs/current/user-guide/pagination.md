@@ -5,7 +5,7 @@ sidebar_position: 8
 
 # Paginación
 
-La cuadrícula principal de prompts carga los resultados página por página en lugar de obtener toda tu biblioteca de una sola vez, manteniendo rápida la carga inicial incluso con una colección grande.
+La lista de la biblioteca carga los resultados página por página en lugar de obtener toda tu biblioteca de una vez, manteniendo rápida la carga inicial incluso con una colección grande. El tamaño de página y **Cargar más** están debajo de la última fila, y ninguno cierra el prompt que estás leyendo. Un prompt abierto por su [dirección](./prompt-management.md#linking-to-a-prompt) aparece en el panel de lectura aunque su fila esté en una página aún no cargada.
 
 ## Cargar más {#loading-more}
 

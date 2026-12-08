@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # Gestionar prompts
 
-La página principal de PromptVault es una cuadrícula de tarjetas: cada prompt visible se muestra como una tarjeta, y el trabajo diario —crear, editar, eliminar y marcar como favorito— se realiza directamente desde esa cuadrícula.
+La página principal de PromptVault muestra la lista de tus prompts y skills junto a un panel de lectura: revisa los títulos a la izquierda, selecciona uno y léelo completo a la derecha, sin abrir ningún cuadro de diálogo.
 
 ## Orientarse en PromptVault {#finding-your-way-around}
 
@@ -15,7 +15,37 @@ Todas las páginas de la aplicación con la sesión iniciada muestran la misma b
 - **Nuevo.** El botón azul abre un menú para crear un prompt o importar un [skill](./skills.md).
 - **Ajustes.** Este menú contiene **Organizar** ([**Categorías**](./categories.md) y [**Etiquetas**](./tags.md)), [**Importar/Exportar**](./import-export.md), [**Copias de seguridad**](./backups.md), **Perfil**, **Administración** (solo administradores) y **Documentación**.
 - **Cuenta.** Este menú contiene la elección de idioma, **Perfil** y **Cerrar sesión**. Si la autenticación está desactivada, **Compartidos conmigo**, **Perfil** y **Cerrar sesión** no aparecen y el menú solo ofrece el idioma.
-- **Pantallas pequeñas.** El botón **Menú** abre un cajón con los mismos elementos. Los controles de búsqueda y filtrado pasan a un panel **Filtros** en la parte superior de la lista.
+- **Pantallas pequeñas.** El botón **Menú** abre un cajón con los mismos elementos. Los controles de búsqueda y filtrado pasan a un panel **Filtros** en la parte superior de la lista. Entre 1024 y 1279 píxeles de ancho se colocan en una barra de herramientas sobre la lista.
+
+## Leer un prompt {#reading-a-prompt}
+
+Cada fila muestra el título, una estrella si es favorito, la fecha del último cambio, la categoría y hasta tres etiquetas. Selecciona una fila para abrir el prompt en el panel de lectura, con su texto completo, categoría, etiquetas, versión, última modificación y propietario.
+
+- **Copiar** copia el prompt. Si contiene [marcadores de posición](./placeholders.md), rellénalos antes, encima del texto.
+- El menú **…** reúne **Editar**, la copia con etiqueta de versión, **Historial**, **Compartir** y **Mover a la papelera**. Solo ves las acciones que tu acceso permite.
+- La casilla de una fila la selecciona para las acciones en bloque. No cambia lo que muestra el panel.
+
+Los skills aparecen en la misma lista con la marca **Skill**. Al hacer clic o tocar uno, se abre en su [propia vista](./skills.md).
+
+## Enlazar un prompt {#linking-to-a-prompt}
+
+Cada prompt tiene su propia dirección, por ejemplo `/prompts/42`. Guárdala como marcador, recárgala o envíala a alguien con acceso; los botones **Atrás** y **Adelante** del navegador recorren los prompts abiertos. Un prompt abierto desde **Favoritos** o **Compartidos conmigo** conserva esa vista en su dirección.
+
+Si abres la dirección de un prompt eliminado o al que no tienes acceso, el panel indica que el prompt no está disponible. Si no has iniciado sesión, primero se te pide que lo hagas y después vuelves al prompt.
+
+## Con el teclado {#using-the-keyboard}
+
+| Tecla | En la lista o en el panel de lectura |
+| --- | --- |
+| **↑** / **↓** | Fila anterior o siguiente; el panel la sigue |
+| **Inicio** / **Fin** | Primera o última fila cargada |
+| **Intro** | Pasar al panel o abrir el skill seleccionado |
+| **Esc** | Volver del panel a la fila seleccionada |
+| Letras | Saltar al siguiente título que empiece así |
+
+## En el teléfono {#on-a-phone}
+
+Por debajo de 1024 píxeles de ancho, la lista ocupa la pantalla y un prompt se abre a pantalla completa, con **Copiar** abajo. El control para volver de arriba, o el botón Atrás del navegador, regresa a la lista donde la dejaste. Desliza una fila a la izquierda para moverla a la papelera (tras confirmar) o a la derecha para editarla.
 
 ## Crear un prompt {#creating-a-prompt}
 
@@ -33,8 +63,8 @@ Los elementos pueden eliminarse automáticamente después de 30 días. **Elimina
 
 ## Marcar como favorito {#favoriting}
 
-Cualquier prompt puede marcarse como favorito desde su tarjeta. Abre **Favoritos** en la barra superior para ver solo los prompts que más usas. Solo el propietario del prompt puede alternar su estado de favorito — marcar como favorito es un indicador personal, no compartido.
+Usa la estrella del panel de lectura para marcar un prompt como favorito; los favoritos muestran una estrella en la lista. Abre **Favoritos** en la barra superior para ver solo los prompts que más usas. Solo el propietario del prompt puede alternar su estado de favorito — marcar como favorito es un indicador personal, no compartido. En un skill, marca la casilla de favorito al editar los detalles, en la vista del skill.
 
 ## Filtrar y explorar {#filtering-and-browsing}
 
-En cualquier vista, la cuadrícula puede filtrarse por [categoría](./categories.md), por [etiqueta](./tags.md) o por una consulta de [búsqueda](./search.md), y los resultados se paginan — consulta [Paginación](./pagination.md) para saber cómo funciona "Cargar más" en bibliotecas grandes.
+En cualquier vista, la lista puede filtrarse por [categoría](./categories.md), por [etiqueta](./tags.md) o por una consulta de [búsqueda](./search.md), y los resultados se paginan — consulta [Paginación](./pagination.md) para saber cómo funciona "Cargar más" en bibliotecas grandes. Filtrar no cierra el prompt que estás leyendo.

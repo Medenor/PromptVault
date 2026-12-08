@@ -4,15 +4,13 @@
 
 import { expect } from '@playwright/test';
 import { test, adminStatePath } from './fixtures/auth';
+import { paneAction } from './helpers/library';
 
 test.describe('Modal layout: full-screen on mobile, centered on desktop (FR-003)', () => {
   test('version history modal is full-screen on mobile', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible();
-    await firstCard.locator('.card-menu-btn').click();
-    await firstCard.locator('.history-btn').first().click();
+    await paneAction(page, '.history-btn');
 
     const modal = page.locator('#version-history-modal');
     await expect(modal).toBeVisible();
@@ -35,10 +33,7 @@ test.describe('Modal layout: full-screen on mobile, centered on desktop (FR-003)
     const page = await context.newPage();
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible();
-    await firstCard.locator('.card-menu-btn').click();
-    await firstCard.locator('.history-btn').first().click();
+    await paneAction(page, '.history-btn');
 
     const modal = page.locator('#version-history-modal');
     await expect(modal).toBeVisible();

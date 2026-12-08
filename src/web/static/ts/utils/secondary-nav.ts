@@ -20,6 +20,7 @@ import { initializeDocsPortalLinks } from '@/utils/docs-portal';
 import { APIRequestError } from '@/utils/api';
 import { reportError } from '@/telemetry';
 import { logout, hideAuthOnlyElements, fetchRoleAndRevealAdmin } from '@/utils/auth-nav';
+import { loginUrl } from './return-path';
 
 export interface SecondaryNavOptions {
   /** Component name passed to reportError for telemetry. */
@@ -39,7 +40,7 @@ async function checkAdminAccess(component: string): Promise<void> {
   } catch (error) {
     reportError(component, 'checkAdminAccess', error);
     if (error instanceof APIRequestError && error.isAuthError()) {
-      window.location.href = '/auth/login';
+      window.location.href = loginUrl();
     }
   }
 }

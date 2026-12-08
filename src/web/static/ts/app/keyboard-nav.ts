@@ -6,6 +6,8 @@
 
 import { t } from '@/utils/i18n';
 import { createTypeahead } from '@/utils/typeahead';
+import { isWideLayout, rowElements, syncRowTabindex } from './list-row';
+import { activateByEnter, selectByKeyboard, selectSkillByKeyboard } from './library-selection';
 
 export const FILTER_LIST_IDS = [
   'categories-list',
@@ -50,13 +52,82 @@ export function isTextEditingTarget(target: EventTarget | null): boolean {
   );
 }
 
-let promptsListKeyboardNavInitialized = false;
+const wiredLists = new WeakSet<HTMLElement>();
+
+/** Move to a row: focus it, and from `lg` let the pane follow (FR-023). */
+function moveToRow(container: HTMLElement, link: HTMLElement): void {
+  syncRowTabindex(container, link);
+  link.focus();
+  const row = link.closest<HTMLElement>('.prompt-item');
+  const id = row?.dataset.id;
+  // Below `lg` the pane is full screen: only Enter or a tap opens it.
+  if (!id || !isWideLayout()) return;
+  if (row.dataset.itemType === 'skill') selectSkillByKeyboard(id);
+  else selectByKeyboard(id);
+}
+
+/** Up/Down/Home/End and Enter on a row link. Returns true when handled. */
+function handleRowKey(container: HTMLElement, event: KeyboardEvent): boolean {
+  const link = (event.target as HTMLElement | null)?.closest<HTMLElement>('.row-link');
+  if (!link) return false;
+  const links = rowElements(container);
+  const index = links.indexOf(link);
+  const last = links.length - 1;
+
+  if (event.key === 'Enter') {
+    const row = link.closest<HTMLElement>('.prompt-item');
+    // A skill row is a button: Enter clicks it and opens the skill view.
+    if (!row?.dataset.id || row.dataset.itemType === 'skill') return true;
+    event.preventDefault();
+    syncRowTabindex(container, link);
+    activateByEnter(row.dataset.id);
+    return true;
+  }
+
+  const moves: Record<string, number> = {
+    ArrowDown: Math.min(index + 1, last),
+    ArrowUp: Math.max(index - 1, 0),
+    Home: 0,
+    End: last,
+  };
+  const target = moves[event.key];
+  if (target === undefined) return false;
+  event.preventDefault();
+  const next = links[target];
+  if (next && target !== index) moveToRow(container, next);
+  return true;
+}
+
+/** Focus the next row whose title starts with `query`, after `from`. */
+function focusMatchingRow(
+  container: HTMLElement,
+  from: HTMLElement | null,
+  query: string
+): boolean {
+  const items = Array.from(container.querySelectorAll<HTMLElement>('.prompt-item'));
+  const current = from?.closest<HTMLElement>('.prompt-item');
+  const currentIndex = current ? items.indexOf(current) : -1;
+
+  for (let offset = 1; offset <= items.length; offset++) {
+    const candidate = items[(currentIndex + offset + items.length) % items.length];
+    const label = (candidate?.dataset.navLabel || '').trim();
+    if (!candidate || !label.toLocaleLowerCase().startsWith(query)) continue;
+
+    const link = candidate.querySelector<HTMLElement>('.row-link');
+    if (!link) return false;
+    syncRowTabindex(container, link);
+    link.focus();
+    announceKeyboardNavigation(t('accessibility.navigateTo', { item: label }));
+    return true;
+  }
+  return false;
+}
 
 export function initializePromptsListKeyboardNavigation(container: HTMLElement): void {
-  if (promptsListKeyboardNavInitialized) {
+  if (wiredLists.has(container)) {
     return;
   }
-  promptsListKeyboardNavInitialized = true;
+  wiredLists.add(container);
 
   const typeahead = createTypeahead();
 
@@ -70,91 +141,31 @@ export function initializePromptsListKeyboardNavigation(container: HTMLElement):
     if ((event as KeyboardEvent).isComposing || event.key === 'Process') {
       return;
     }
-
-    const isCharacterNavigation = event.key.length === 1;
-    if (!isCharacterNavigation) {
+    if (handleRowKey(container, event)) {
       return;
     }
-
-    const target = event.target as HTMLElement | null;
-    if (!target) {
+    if (event.key.length !== 1) {
       return;
     }
-    if (!container.contains(target)) {
-      return;
-    }
-
-    const items = Array.from(container.querySelectorAll<HTMLElement>('.prompt-item'));
-    if (items.length === 0) {
-      return;
-    }
-
-    const currentItem = target.closest<HTMLElement>('.prompt-item');
-    const currentIndex = currentItem ? items.indexOf(currentItem) : -1;
 
     const query = typeahead.pushKey(event.key);
-    if (!query) {
-      return;
-    }
-
-    for (let offset = 1; offset <= items.length; offset++) {
-      const index = (currentIndex + offset + items.length) % items.length;
-      const candidate = items[index];
-      if (!candidate) {
-        continue;
-      }
-      const label =
-        (candidate.dataset.navLabel || '').trim() ||
-        candidate.querySelector('h4')?.textContent?.trim() ||
-        '';
-      const normalizedLabel = label.toLocaleLowerCase();
-      if (!normalizedLabel.startsWith(query)) {
-        continue;
-      }
-
-      const checkbox = candidate.querySelector<HTMLInputElement>('input.prompt-checkbox');
-      if (checkbox) {
-        event.preventDefault();
-        checkbox.focus();
-        announceKeyboardNavigation(t('accessibility.navigateTo', { item: label }));
-      }
-      return;
+    if (query && focusMatchingRow(container, event.target as HTMLElement | null, query)) {
+      event.preventDefault();
     }
   });
 
   container.addEventListener('compositionend', (event) => {
     const composed = (event as CompositionEvent).data ?? '';
     const query = typeahead.pushText(composed);
-    if (!query) {
-      return;
+    if (query) {
+      focusMatchingRow(container, document.activeElement as HTMLElement | null, query);
     }
+  });
 
-    const items = Array.from(container.querySelectorAll<HTMLElement>('.prompt-item'));
-    if (items.length === 0) {
-      return;
-    }
-    const active = document.activeElement as HTMLElement | null;
-    const currentItem = active?.closest?.('.prompt-item') as HTMLElement | null;
-    const currentIndex = currentItem ? items.indexOf(currentItem) : -1;
-
-    for (let offset = 1; offset <= items.length; offset++) {
-      const index = (currentIndex + offset + items.length) % items.length;
-      const candidate = items[index];
-      if (!candidate) continue;
-      const label =
-        (candidate.dataset.navLabel || '').trim() ||
-        candidate.querySelector('h4')?.textContent?.trim() ||
-        '';
-      if (!label.toLocaleLowerCase().startsWith(query)) {
-        continue;
-      }
-      const checkbox = candidate.querySelector<HTMLInputElement>('input.prompt-checkbox');
-      if (checkbox) {
-        checkbox.focus();
-        announceKeyboardNavigation(t('accessibility.navigateTo', { item: label }));
-      }
-      return;
-    }
+  // The last focused row stays the one in the tab order.
+  container.addEventListener('focusin', (event) => {
+    const link = (event.target as HTMLElement | null)?.closest<HTMLElement>('.row-link');
+    if (link) syncRowTabindex(container, link);
   });
 }
 
@@ -524,26 +535,5 @@ export function initializeVersionListKeyboardNavigation(
     matchedItem.focus();
     const matchedText = matchedItem.dataset.navLabel ?? matchedItem.textContent?.trim() ?? '';
     announceKeyboardNavigation(t('accessibility.navigateTo', { item: matchedText }));
-  });
-}
-
-// Tooltips (Phase 6 & 8)
-export function addTooltips(): void {
-  const tooltips = {
-    '.history-btn': t('version.history') + ' - ' + t('version.searchPlaceholder'),
-    '.copy-btn': t('actions.copy'),
-    '.edit-btn': t('actions.edit'),
-    '.delete-btn': t('actions.delete'),
-    '.favorite-btn': t('actions.favorite'),
-  };
-
-  Object.entries(tooltips).forEach(([selector, title]) => {
-    document.querySelectorAll(selector).forEach((element) => {
-      const htmlElement = element as HTMLElement;
-      const derivedTitle =
-        selector === '.favorite-btn' ? htmlElement.getAttribute('aria-label') || title : title;
-      htmlElement.title = derivedTitle;
-      htmlElement.setAttribute('data-tooltip', derivedTitle);
-    });
   });
 }

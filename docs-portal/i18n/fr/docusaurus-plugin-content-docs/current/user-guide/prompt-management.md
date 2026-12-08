@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # Gérer les prompts
 
-La page principale de PromptVault est une grille de cartes : chaque prompt visible apparaît sous forme de carte, et le travail quotidien — création, modification, suppression et mise en favori — se fait directement depuis cette grille.
+La page principale de PromptVault affiche la liste de vos prompts et skills à côté d’un volet de lecture : parcourez les titres à gauche, sélectionnez-en un et lisez-le en entier à droite, sans ouvrir de boîte de dialogue.
 
 ## S'orienter dans PromptVault {#finding-your-way-around}
 
@@ -15,7 +15,37 @@ Chaque page de l'application, une fois connecté, affiche la même barre supéri
 - **Nouveau.** Le bouton bleu ouvre un menu pour créer un prompt ou importer un [skill](./skills.md).
 - **Paramètres.** Ce menu contient **Organiser** ([**Catégories**](./categories.md) et [**Étiquettes**](./tags.md)), [**Importer/Exporter**](./import-export.md), [**Sauvegardes**](./backups.md), **Profil**, **Administration** (administrateurs uniquement) et **Documentation**.
 - **Compte.** Ce menu contient le choix de la langue, **Profil** et **Se déconnecter**. Lorsque l'authentification est désactivée, **Partagés avec moi**, **Profil** et **Se déconnecter** n'apparaissent pas et le menu ne propose plus que la langue.
-- **Petits écrans.** Le bouton **Menu** ouvre un tiroir avec les mêmes éléments. Les commandes de recherche et de filtrage passent dans un panneau **Filtres** en haut de la liste.
+- **Petits écrans.** Le bouton **Menu** ouvre un tiroir avec les mêmes éléments. Les commandes de recherche et de filtrage passent dans un panneau **Filtres** en haut de la liste. Entre 1024 et 1279 pixels de large, elles se placent dans une barre d’outils au-dessus de la liste.
+
+## Lire un prompt {#reading-a-prompt}
+
+Chaque ligne affiche le titre, une étoile si l’élément est un favori, la date de dernière modification, la catégorie et jusqu’à trois tags. Sélectionnez une ligne pour ouvrir le prompt dans le volet de lecture, avec son texte complet, sa catégorie, ses tags, sa version, sa dernière modification et son propriétaire.
+
+- **Copier** copie le prompt. S’il contient des [espaces réservés](./placeholders.md), remplissez-les d’abord au-dessus du texte.
+- Le menu **…** regroupe **Modifier**, la copie avec étiquette de version, **Historique**, **Partager** et **Mettre à la corbeille**. Seules les actions permises par votre accès apparaissent.
+- La case à cocher d’une ligne la sélectionne pour les actions groupées. Elle ne change pas le contenu du volet.
+
+Les skills figurent dans la même liste avec la mention **Skill**. Un clic ou un appui sur un skill l’ouvre dans sa [vue dédiée](./skills.md).
+
+## Créer un lien vers un prompt {#linking-to-a-prompt}
+
+Chaque prompt a sa propre adresse, par exemple `/prompts/42`. Enregistrez-la comme signet, rechargez-la ou envoyez-la à une personne qui y a accès ; les boutons **Précédent** et **Suivant** du navigateur parcourent les prompts ouverts. Un prompt ouvert depuis **Favoris** ou **Partagés avec moi** conserve cette vue dans son adresse.
+
+Si vous ouvrez l’adresse d’un prompt supprimé ou auquel vous n’avez pas accès, le volet indique que le prompt n’est pas disponible. Si vous n’êtes pas connecté, on vous demande d’abord de vous connecter, puis vous revenez au prompt.
+
+## Au clavier {#using-the-keyboard}
+
+| Touche | Dans la liste ou le volet de lecture |
+| --- | --- |
+| **↑** / **↓** | Ligne précédente ou suivante ; le volet suit |
+| **Début** / **Fin** | Première ou dernière ligne chargée |
+| **Entrée** | Passer dans le volet, ou ouvrir le skill sélectionné |
+| **Échap** | Revenir du volet à la ligne sélectionnée |
+| Lettres | Aller au titre suivant commençant par ces lettres |
+
+## Sur un téléphone {#on-a-phone}
+
+En dessous de 1024 pixels de large, la liste occupe tout l’écran et un prompt s’ouvre en plein écran, avec **Copier** en bas. Le bouton de retour en haut, ou le bouton Précédent du navigateur, ramène à la liste là où vous l’aviez laissée. Balayez une ligne vers la gauche pour la mettre à la corbeille (après confirmation) ou vers la droite pour la modifier.
 
 ## Créer un prompt {#creating-a-prompt}
 
@@ -33,8 +63,8 @@ La suppression automatique peut intervenir après 30 jours. **Supprimer définit
 
 ## Mise en favori {#favoriting}
 
-N'importe quel prompt peut être marqué comme favori depuis sa carte. Ouvrez **Favoris** dans la barre supérieure pour n'afficher que les prompts que vous utilisez le plus. Seul le propriétaire du prompt peut basculer son statut de favori — la mise en favori est un marqueur personnel, pas un marqueur partagé.
+Utilisez l’étoile du volet de lecture pour marquer un prompt comme favori ; les favoris portent une étoile dans la liste. Ouvrez **Favoris** dans la barre supérieure pour n’afficher que les prompts que vous utilisez le plus. Seul le propriétaire du prompt peut basculer son statut de favori — la mise en favori est un marqueur personnel, pas un marqueur partagé. Pour un skill, cochez la case favori dans la modification des détails, depuis la vue du skill.
 
 ## Filtrer et parcourir {#filtering-and-browsing}
 
-Dans chaque vue, la grille peut être filtrée par [catégorie](./categories.md), par [tag](./tags.md), ou par requête de [recherche](./search.md), et les résultats sont paginés — voir [Pagination](./pagination.md) pour le fonctionnement du bouton « Charger plus » sur les grandes bibliothèques.
+Dans chaque vue, la liste peut être filtrée par [catégorie](./categories.md), par [tag](./tags.md), ou par requête de [recherche](./search.md), et les résultats sont paginés — voir [Pagination](./pagination.md) pour le fonctionnement du bouton « Charger plus » sur les grandes bibliothèques. Filtrer ne ferme pas le prompt en cours de lecture.

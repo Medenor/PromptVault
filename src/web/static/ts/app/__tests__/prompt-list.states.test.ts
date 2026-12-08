@@ -1,0 +1,125 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('i18next', () => ({
+  default: {
+    t: vi.fn((key: string, options?: Record<string, unknown>) => {
+      const value = options?.term ?? options?.category ?? options?.tag;
+      return value === undefined ? key : `${key}:${String(value)}`;
+    }),
+    language: 'en',
+  },
+}));
+
+const apiGet = vi.fn();
+vi.mock('@/utils/api', () => ({ apiGet: (...args: unknown[]) => apiGet(...args) }));
+
+import { searchState } from '../prompt-filters';
+import {
+  loadPrompts,
+  promptCache,
+  removeListItem,
+  setListRenderedCallback,
+  updateListItem,
+} from '../prompt-list';
+
+const rendered = vi.fn();
+setListRenderedCallback(rendered);
+
+const hidden = (id: string): boolean => document.getElementById(id)!.classList.contains('hidden');
+const text = (id: string): string => document.getElementById(id)!.textContent ?? '';
+
+const item = (id: number) => ({
+  id,
+  title: `Prompt ${id}`,
+  prompt: 'body',
+  category: '',
+  tags: [],
+  note: '',
+  favorite: false,
+});
+
+async function load(ids: number[]): Promise<void> {
+  apiGet.mockResolvedValueOnce({
+    prompts: Object.fromEntries(ids.map((id) => [String(id), item(id)])),
+    has_next: false,
+    total_count: ids.length,
+  });
+  await loadPrompts();
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  Object.assign(searchState, {
+    searchTerm: '',
+    category: 'all',
+    tag: 'all',
+    favorites: false,
+    sharedWithMe: false,
+    caseSensitive: false,
+    partial: false,
+    itemType: 'all',
+  });
+  document.body.innerHTML = `
+    <div id="prompts-empty-state" class="hidden"></div>
+    <div id="search-empty-state" class="hidden">
+      <h2 id="search-empty-title"></h2><p id="search-empty-filters"></p>
+    </div>
+    <ul id="prompts-list"></ul>`;
+});
+
+describe('list states', () => {
+  it('shows the view empty state when the view has no items', async () => {
+    await load([]);
+    expect(hidden('prompts-empty-state')).toBe(false);
+    expect(hidden('search-empty-state')).toBe(true);
+    expect(rendered).toHaveBeenLastCalledWith(true);
+  });
+
+  it('names the search, category and tag behind an empty result', async () => {
+    Object.assign(searchState, { searchTerm: 'onboarding', category: 'HR', tag: 'draft' });
+    await load([]);
+    expect(hidden('search-empty-state')).toBe(false);
+    expect(hidden('prompts-empty-state')).toBe(true);
+    expect(text('search-empty-filters')).toBe(
+      'search.filter.search:onboarding, search.filter.category:HR, search.filter.tag:draft'
+    );
+    expect(rendered).toHaveBeenLastCalledWith(false);
+  });
+
+  it('renders one row per item', async () => {
+    await load([1, 2]);
+    expect(document.querySelectorAll('#prompts-list .prompt-item')).toHaveLength(2);
+    expect(rendered).toHaveBeenLastCalledWith(false);
+  });
+
+  it('removes an item that is gone, falling back to the empty state', async () => {
+    await load([1]);
+    removeListItem('1');
+    expect(promptCache['1']).toBeUndefined();
+    expect(hidden('prompts-empty-state')).toBe(false);
+    removeListItem('1');
+  });
+
+  it('redraws one row after a favourite toggle, keeping focus', async () => {
+    await load([1, 2]);
+    document.querySelector<HTMLElement>('.row-link')!.focus();
+    updateListItem('1', { favorite: true });
+    const first = document.querySelector('#prompts-list .prompt-item')!;
+    expect(first.querySelector('.row-favorite')).not.toBeNull();
+    expect(document.activeElement).toBe(first.querySelector('.row-link'));
+    updateListItem('9', { favorite: true });
+  });
+
+  it('redraws the rows when the language changes', async () => {
+    await load([1]);
+    const row = document.querySelector('#prompts-list .prompt-item');
+    document.dispatchEvent(new CustomEvent('language-changed'));
+    expect(document.querySelector('#prompts-list .prompt-item')).not.toBe(row);
+  });
+});

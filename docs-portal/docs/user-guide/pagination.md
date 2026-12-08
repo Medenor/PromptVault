@@ -5,7 +5,7 @@ sidebar_position: 8
 
 # Pagination
 
-The main prompt grid loads results a page at a time rather than fetching your entire library at once, keeping the initial load fast even with a large collection.
+The library list loads results a page at a time rather than fetching your entire library at once, keeping the initial load fast even with a large collection. The page-size choice and **Load More** sit below the last row, and neither closes the prompt you are reading. A prompt opened from its [address](./prompt-management.md#linking-to-a-prompt) shows in the reading pane even when its row is on a page not loaded yet.
 
 ## Loading More {#loading-more}
 

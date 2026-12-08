@@ -30,8 +30,11 @@ import {
   endPromptEditorSession,
   hasUnsavedPromptChanges,
 } from './prompt-editor-guard';
-import { createPromptElement, setLastSelectedPromptIdSetter } from './prompt-card';
+import { createListRow, findRowLink, markOpenRow } from './list-row';
 import { currentLibraryView, viewBaseFilter } from './library-view';
+import { getSelection, isValidRef, subscribeSelection } from './library-selection';
+import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
+import { syncFiltersToolbar } from './filters-toolbar';
 
 export let promptCache: Record<string, ItemResponse> = {};
 export let lastSelectedPromptId: number | null = null; // Track the last selected prompt for keyboard shortcuts
@@ -40,9 +43,21 @@ export function setLastSelectedPromptId(id: number | null): void {
   lastSelectedPromptId = id;
 }
 
-setLastSelectedPromptIdSetter((id: number) => {
-  lastSelectedPromptId = id;
+// The open prompt is also the target of the history shortcut (Alt+Shift+H).
+subscribeSelection(({ state }) => {
+  if (state.kind === 'prompt' && state.ref !== null && isValidRef(state.ref)) {
+    lastSelectedPromptId = Number(state.ref);
+  }
+  const container = document.getElementById('prompts-list');
+  if (container) markOpenRow(container, state);
 });
+
+let listRenderedCallback: ((viewIsEmpty: boolean) => void) | null = null;
+
+/** Be told after each render, with whether the view itself has no items. */
+export function setListRenderedCallback(callback: (viewIsEmpty: boolean) => void): void {
+  listRenderedCallback = callback;
+}
 
 // Global pagination state for the "Load More" prompt list flow
 export let paginationState: PaginationState = createInitialPaginationState({
@@ -118,6 +133,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
   const token = ++requestToken;
   appliedQuery = query;
   paginationState = createInitialPaginationState(filters, query.pageSize);
+  syncFiltersToolbar(filters);
   setListBusy(mode === 'search');
   updateLoadMoreControl();
 
@@ -235,6 +251,7 @@ export function closePromptEditor(): void {
   }
   endPromptEditorSession();
   hideElement(promptEditor);
+  showElement(document.getElementById('library-layout'));
   showElement(document.getElementById('prompts-list'));
   showElement(document.getElementById('pull-refresh-toolbar'));
   setPaginationControlsVisible(true);
@@ -260,6 +277,51 @@ export function handlePromptEditorPopState(): void {
 /** Desktop sidebar and mobile Filters panel buttons that reset every filter. */
 const CLEAR_ALL_FILTERS_BUTTON_IDS = ['clear-all-filters-btn', 'clear-all-filters-btn-mobile'];
 
+/**
+ * The filters the user applied. The view's own base filter (Favorites, Skills)
+ * is the page itself, so it is not listed.
+ */
+function describeActiveFilters(filters: AppliedFilters): string[] {
+  const base = viewBaseFilter(currentLibraryView());
+  const activeFilters: string[] = [];
+  if (filters.searchTerm) {
+    activeFilters.push(
+      t('search.filter.search', {
+        term: filters.searchTerm,
+        interpolation: { escapeValue: false },
+      })
+    );
+  }
+  if (filters.category && filters.category !== 'all') {
+    activeFilters.push(
+      t('search.filter.category', {
+        category: filters.category,
+        interpolation: { escapeValue: false },
+      })
+    );
+  }
+  if (filters.tag && filters.tag !== 'all') {
+    activeFilters.push(
+      t('search.filter.tag', { tag: filters.tag, interpolation: { escapeValue: false } })
+    );
+  }
+  if (filters.favorites && !base.favorites) {
+    activeFilters.push(t('search.filter.favorites'));
+  }
+  if (filters.partial) {
+    activeFilters.push(t('search.filter.partial'));
+  }
+  if (filters.caseSensitive) {
+    activeFilters.push(t('search.filter.caseSensitive'));
+  }
+  if (filters.itemType !== base.itemType) {
+    activeFilters.push(
+      t('search.filter.type', { type: t(`filters.itemType.${filters.itemType}`) })
+    );
+  }
+  return activeFilters;
+}
+
 function updateSearchResultsInfo(
   prompts: Record<string, ItemResponse>,
   totalCount: number,
@@ -274,7 +336,8 @@ function updateSearchResultsInfo(
 
   // Show results count info
   if (searchResultsInfo) {
-    searchResultsInfo.className = 'mb-4 px-4 py-3 bg-blue-50 text-blue-800 rounded-lg text-sm';
+    searchResultsInfo.className =
+      'mx-4 my-3 px-4 py-3 bg-blue-50 text-blue-900 dark:bg-blue-900/40 dark:text-blue-100 rounded-lg text-sm';
 
     const hasAllResults = resultCount === totalCount;
     let infoText = '';
@@ -285,48 +348,7 @@ function updateSearchResultsInfo(
       infoText = t('search.resultsCountWithTotal', { count: resultCount, total: totalCount });
     }
 
-    // Add active filter indicators. The view's own base filter (Favorites, Skills) is the
-    // page itself, not something the user applied, so it is not listed.
-    const base = viewBaseFilter(currentLibraryView());
-    const activeFilters: string[] = [];
-    if (filters.searchTerm) {
-      activeFilters.push(
-        t('search.filter.search', {
-          term: filters.searchTerm,
-          interpolation: { escapeValue: false },
-        })
-      );
-    }
-    if (filters.category && filters.category !== 'all') {
-      activeFilters.push(
-        t('search.filter.category', {
-          category: filters.category,
-          interpolation: { escapeValue: false },
-        })
-      );
-    }
-    if (filters.tag && filters.tag !== 'all') {
-      activeFilters.push(
-        t('search.filter.tag', {
-          tag: filters.tag,
-          interpolation: { escapeValue: false },
-        })
-      );
-    }
-    if (filters.favorites && !base.favorites) {
-      activeFilters.push(t('search.filter.favorites'));
-    }
-    if (filters.partial) {
-      activeFilters.push(t('search.filter.partial'));
-    }
-    if (filters.caseSensitive) {
-      activeFilters.push(t('search.filter.caseSensitive'));
-    }
-    if (filters.itemType !== base.itemType) {
-      activeFilters.push(
-        t('search.filter.type', { type: t(`filters.itemType.${filters.itemType}`) })
-      );
-    }
+    const activeFilters = describeActiveFilters(filters);
 
     if (activeFilters.length > 0) {
       infoText += ` ${t('search.filteredBy', {
@@ -358,6 +380,10 @@ function updateSearchResultsInfo(
   }
 }
 
+function buildRow(id: string, item: ItemResponse): HTMLLIElement {
+  return createListRow({ ...item, id: Number(id) }, currentLibraryView(), false);
+}
+
 export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   const container = document.getElementById('prompts-list') as HTMLElement | null;
   const searchResultsInfo = document.getElementById('search-results-info');
@@ -367,16 +393,16 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   if (!container) {
     return;
   }
-  // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-  container.innerHTML = '';
+  container.replaceChildren();
 
   // Handle case when there are no prompts at all
   if (Object.keys(prompts).length === 0) {
     // Determine if this is a search/filter result or truly no prompts
     const applied = paginationState.activeFilters;
     const query = applied.searchTerm;
+    const filtered = hasUserFilters(applied) || applied.caseSensitive || applied.partial;
 
-    if (hasUserFilters(applied) || applied.caseSensitive || applied.partial) {
+    if (filtered) {
       const title = document.getElementById('search-empty-title');
       if (title) {
         setTranslatedText(
@@ -387,6 +413,8 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
           { query }
         );
       }
+      const cause = document.getElementById('search-empty-filters');
+      if (cause) cause.textContent = describeActiveFilters(applied).join(', ');
       showElement(searchEmptyState);
       hideElement(promptsEmptyState);
       hideElement(container);
@@ -400,6 +428,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
     if (searchResultsInfo) {
       hideElement(searchResultsInfo);
     }
+    listRenderedCallback?.(!filtered);
     return;
   }
 
@@ -410,13 +439,43 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   toggleElement(container, !editor || editor.classList.contains('hidden'));
 
   for (const [id, prompt] of Object.entries(prompts)) {
-    const promptElement = createPromptElement(id, prompt);
-    container.appendChild(promptElement);
+    container.appendChild(buildRow(id, prompt));
   }
 
   applyPromptColorStyles();
+  markOpenRow(container, getSelection());
   initializePromptsListKeyboardNavigation(container);
+  listRenderedCallback?.(false);
 }
+
+/** Drop an item that no longer exists for this user from the list. */
+export function removeListItem(id: string): void {
+  if (!promptCache[id]) return;
+  delete promptCache[id];
+  selectedPromptIds.delete(Number(id));
+  renderPrompts(promptCache);
+  updateBulkActionsUI();
+}
+
+/** Redraw one row after a change that needs no reload, such as a favourite. */
+export function updateListItem(id: string, changes: { favorite: boolean }): void {
+  const item = promptCache[id];
+  const container = document.getElementById('prompts-list');
+  if (!item || !container) return;
+  item.favorite = changes.favorite;
+  const row = findRowLink(container, id)?.closest('li');
+  if (!row) return;
+  const hadFocus = row.contains(document.activeElement);
+  row.replaceWith(buildRow(id, item));
+  applyPromptColorStyles();
+  markOpenRow(container, getSelection());
+  if (hadFocus) findRowLink(container, id)?.focus();
+}
+
+// Row texts ("Today", "+2 more tags") follow the language.
+document.addEventListener('language-changed', () => {
+  if (Object.keys(promptCache).length > 0) renderPrompts(promptCache);
+});
 
 export function setPaginationControlsVisible(visible: boolean): void {
   const pageSizeControl = document.getElementById('page-size-control');

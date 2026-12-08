@@ -226,6 +226,7 @@ def _prompt_to_dict(
     prompt: Prompt,
     viewer: User | None = None,
     session: Session | None = None,
+    include_owner: bool = False,
 ) -> dict:
     """Convert a Prompt row (prompt or skill) to a dictionary for API responses.
 
@@ -243,6 +244,9 @@ def _prompt_to_dict(
         prompt: Prompt model instance
         viewer: The requesting user, for permission resolution (optional)
         session: Database session, for grant lookups (optional)
+        include_owner: Add ``owner_name`` (display name, else username). Only
+            the single-prompt response asks for it, in authenticated mode, so
+            list payloads are unchanged (014-library-reading-pane).
 
     Returns:
         dict: Item data formatted for API response
@@ -284,6 +288,9 @@ def _prompt_to_dict(
         result["legacy_public"] = bool(prompt.legacy_public)
         result["permission"] = effective_permission(prompt, viewer, session)
         result["shared"] = _has_explicit_grant(prompt, viewer, session)
+
+    if include_owner and prompt.user is not None:
+        result["owner_name"] = prompt.user.display_name or prompt.user.username
 
     return result
 

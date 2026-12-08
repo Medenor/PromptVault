@@ -4,6 +4,7 @@
 
 import { expect, type Page, type Locator } from '@playwright/test';
 import { test } from './fixtures/auth';
+import { openPaneMenu, openPrompt, pane, searchLibrary } from './helpers/library';
 
 async function openNewPromptForm(page: Page): Promise<void> {
   // The shell's New menu is visible at every width.
@@ -21,24 +22,11 @@ async function createPrompt(page: Page, title: string, content: string): Promise
   await expect(page.locator('#prompt-editor')).toBeHidden();
 }
 
-/** Finds a prompt card by title, searching for it since the list is paginated
- * and new prompts are not guaranteed to appear on the first page. */
-async function findPromptCard(page: Page, title: string): Promise<Locator> {
-  const desktopSearch = page.locator('#search-input');
-  let searchInput = desktopSearch;
-  if (!(await desktopSearch.isVisible())) {
-    // Narrow screens: the search field lives in the collapsible Filters panel.
-    const panelToggle = page.locator('#filters-panel-toggle');
-    if ((await panelToggle.getAttribute('aria-expanded')) !== 'true') {
-      await panelToggle.click();
-    }
-    searchInput = page.locator('#search-input-mobile');
-  }
-  await searchInput.fill(title);
-  await page.waitForTimeout(500);
-  const card = page.locator('.prompt-item', { hasText: title }).first();
-  await expect(card).toBeVisible();
-  return card;
+/** Finds a prompt by title (the list is paginated) and opens it in the pane. */
+async function findPrompt(page: Page, title: string): Promise<Locator> {
+  await searchLibrary(page, title);
+  await openPrompt(page, title);
+  return pane(page);
 }
 
 async function readClipboard(page: Page): Promise<string> {
@@ -64,40 +52,35 @@ test.describe('Dynamic prompt placeholders', () => {
       'Your task is to create a [DURATION] [TYPE OF PRESENTATION] titled "[INSERT PRESENTATION TITLE]".';
     await createPrompt(page, title, content);
 
-    const card = await findPromptCard(page, title);
-    await card.locator('.copy-btn').click();
-
-    const modal = page.locator('#placeholder-fill-modal');
-    await expect(modal).toBeVisible();
-    const labels = modal.locator('label');
+    const reading = await findPrompt(page, title);
+    const form = reading.locator('.pane-placeholders');
+    const labels = form.locator('label');
     await expect(labels).toHaveCount(3);
     await expect(labels.nth(0)).toHaveText('DURATION');
     await expect(labels.nth(1)).toHaveText('TYPE OF PRESENTATION');
     await expect(labels.nth(2)).toHaveText('INSERT PRESENTATION TITLE');
 
-    await modal.locator('input').nth(0).fill('1 hour');
-    await modal.locator('input').nth(1).fill('Sales');
-    await modal.locator('input').nth(2).fill('How to build an app');
-    await modal.getByRole('button', { name: 'Copy' }).click();
+    await form.locator('input').nth(0).fill('1 hour');
+    await form.locator('input').nth(1).fill('Sales');
+    await form.locator('input').nth(2).fill('How to build an app');
+    const expected = 'Your task is to create a 1 hour Sales titled "How to build an app".';
+    await expect(reading.locator('.pane-content')).toHaveText(expected);
+    await reading.locator('.copy-btn').click();
 
-    await expect(modal).toBeHidden();
-    const clipboardText = await readClipboard(page);
-    expect(clipboardText).toBe(
-      'Your task is to create a 1 hour Sales titled "How to build an app".'
-    );
+    await expect(page.locator('#placeholder-fill-modal')).toHaveCount(0);
+    expect(await readClipboard(page)).toBe(expected);
   });
 
-  test('prompt with no placeholders copies immediately with no modal', async ({ page }) => {
+  test('prompt with no placeholders copies immediately with no fields', async ({ page }) => {
     const title = `No Placeholder Test ${Date.now()}`;
     const content = 'This prompt has no dynamic tokens at all.';
     await createPrompt(page, title, content);
 
-    const card = await findPromptCard(page, title);
-    await card.locator('.copy-btn').click();
+    const reading = await findPrompt(page, title);
+    await expect(reading.locator('.pane-placeholders')).toHaveCount(0);
+    await reading.locator('.copy-btn').click();
 
-    await expect(page.locator('#placeholder-fill-modal')).toHaveCount(0);
-    const clipboardText = await readClipboard(page);
-    expect(clipboardText).toBe(content);
+    expect(await readClipboard(page)).toBe(content);
   });
 
   test('leaving all fields blank copies the raw unchanged content', async ({ page }) => {
@@ -105,16 +88,10 @@ test.describe('Dynamic prompt placeholders', () => {
     const content = 'Say hello to [NAME] from {CITY}.';
     await createPrompt(page, title, content);
 
-    const card = await findPromptCard(page, title);
-    await card.locator('.copy-btn').click();
+    const reading = await findPrompt(page, title);
+    await reading.locator('.copy-btn').click();
 
-    const modal = page.locator('#placeholder-fill-modal');
-    await expect(modal).toBeVisible();
-    await modal.getByRole('button', { name: 'Copy' }).click();
-
-    await expect(modal).toBeHidden();
-    const clipboardText = await readClipboard(page);
-    expect(clipboardText).toBe(content);
+    expect(await readClipboard(page)).toBe(content);
   });
 
   test('leaving one field blank among several keeps only that token literal', async ({ page }) => {
@@ -122,68 +99,45 @@ test.describe('Dynamic prompt placeholders', () => {
     const content = 'Say hello to [NAME] from {CITY}.';
     await createPrompt(page, title, content);
 
-    const card = await findPromptCard(page, title);
-    await card.locator('.copy-btn').click();
-
-    const modal = page.locator('#placeholder-fill-modal');
-    await expect(modal).toBeVisible();
-    await modal.locator('input').nth(0).fill('Alice');
+    const reading = await findPrompt(page, title);
     // Leave the second field (CITY) blank.
-    await modal.getByRole('button', { name: 'Copy' }).click();
+    await reading.locator('.pane-placeholders input').nth(0).fill('Alice');
+    await reading.locator('.copy-btn').click();
 
-    await expect(modal).toBeHidden();
-    const clipboardText = await readClipboard(page);
-    expect(clipboardText).toBe('Say hello to Alice from {CITY}.');
+    expect(await readClipboard(page)).toBe('Say hello to Alice from {CITY}.');
   });
 
-  test('editing a prompt to change its placeholders updates the copy form field set', async ({
-    page,
-  }) => {
+  test('editing a prompt to change its placeholders updates the field set', async ({ page }) => {
     const title = `Edit Placeholder Test ${Date.now()}`;
-    const originalContent = 'Original with [ALPHA] token.';
-    await createPrompt(page, title, originalContent);
+    await createPrompt(page, title, 'Original with [ALPHA] token.');
 
-    const card = await findPromptCard(page, title);
-    await card.locator('.edit-btn').click();
+    const reading = await findPrompt(page, title);
+    await openPaneMenu(page);
+    await reading.locator('.edit-btn').click();
     await expect(page.locator('#prompt-editor')).toBeVisible();
 
-    const updatedContent = 'Updated with [BETA] and [GAMMA] tokens.';
-    await page.locator('#prompt-content').fill(updatedContent);
+    await page.locator('#prompt-content').fill('Updated with [BETA] and [GAMMA] tokens.');
     await page.locator('#prompt-form button[type="submit"]').click();
     await expect(page.locator('#prompt-editor')).toBeHidden();
 
-    const updatedCard = await findPromptCard(page, title);
-    await updatedCard.locator('.copy-btn').click();
-
-    const modal = page.locator('#placeholder-fill-modal');
-    await expect(modal).toBeVisible();
-    const labels = modal.locator('label');
+    const labels = reading.locator('.pane-placeholders label');
     await expect(labels).toHaveCount(2);
     await expect(labels.nth(0)).toHaveText('BETA');
     await expect(labels.nth(1)).toHaveText('GAMMA');
   });
 
-  test('version-history/diff view shows no placeholder form even with placeholder tokens', async ({
+  test('version history shows no placeholder fields even with placeholder tokens', async ({
     page,
   }) => {
     const title = `Version History Placeholder Test ${Date.now()}`;
-    const content = 'Say hello to [NAME].';
-    await createPrompt(page, title, content);
+    await createPrompt(page, title, 'Say hello to [NAME].');
 
-    const card = await findPromptCard(page, title);
-    await card.locator('.edit-btn').click();
-    await expect(page.locator('#prompt-editor')).toBeVisible();
-    await page.locator('#prompt-content').fill('Say hello to [OTHER_NAME] now.');
-    await page.locator('#prompt-form button[type="submit"]').click();
-    await expect(page.locator('#prompt-editor')).toBeHidden();
-
-    const updatedCard = await findPromptCard(page, title);
-    await updatedCard.locator('.card-menu-btn').click();
-    await updatedCard.locator('.history-btn').click();
+    await findPrompt(page, title);
+    await openPaneMenu(page);
+    await pane(page).locator('.history-btn').click();
 
     const historyModal = page.locator('#version-history-modal');
     await expect(historyModal).toBeVisible();
-    await expect(historyModal.locator('#placeholder-fill-modal')).toHaveCount(0);
-    await expect(page.locator('#placeholder-fill-modal')).toHaveCount(0);
+    await expect(historyModal.locator('.pane-placeholders, input[id^="pane-"]')).toHaveCount(0);
   });
 });

@@ -156,7 +156,12 @@ class TestSignedOut:
         response = skill_api.client.get(path, follow_redirects=False)
 
         assert response.status_code == 302
-        assert response.headers["location"] == "/auth/login"
+        # The view pages ask to be returned to after sign-in (014, FR-022);
+        # ``/`` is the default destination and needs no parameter.
+        expected = "/auth/login"
+        if path != "/":
+            expected += f"?next=%2F{path.lstrip('/')}"
+        assert response.headers["location"] == expected
         assert response.headers["cache-control"] == NO_STORE
         assert response.headers["pragma"] == "no-cache"
         assert response.headers["expires"] == "0"

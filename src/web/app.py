@@ -7,6 +7,7 @@ import time
 from collections import defaultdict, deque
 from datetime import datetime
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -22,6 +23,7 @@ from src.web.factory import create_app
 from src.web.middleware_setup import configure_middleware
 from src.web.models import FrontendLogEntry
 from src.web.monitoring import ValidationMonitor
+from src.web.return_path import is_safe_return_path
 from src.web.routers.backup import init_backup_router
 from src.web.routers.pages import LibraryView, shell_context
 from src.web.routing_setup import (
@@ -370,28 +372,54 @@ async def log_frontend_error(entry: FrontendLogEntry, request: Request):
     return {"success": True}
 
 
-def _library_page(request: Request, view: LibraryView) -> Response:
+# Longest prompt reference echoed back into the page; a valid id has 18 digits.
+MAX_SELECTED_REF_LENGTH = 64
+
+
+def _login_redirect_url(path: str) -> str:
+    """The sign-in address, carrying ``path`` as ``next`` when it is allowed."""
+    if path != "/" and is_safe_return_path(path):
+        return f"/auth/login?next={quote(path, safe='')}"
+    return "/auth/login"
+
+
+def _library_page(
+    request: Request, view: LibraryView, selected_ref: str | None = None
+) -> Response:
     """Render one library view (``index.html``) or redirect when it is not available.
 
-    All four library routes (``/``, ``/favorites``, ``/shared``, ``/skills``)
-    share this logic. Unauthenticated users are redirected to /auth/login;
-    authenticated users and anonymous-mode visitors get the page with
-    ``view`` set so the shell marks the matching link current and the template
-    carries ``data-library-view``.
+    All library routes (``/``, ``/favorites``, ``/shared``, ``/skills`` and the
+    prompt addresses under them) share this logic. Unauthenticated users are
+    redirected to /auth/login; authenticated users and anonymous-mode visitors
+    get the page with ``view`` set so the shell marks the matching link current
+    and the template carries ``data-library-view``.
+
+    A prompt address only echoes its reference into ``data-selected-ref``. The
+    prompt is never looked up here, so the response cannot tell an unknown,
+    forbidden or trashed prompt apart (014-library-reading-pane, FR-020); the
+    client loads it through the access-checked API.
 
     Args:
         request: FastAPI request object
         view: Which library view to render
+        selected_ref: Raw last segment of a prompt address, if this is one
 
     Returns:
-        RedirectResponse to ``/`` for ``shared`` in anonymous mode, or to
+        RedirectResponse to the library for ``shared`` in anonymous mode, or to
         /auth/login if not authenticated; otherwise the rendered index.html.
     """
+    ref = selected_ref or ""
+    if len(ref) > MAX_SELECTED_REF_LENGTH:
+        ref = ""
+
     # In anonymous mode, serve the app directly without requiring authentication.
     if not auth_settings.auth_enabled:
         # Nothing can be shared with an anonymous visitor: there is no account.
         if view == "shared":
-            return RedirectResponse(url="/", status_code=302)
+            url = "/"
+            if selected_ref is not None:
+                url = f"/prompts/{quote(selected_ref, safe='')}"
+            return RedirectResponse(url=url, status_code=302)
         assert data_service is not None, "configure_services() must run before requests"
         prompts = data_service.load_prompts()
         categories = data_service.get_categories()
@@ -406,6 +434,7 @@ def _library_page(request: Request, view: LibraryView) -> Response:
                 "tags": tags,
                 **shell_context(view=view),
                 "library_view": view,
+                "selected_ref": ref,
                 "auth_enabled": False,
             },
         )
@@ -422,7 +451,9 @@ def _library_page(request: Request, view: LibraryView) -> Response:
         # Mark the redirect as non-cacheable so that browser history
         # navigation (back/forward) always re-evaluates auth state and
         # does not replay a stale redirect to the login page.
-        redirect = RedirectResponse(url="/auth/login", status_code=302)
+        redirect = RedirectResponse(
+            url=_login_redirect_url(request.url.path), status_code=302
+        )
         redirect.headers["Cache-Control"] = (
             "no-store, no-cache, must-revalidate, max-age=0"
         )
@@ -454,6 +485,7 @@ def _library_page(request: Request, view: LibraryView) -> Response:
             "tags": tags,
             **shell_context(view=view),
             "library_view": view,
+            "selected_ref": ref,
             "auth_enabled": True,
         },
     )
@@ -481,3 +513,24 @@ async def shared_page(request: Request):
 async def skills_page(request: Request):
     """Library view: skills. Same access rules as ``/``."""
     return _library_page(request, "skills")
+
+
+@app.get("/prompts/{ref}", response_class=HTMLResponse)
+async def prompt_page(request: Request, ref: str):
+    """Library view with one prompt selected. Same access rules as ``/``."""
+    return _library_page(request, "library", selected_ref=ref)
+
+
+@app.get("/favorites/prompts/{ref}", response_class=HTMLResponse)
+async def favorite_prompt_page(request: Request, ref: str):
+    """Favorites view with one prompt selected. Same access rules as ``/``."""
+    return _library_page(request, "favorites", selected_ref=ref)
+
+
+@app.get("/shared/prompts/{ref}", response_class=HTMLResponse)
+async def shared_prompt_page(request: Request, ref: str):
+    """Shared with me view with one prompt selected.
+
+    Anonymous mode redirects to ``/prompts/{ref}``.
+    """
+    return _library_page(request, "shared", selected_ref=ref)

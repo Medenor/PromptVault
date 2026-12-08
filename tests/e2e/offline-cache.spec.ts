@@ -4,6 +4,7 @@
 
 import { expect, type Page } from '@playwright/test';
 import { test } from './fixtures/auth';
+import { openFirstPrompt } from './helpers/library';
 
 // Playwright's WebKit driver has a known limitation combining Service Worker
 // control with context.setOffline() + reload (surfaces as a WebKit-internal
@@ -117,6 +118,45 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
       await context.setOffline(false);
     });
   }
+});
+
+// Spec 014 (R10): prompt addresses offline.
+test.describe('Prompt addresses offline', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test('a visited prompt reloads from cache; an unvisited one says it is unavailable', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.prompt-item').first()).toBeVisible();
+    await page.waitForFunction(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg?.active) return false;
+      return (await caches.match('/')) !== undefined;
+    });
+    // A controlled reload, so that list and prompt responses are cached.
+    await page.reload({ waitUntil: 'networkidle' });
+    await openFirstPrompt(page);
+    const title = await page.locator('#reading-pane .pane-title').textContent();
+    const address = new URL(page.url()).pathname;
+    await page.waitForLoadState('networkidle');
+
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#offline-indicator')).toBeVisible();
+    await expect(page.locator('#reading-pane .pane-title')).toHaveText(title!);
+    expect(new URL(page.url()).pathname).toBe(address);
+
+    await page.goto('/prompts/999999999', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#reading-pane')).toHaveAttribute(
+      'data-pane-state',
+      'offline-not-found'
+    );
+    await expect(page.locator('#offline-indicator')).toBeVisible();
+
+    await context.setOffline(false);
+  });
 });
 
 // Spec 012 (T047): shell links to pages that need a connection (FR-018, FR-012).

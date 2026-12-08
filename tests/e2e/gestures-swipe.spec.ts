@@ -4,6 +4,7 @@
 
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './fixtures/auth';
+import { firstPromptRow, paneAction } from './helpers/library';
 
 /**
  * Simulates a horizontal swipe on a card via synthetic PointerEvents, matching
@@ -31,13 +32,13 @@ async function swipe(page: Page, card: Locator, deltaX: number): Promise<void> {
   );
 }
 
-test.describe('Swipe gestures on prompt cards (FR-007)', () => {
-  test('swipe-left asks for confirmation before moving a prompt to Trash', async ({ page }) => {
+test.describe('Swipe gestures on prompt rows (FR-007)', () => {
+  test('swipe-left asks for confirmation before moving to Trash', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible();
+    const firstRow = firstPromptRow(page);
+    await expect(firstRow).toBeVisible();
 
-    await swipe(page, firstCard, -100);
+    await swipe(page, firstRow, -100);
 
     const confirmModal = page.getByRole('dialog', { name: 'Move to Trash', exact: true });
     await expect(confirmModal).toBeVisible({ timeout: 5000 });
@@ -48,10 +49,10 @@ test.describe('Swipe gestures on prompt cards (FR-007)', () => {
 
   test('swipe-right opens the prompt editor', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible();
+    const firstRow = firstPromptRow(page);
+    await expect(firstRow).toBeVisible();
 
-    await swipe(page, firstCard, 100);
+    await swipe(page, firstRow, 100);
 
     await expect(page.locator('#prompt-editor')).toBeVisible({ timeout: 5000 });
   });
@@ -60,8 +61,7 @@ test.describe('Swipe gestures on prompt cards (FR-007)', () => {
 test.describe('Version-history swipeable carousel on mobile (FR-018)', () => {
   test('prev/next buttons page through versions one at a time', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    await page.locator('.card-menu-btn').first().click();
-    await page.locator('.history-btn').first().click();
+    await paneAction(page, '.history-btn');
 
     const nav = page.locator('#version-carousel-nav');
     await expect(nav).toBeVisible();
@@ -76,11 +76,12 @@ test.describe('Version-history swipeable carousel on mobile (FR-018)', () => {
 
   test('swiping left on the version list pages to the next version', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    await page.locator('.card-menu-btn').first().click();
-    await page.locator('.history-btn').first().click();
+    await paneAction(page, '.history-btn');
 
     const versionList = page.locator('#version-list');
     await expect(versionList).toBeVisible();
+    // The carousel is ready once the versions have loaded.
+    await expect(page.locator('#version-carousel-position')).toContainText('1 / ');
     await swipe(page, versionList, -100);
 
     await expect(page.locator('#version-carousel-position')).toContainText('2 / ');

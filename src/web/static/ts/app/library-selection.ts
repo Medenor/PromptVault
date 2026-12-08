@@ -1,0 +1,214 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The library selection and its address (014-library-reading-pane).
+ *
+ * This module is the only one that calls `pushState` or `replaceState` for
+ * selections. Click, tap and Enter push an entry; Up, Down and delete replace
+ * the current one (contracts/ui-behaviour.md, "History"). On `popstate` the
+ * address is the source of truth, so entries created by the editor or the
+ * version history dialog restore correctly too.
+ */
+
+import type {
+  PromptAddress,
+  PromptViewName,
+  SelectionChange,
+  SelectionHistoryState,
+  SelectionState,
+  SelectionTrigger,
+} from '@/types/library-selection';
+import { announce } from '@/utils/a11y';
+import type { LibraryView } from './library-view';
+
+const REF_PATTERN = /^[1-9][0-9]{0,17}$/;
+const ADDRESS_PATTERN = /^\/(?:(favorites|shared)\/)?prompts\/([^/]*)$/;
+const ANNOUNCER_ID = 'keyboard-navigation-announcer';
+
+type SelectionListener = (change: SelectionChange) => void;
+
+let selection: SelectionState = { view: 'library', ref: null, kind: null };
+const listeners = new Set<SelectionListener>();
+let backRequested = false;
+
+/** Only these references are ever requested from the API. */
+export function isValidRef(ref: string): boolean {
+  return REF_PATTERN.test(ref);
+}
+
+export function parseAddress(pathname: string): PromptAddress | null {
+  const match = ADDRESS_PATTERN.exec(pathname);
+  if (!match) return null;
+  const view = (match[1] ?? 'library') as PromptViewName;
+  return { view, ref: match[2] ?? '' };
+}
+
+/** The address of a prompt in a view, or of the view itself when `ref` is null. */
+export function buildAddress(view: LibraryView, ref: string | null): string {
+  const viewPath = view === 'library' ? '/' : `/${view}`;
+  // Skills have no addresses, in their own view or anywhere else.
+  if (ref === null || view === 'skills') return viewPath;
+  const prefix = view === 'library' ? '' : viewPath;
+  return `${prefix}/prompts/${encodeURIComponent(ref)}`;
+}
+
+export function getSelection(): SelectionState {
+  return selection;
+}
+
+export function subscribeSelection(listener: SelectionListener): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Set the view of this page load and forget any earlier selection. */
+export function initSelection(view: LibraryView): void {
+  selection = { view, ref: null, kind: null };
+  backRequested = false;
+}
+
+/** The title shown on the row of an item, if that row is in the list. */
+export function rowTitle(ref: string): string | null {
+  const row = Array.from(document.querySelectorAll<HTMLElement>('#prompts-list .prompt-item')).find(
+    (item) => item.dataset.id === ref
+  );
+  return row?.dataset.navLabel || null;
+}
+
+/** Tell screen readers which item is selected now (FR-027). */
+export function announceSelection(title: string): void {
+  announce(title, { id: ANNOUNCER_ID });
+}
+
+function apply(ref: string | null, kind: SelectionState['kind'], trigger: SelectionTrigger): void {
+  const previous = selection;
+  selection = { view: previous.view, ref, kind };
+  if (ref !== null && ref !== previous.ref) {
+    const title = rowTitle(ref);
+    if (title) announceSelection(title);
+  }
+  const change: SelectionChange = { state: selection, previous, trigger };
+  listeners.forEach((listener) => listener(change));
+}
+
+function entryState(): SelectionHistoryState | null {
+  const state = window.history.state as SelectionHistoryState | null;
+  return state?.pv === 'selection' ? state : null;
+}
+
+function replaceEntry(ref: string | null, address: string): void {
+  const state: SelectionHistoryState = {
+    pv: 'selection',
+    ref,
+    // Replacing an entry does not change what lies below it.
+    fromList: entryState()?.fromList === true,
+  };
+  window.history.replaceState(state, '', address);
+}
+
+function pushSelection(ref: string, trigger: SelectionTrigger): void {
+  const address = buildAddress(selection.view, ref);
+  // Enter after Up/Down finds the address already in place: no duplicate entry.
+  if (window.location.pathname !== address) {
+    const state: SelectionHistoryState = {
+      pv: 'selection',
+      ref,
+      fromList: window.location.pathname === buildAddress(selection.view, null),
+    };
+    window.history.pushState(state, '', address);
+  }
+  apply(ref, 'prompt', trigger);
+}
+
+/** Click or tap on a prompt row. */
+export function selectByPointer(ref: string): void {
+  pushSelection(ref, 'pointer');
+}
+
+/** Enter on a prompt row: same history rule as a click, then focus the pane. */
+export function activateByEnter(ref: string): void {
+  pushSelection(ref, 'enter');
+}
+
+/** Up, Down, Home or End onto a prompt row. */
+export function selectByKeyboard(ref: string): void {
+  replaceEntry(ref, buildAddress(selection.view, ref));
+  apply(ref, 'prompt', 'keyboard');
+}
+
+/** Keyboard movement onto a skill row: a summary, with the view's own address. */
+export function selectSkillByKeyboard(ref: string): void {
+  replaceEntry(null, buildAddress(selection.view, null));
+  apply(ref, 'skill-summary', 'keyboard');
+}
+
+/** Deselect, for example after the open prompt moved to Trash. */
+export function clearSelection(trigger: 'clear' | 'back' = 'clear'): void {
+  replaceEntry(null, buildAddress(selection.view, null));
+  apply(null, null, trigger);
+}
+
+/**
+ * The Back control of the full-screen pane: pop to the list when it is the
+ * entry below, else replace the current entry with the view's address.
+ */
+export function goBack(): void {
+  if (entryState()?.fromList) {
+    backRequested = true;
+    window.history.back();
+    return;
+  }
+  clearSelection('back');
+}
+
+/** Apply the current address after Back or Forward. */
+export function syncSelectionFromLocation(): void {
+  const ref = parseAddress(window.location.pathname)?.ref ?? null;
+  const trigger: SelectionTrigger = backRequested ? 'back' : 'history';
+  backRequested = false;
+  if (ref === selection.ref && selection.kind !== 'skill-summary') return;
+  apply(ref, ref === null ? null : 'prompt', trigger);
+}
+
+export interface PopStateOverlays {
+  closeVersionHistory: () => void;
+  handleEditorPopState: () => void;
+}
+
+function isShown(id: string): boolean {
+  const element = document.getElementById(id);
+  return element !== null && !element.classList.contains('hidden');
+}
+
+/**
+ * Browser Back closes the topmost app view: the version history dialog, else
+ * the editor. Only when neither is open does the address change the selection.
+ */
+export function handlePopState(overlays: PopStateOverlays): void {
+  if (isShown('version-history-modal')) {
+    overlays.closeVersionHistory();
+  } else if (isShown('prompt-editor')) {
+    overlays.handleEditorPopState();
+  } else {
+    syncSelectionFromLocation();
+  }
+}
+
+/**
+ * Select what the page was opened with. The server echoes the reference in
+ * `data-selected-ref`; a page served from the offline cache has none, so the
+ * address is read as well.
+ */
+export function readInitialSelection(): void {
+  const address = parseAddress(window.location.pathname);
+  if (!address) {
+    apply(null, null, 'initial');
+    return;
+  }
+  const echoed = document.getElementById('main-content')?.dataset.selectedRef;
+  apply(echoed || address.ref, 'prompt', 'initial');
+}

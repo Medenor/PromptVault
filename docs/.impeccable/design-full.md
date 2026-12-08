@@ -183,8 +183,8 @@ A restrained blue-on-neutral palette. Blue is rare and means "act here"; the res
 
 - **Display** (700, 32px / 2rem, 1.25): page titles.
 - **Headline** (600, 24px / 1.5rem, 1.3): section headings and modal titles.
-- **Title** (600, fluid 17 to 18px, 1.4): prompt-card titles (`.text-prompt-title`).
-- **Body** (400, 16px, 1.5): descriptions, form text, prompt content. Prompt-card body runs fluid 15 to 14px.
+- **Title** (600, fluid 17 to 18px, 1.4): item titles in dialogs and views (`.text-prompt-title`). Library row titles are 15px semibold, one line.
+- **Body** (400, 16px, 1.5): descriptions, form text, prompt content. Prompt text in the reading pane is 16px with relaxed leading, at most 68 characters wide.
 - **Label** (500, 14px, 1.5): buttons, nav items, field labels, chips.
 
 ### Named Rules
@@ -195,7 +195,7 @@ A restrained blue-on-neutral palette. Blue is rare and means "act here"; the res
 
 ## Layout
 
-A mobile-first responsive layout on Tailwind's default breakpoints (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). The main view is a filter sidebar beside a responsive card grid of prompts and skills, collapsing to a single column on small screens. Spacing is the 4px Tailwind scale; components use 8, 12, 16 and 24px steps. Tables and list pages are dense and left-aligned; modals are centered with a capped height (`max-h-[90vh]`) and scrolling body.
+A mobile-first responsive layout on Tailwind's default breakpoints (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). The library is a list of prompts and skills beside a reading pane, like a mail client. From 1280px: filter sidebar, a 400px list column and the pane, each scrolling on its own under the header. From 1024px to 1279px: the sidebar's controls become a toolbar above a 380px list. Below 1024px the list fills the width and an open prompt takes the whole screen, with a Back bar in place of the header and Copy pinned to the bottom. The pane's content column is capped at 760px and centred. Spacing is the 4px Tailwind scale; components use 8, 12, 16 and 24px steps. Tables and list pages are dense and left-aligned; modals are centered with a capped height (`max-h-[90vh]`) and scrolling body.
 
 ## Elevation & Depth
 
@@ -238,6 +238,19 @@ Quiet and predictable: each control looks the same wherever it appears.
 - **Style:** Mist fill, 2px border in the same color, 6px radius, 8px by 12px padding, 16px text.
 - **Focus:** the fill turns to white, the border to blue-500, and a 2px ring appears, with the 3px Focus Blue outline for keyboard focus.
 - **Error / Disabled:** error fields use a red-50 fill and red-500 border; valid fields use green. Read-only fields use gray-50 and a default cursor. Never rely on color alone: errors also carry text.
+
+### Library List
+
+- **Row:** two lines, separated from the next by a hairline: bulk checkbox; title (one line, ellipsis), favorite star only when set, last update (Today, then day and month, then with the year); skill badge first, category chip, up to three tags, then "+N". No body text. In search results with a content match, the snippet is a third line.
+- **Open row:** Tint Blue fill and a full 1px blue outline (blue-900 at 40% at night), with `aria-current`. Never a side bar.
+- **Ticked row:** a filled checkbox only, so bulk selection never looks like the open row. While anything is ticked, the bulk toolbar takes the place of the list header.
+- **Keyboard:** one row is in the tab order; Up, Down, Home and End move it and the pane follows.
+
+### Reading Pane
+
+- **Header:** pinned, with the title, the favorite toggle, Copy (the single blue action) and the "…" menu. "Move to Trash" is last, in Danger Red, after a divider.
+- **Placeholders:** a "Fill in placeholders" panel above the text, one 16px field per distinct token. In the text, placeholders still to fill are highlighted amber and show the token; filled values are blue. The text itself is the second cue, never color alone.
+- **States:** nothing selected, loading, not found, offline and skill summary are centred messages with a heading and at most one action. Not found reads the same for unknown, forbidden, trashed and malformed addresses.
 
 ### Header
 

@@ -283,9 +283,7 @@
     "unsavedChangesTitle": "Abandonner les modifications non enregistrées ?",
     "unsavedChangesMessage": "Vos modifications seront perdues si vous quittez l’éditeur.",
     "keepEditing": "Continuer la modification",
-    "discardChanges": "Abandonner les modifications",
-    "readMore": "Lire la suite",
-    "readLess": "Réduire"
+    "discardChanges": "Abandonner les modifications"
   },
   "version": {
     "selected": "Sélectionnée",
@@ -324,11 +322,8 @@
     "historyAriaLabel": "Historique des versions"
   },
   "placeholders": {
-    "modalTitle": "Remplir les espaces réservés",
-    "modalAriaLabel": "Remplir les espaces réservés du prompt",
-    "modalDescription": "Renseignez les valeurs souhaitées, puis copiez. Les champs laissés vides conservent leur texte d'espace réservé d'origine.",
-    "copyButton": "Copier",
-    "cancelButton": "Annuler"
+    "title": "Remplir les variables",
+    "hint": "Les champs vides restent tels quels. Rien n’est enregistré."
   },
   "bulkDelete": {
     "confirmTitle": "Confirmer la suppression groupée",
@@ -881,7 +876,10 @@
       "shortcutCharacterKey": "Toute lettre ou caractère",
       "shortcutCharacter": "Aller au prochain élément commençant par ce caractère (y compris les caractères CJK)",
       "fallbackNoteHeading": "Note :",
-      "fallbackNoteBody": "Certains raccourcis ne sont disponibles que sur la page principale des prompts."
+      "fallbackNoteBody": "Certains raccourcis ne sont disponibles que sur la page principale des prompts.",
+      "shortcutListMove": "Parcourir la liste de la bibliothèque ; le volet de lecture suit",
+      "shortcutListEnter": "Dans la liste, lire le prompt sélectionné ou ouvrir le skill sélectionné",
+      "shortcutPaneEscape": "Dans le volet de lecture, revenir à la liste"
     }
   },
   "offline": {
@@ -1139,5 +1137,44 @@
     "auditGrants": "Autorisations de partage supprimées",
     "daysRemaining": "{{count}} jours restants",
     "versions": "{{count}} versions"
+  },
+  "library": {
+    "list": {
+      "label": "Prompts et skills",
+      "hint": "↑ ↓ pour parcourir · Entrée pour lire · Échap pour revenir à la liste"
+    },
+    "row": {
+      "today": "Aujourd’hui",
+      "favorite": "Favori",
+      "moreTags_one": "+{{count}} étiquette",
+      "moreTags_many": "+{{count}} étiquettes",
+      "moreTags_other": "+{{count}} étiquettes"
+    },
+    "pane": {
+      "label": "Volet de lecture",
+      "nothingTitle": "Choisissez un prompt pour le lire",
+      "nothingBody": "Son texte complet, ses variables et ses actions s’affichent ici. Utilisez ↑ et ↓ dans la liste, puis Entrée.",
+      "notFoundTitle": "Ce prompt n’est pas disponible",
+      "notFoundBody": "Il a peut-être été placé dans la corbeille, ou vous n’y avez pas accès. Vérifiez le lien auprès de la personne qui l’a partagé.",
+      "backToLibrary": "Retour à la bibliothèque",
+      "back": "Retour à {{view}}",
+      "loadError": "Impossible de charger ce prompt.",
+      "version": "Version {{version}}",
+      "updated": "Modifié le {{date}}",
+      "owner": "Propriétaire : {{name}}",
+      "promptLength_one": "Prompt · {{count}} caractère",
+      "promptLength_many": "Prompt · {{count}} caractères",
+      "promptLength_other": "Prompt · {{count}} caractères"
+    },
+    "skill": {
+      "open": "Ouvrir le skill",
+      "note": "Pour l’instant, les skills s’ouvrent dans leur propre vue."
+    },
+    "toolbar": {
+      "label": "Filtres",
+      "category": "Catégorie",
+      "tags": "Étiquettes",
+      "active": "{{name}} · {{count}}"
+    }
   }
 }

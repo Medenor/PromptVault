@@ -5,7 +5,7 @@ sidebar_position: 8
 
 # Pagination
 
-Das Haupt-Prompt-Raster lädt Ergebnisse seitenweise, statt Ihre gesamte Bibliothek auf einmal abzurufen, wodurch der anfängliche Ladevorgang auch bei einer großen Sammlung schnell bleibt.
+Die Bibliotheksliste lädt Ergebnisse seitenweise, statt Ihre gesamte Bibliothek auf einmal abzurufen, wodurch der anfängliche Ladevorgang auch bei einer großen Sammlung schnell bleibt. Die Seitengröße und **Mehr laden** stehen unter der letzten Zeile, und keines von beiden schließt den geöffneten Prompt. Ein über seine [Adresse](./prompt-management.md#linking-to-a-prompt) geöffneter Prompt erscheint im Lesebereich, auch wenn seine Zeile auf einer noch nicht geladenen Seite liegt.
 
 ## Mehr laden {#loading-more}
 

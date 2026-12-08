@@ -13,15 +13,6 @@ import { applyLibraryView } from '../library-view';
 import { performSearch } from '../prompt-list';
 
 vi.mock('@/utils/api', () => ({ apiGet: vi.fn() }));
-vi.mock('../prompt-card', () => ({
-  createPromptElement: (id: string) => {
-    const el = document.createElement('div');
-    el.dataset.id = id;
-    return el;
-  },
-  setLastSelectedPromptIdSetter: vi.fn(),
-}));
-
 function mountView(view: string): HTMLElement {
   const main = document.createElement('main');
   main.id = 'main-content';

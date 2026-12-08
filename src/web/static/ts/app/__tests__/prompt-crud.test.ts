@@ -16,17 +16,12 @@ vi.mock('i18next', () => ({
 const apiFetchMock = vi.fn();
 const apiDeleteWithHeadersMock = vi.fn();
 const apiGetMock = vi.fn();
-vi.mock('@/utils/api', () => ({
+vi.mock('@/utils/api', async (importOriginal) => ({
+  APIRequestError: (await importOriginal<typeof import('@/utils/api')>()).APIRequestError,
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
   apiDeleteWithHeaders: (...args: unknown[]) => apiDeleteWithHeadersMock(...args),
   apiGet: (...args: unknown[]) => apiGetMock(...args),
 }));
-
-const updateSkillMock = vi.fn();
-vi.mock('@/skills/skill-api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/skills/skill-api')>();
-  return { ...actual, updateSkill: (...args: unknown[]) => updateSkillMock(...args) };
-});
 
 const confirmAsyncMock = vi.fn();
 vi.mock('@/utils/dialogs', () => ({
@@ -38,16 +33,9 @@ vi.mock('@/utils/notifications', () => ({
   showNotification: (...args: unknown[]) => showNotificationMock(...args),
 }));
 
-vi.mock('@components', () => ({
-  createModal: vi.fn(() => ({
-    element: document.createElement('div'),
-    open: vi.fn(),
-    close: vi.fn(),
-  })),
-}));
-
 import {
-  copyPrompt,
+  copyPromptText,
+  copyPromptWithVersion,
   deletePrompt,
   editPrompt,
   setPromptEditorRefreshCallbacks,
@@ -55,6 +43,7 @@ import {
   type PromptEditorRefreshCallbacks,
 } from '../prompt-crud';
 import { promptCache } from '../prompt-list';
+import { APIRequestError } from '@/utils/api';
 import type { PromptResponse } from '@/types/api/responses';
 
 function makeCallbacks(): PromptEditorRefreshCallbacks {
@@ -81,42 +70,78 @@ function makePrompt(overrides: Partial<PromptResponse> = {}): PromptResponse {
   };
 }
 
-describe('copyPrompt', () => {
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('copyPromptText', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const key of Object.keys(promptCache)) delete promptCache[key];
-    document.body.innerHTML = '<button class="copy-btn" data-id="1">Copy</button>';
+    document.body.innerHTML =
+      '<button class="copy-btn" data-id="1"><svg></svg><span data-copy-label>Copy</span></button>';
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn(() => Promise.resolve()) },
     });
   });
 
-  it('uses the cached prompt body without hitting the API', async () => {
-    promptCache['1'] = makePrompt({ prompt: 'cached body' });
+  it('copies the text and confirms on the button without losing its icon', async () => {
+    copyPromptText('the body', '1');
+    await flush();
 
-    await copyPrompt('1');
-
-    expect(apiGetMock).not.toHaveBeenCalled();
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('cached body');
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('the body');
+    expect(document.querySelector('[data-copy-label]')?.textContent).toBe('messages.copied');
+    expect(document.querySelector('.copy-btn svg')).not.toBeNull();
+    expect(showNotificationMock).toHaveBeenCalledWith('messages.copied', 'success', 2500);
   });
 
-  it('fetches and caches the prompt when not already cached', async () => {
-    apiGetMock.mockResolvedValueOnce(makePrompt({ prompt: 'fetched body' }));
+  it('shows copy-failed feedback when the clipboard is blocked', async () => {
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn(() => Promise.reject(new Error('blocked'))) },
+    });
+    document.execCommand = vi.fn(() => false);
 
-    await copyPrompt('1');
+    copyPromptText('the body', '1');
+    await flush();
 
-    expect(apiGetMock).toHaveBeenCalledWith('/api/prompts/1');
-    expect((promptCache['1'] as PromptResponse | undefined)?.prompt).toBe('fetched body');
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('fetched body');
+    expect(showNotificationMock).toHaveBeenCalledWith('messages.copyFailed', 'error', 2500);
+  });
+});
+
+describe('copyPromptWithVersion', () => {
+  const callbacks = { ...makeCallbacks(), onItemGone: vi.fn(), onItemChanged: vi.fn() };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setPromptEditorRefreshCallbacks(callbacks);
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn(() => Promise.resolve()) },
+    });
   });
 
-  it('shows copy-failed feedback when the fetch fails', async () => {
-    apiGetMock.mockRejectedValueOnce(new Error('network down'));
+  const respond = (status: number, body: unknown = {}): void => {
+    if (status === 200) apiFetchMock.mockResolvedValue(body);
+    else apiFetchMock.mockRejectedValue(new APIRequestError(status, { detail: 'refused' }));
+  };
 
-    await copyPrompt('1');
+  it('substitutes the values filled in the pane and leaves the others', async () => {
+    respond(200, { content: 'v1.0.0 for [AUDIENCE] in {TONE}', semantic_version: '1.0.0' });
 
-    const btn = document.querySelector('.copy-btn[data-id="1"]');
-    expect(btn?.textContent).toBe('messages.copyFailed');
+    await copyPromptWithVersion('1', new Map([['[AUDIENCE]', 'testers']]));
+
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('v1.0.0 for testers in {TONE}');
+    expect(callbacks.onItemChanged).toHaveBeenCalled();
+  });
+
+  it('asks for a version when the prompt has none', async () => {
+    respond(409);
+    await copyPromptWithVersion('1');
+    expect(showNotificationMock).toHaveBeenCalledWith('version.noVersionForCopy', 'error');
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  it('reports a prompt that is gone', async () => {
+    respond(404);
+    await copyPromptWithVersion('1');
+    expect(callbacks.onItemGone).toHaveBeenCalledWith('1');
+    expect(showNotificationMock).toHaveBeenCalledWith('messages.copyFailed', 'error');
   });
 });
 
@@ -176,6 +201,14 @@ describe('editPrompt', () => {
     `;
   });
 
+  it('does not add a prompt the list does not hold', async () => {
+    apiGetMock.mockResolvedValueOnce(makePrompt({ id: 9 }));
+
+    await editPrompt('9');
+
+    expect(promptCache['9']).toBeUndefined();
+  });
+
   it('populates the form fields from the fetched prompt', async () => {
     apiGetMock.mockResolvedValueOnce(
       makePrompt({ title: 'Loaded title', prompt: 'Loaded body', category: 'writing' })
@@ -196,46 +229,38 @@ describe('editPrompt', () => {
 });
 
 describe('toggleFavorite', () => {
+  const callbacks = { ...makeCallbacks(), onItemGone: vi.fn() };
+
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const key of Object.keys(promptCache)) delete promptCache[key];
-    document.body.innerHTML =
-      '<button class="favorite-btn" data-id="1" aria-pressed="false">☆</button>';
+    setPromptEditorRefreshCallbacks(callbacks);
   });
 
-  it('optimistically flips the star and persists success', async () => {
+  it('applies the new value at once and persists it', async () => {
     apiFetchMock.mockResolvedValueOnce(undefined);
-    promptCache['1'] = makePrompt({ favorite: false });
+    const apply = vi.fn();
 
-    await toggleFavorite('1');
+    await toggleFavorite('1', false, apply);
 
-    const btn = document.querySelector('.favorite-btn[data-id="1"]');
-    expect(btn?.textContent).toBe('★');
-    expect(promptCache['1']?.favorite).toBe(true);
+    expect(apply.mock.calls).toEqual([[true]]);
+    expect(apiFetchMock).toHaveBeenCalledWith('/api/prompts/1/favorite', { method: 'PUT' });
   });
 
-  it('persists a skill favorite through the skill endpoint, not the prompt one', async () => {
-    updateSkillMock.mockResolvedValueOnce({});
-    promptCache['1'] = {
-      ...makePrompt({ favorite: false }),
-      item_type: 'skill',
-    } as unknown as PromptResponse;
-
-    await toggleFavorite('1');
-
-    expect(updateSkillMock).toHaveBeenCalledWith(1, { favorite: true });
-    expect(apiFetchMock).not.toHaveBeenCalled();
-    expect(promptCache['1']?.favorite).toBe(true);
-  });
-
-  it('reverts the optimistic update when the API call fails', async () => {
+  it('reverts when the API call fails', async () => {
     apiFetchMock.mockRejectedValueOnce(new Error('failed'));
-    promptCache['1'] = makePrompt({ favorite: false });
+    const apply = vi.fn();
 
-    await toggleFavorite('1');
+    await toggleFavorite('1', true, apply);
 
-    const btn = document.querySelector('.favorite-btn[data-id="1"]');
-    expect(btn?.textContent).toBe('☆');
-    expect(promptCache['1']?.favorite).toBe(false);
+    expect(apply.mock.calls).toEqual([[false], [true]]);
+    expect(callbacks.onItemGone).not.toHaveBeenCalled();
+  });
+
+  it('reports a prompt that is gone', async () => {
+    apiFetchMock.mockRejectedValueOnce(new APIRequestError(404, { detail: 'not found' }));
+
+    await toggleFavorite('1', false, vi.fn());
+
+    expect(callbacks.onItemGone).toHaveBeenCalledWith('1');
   });
 });

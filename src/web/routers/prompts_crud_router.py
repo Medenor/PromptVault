@@ -118,7 +118,12 @@ async def get_prompt(
             detail=f"Prompt with ID {prompt_id} not found",
         )
 
-    return _prompt_to_dict(prompt, viewer=user, session=db)
+    return _prompt_to_dict(
+        prompt,
+        viewer=user,
+        session=db,
+        include_owner=auth_settings.auth_enabled,
+    )
 
 
 # ============================================================================

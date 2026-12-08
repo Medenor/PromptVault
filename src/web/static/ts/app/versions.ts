@@ -68,7 +68,7 @@ export function showVersionHistoryModal(promptId: number, promptTitle = ''): voi
   currentVersionPromptId = promptId;
   selectedVersions.clear();
   // Store trigger element for focus return
-  versionHistoryModalTrigger = (event as unknown as { target: HTMLElement }).target || null;
+  versionHistoryModalTrigger = document.activeElement as HTMLElement | null;
   history.pushState({ modal: 'version-history' }, '');
   showElement(document.getElementById('version-history-modal'));
   // Move focus to first focusable element in modal

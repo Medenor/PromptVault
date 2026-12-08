@@ -40,6 +40,8 @@ import { SKILL_MODAL_CLASS } from './skill-modal';
 export interface SkillDetailOptions {
   /** Called after the skill was edited, replaced or deleted, so lists can refresh. */
   onChanged?: () => void;
+  /** Called after the view closed. */
+  onClose?: () => void;
   /** Use an already-fetched skill (for example right after an import). */
   initial?: SkillDetail;
 }
@@ -103,6 +105,7 @@ export function openSkillDetail(
     trap.deactivate();
     overlay.remove();
     previousFocus?.focus?.();
+    options.onClose?.();
   };
 
   function onKeydown(event: KeyboardEvent): void {

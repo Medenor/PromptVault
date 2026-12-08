@@ -124,6 +124,11 @@ export interface PromptResponse {
    * match; absent otherwise.
    */
   match_context?: string;
+  /**
+   * Owner's display name, else username. Present only on the single-prompt
+   * response in authenticated mode (014-library-reading-pane).
+   */
+  owner_name?: string;
 }
 
 /**

@@ -2,8 +2,8 @@
 the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. #}
 
 {% macro filters_panel(categories, tags) %}
-<!-- Mobile Filters panel (spec 012): collapsible, narrow screens only. The desktop sidebar carries the same controls from md up. -->
-<div class="md:hidden mb-4">
+<!-- Filters panel (spec 012): collapsible, below 1024 px. The toolbar and the sidebar carry the same controls above that. -->
+<div class="lg:hidden mb-4">
   <button
     type="button"
     id="filters-panel-toggle"
@@ -138,7 +138,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 <!-- Mobile Full-Screen Search Overlay (FR-016) -->
 <div
   id="mobile-search-overlay"
-  class="hidden fixed inset-0 bg-white dark:bg-gray-900 z-50 md:hidden flex flex-col"
+  class="hidden fixed inset-0 bg-white dark:bg-gray-900 z-50 lg:hidden flex flex-col"
   role="dialog"
   aria-modal="true"
   aria-label="Search prompts"

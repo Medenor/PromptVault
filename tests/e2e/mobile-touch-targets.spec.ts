@@ -4,6 +4,7 @@
 
 import { expect } from '@playwright/test';
 import { test } from './fixtures/auth';
+import { firstPromptRow, openFirstPrompt, openPaneMenu, pane } from './helpers/library';
 
 const MIN_TOUCH_TARGET = 44;
 
@@ -95,39 +96,34 @@ test.describe('Mobile touch target sizing (SC-002)', () => {
     expect(clearBox!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
 
-  test('prompt card action buttons meet the minimum height', async ({ page }) => {
+  test('list rows and their checkboxes are at least 44px', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
+    const firstRow = firstPromptRow(page);
+    await expect(firstRow).toBeVisible();
 
-    // Skill cards have a different action row, so use the first prompt card.
-    const firstCard = page
-      .locator('.prompt-item')
-      .filter({ has: page.locator('.card-menu-btn') })
-      .first();
-    await expect(firstCard).toBeVisible();
-
-    await firstCard.locator('.card-menu-btn').click();
-    for (const selector of [
-      '.card-menu-btn',
-      '.history-btn',
-      '.copy-btn',
-      '.edit-btn',
-      '.delete-btn',
-    ]) {
-      const box = await firstCard.locator(selector).first().boundingBox();
+    for (const selector of ['.row-link', '.row-check']) {
+      const box = await firstRow.locator(selector).boundingBox();
       expect(box, `${selector} should have a bounding box`).not.toBeNull();
-      expect(box!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(box!.width, selector).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(box!.height, selector).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     }
   });
 
-  test('favorite button is >= 44x44px', async ({ page }) => {
+  test('full-screen prompt controls meet the minimum size', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
+    await openFirstPrompt(page);
 
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible();
+    for (const selector of ['.pane-back', '.favorite-btn', '.pane-menu-btn', '.copy-btn']) {
+      const box = await pane(page).locator(selector).boundingBox();
+      expect(box, `${selector} should have a bounding box`).not.toBeNull();
+      expect(box!.width, selector).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(box!.height, selector).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    }
 
-    const box = await firstCard.locator('.favorite-btn').boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-    expect(box!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    await openPaneMenu(page);
+    for (const selector of ['.edit-btn', '.history-btn', '.delete-btn']) {
+      const box = await pane(page).locator(selector).boundingBox();
+      expect(box!.height, selector).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    }
   });
 });

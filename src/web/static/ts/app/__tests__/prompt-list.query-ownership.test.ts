@@ -16,15 +16,6 @@ vi.mock('../shared', async (orig) => {
   return { ...actual, reportAppIssue: vi.fn() };
 });
 
-vi.mock('../prompt-card', () => ({
-  createPromptElement: (id: string) => {
-    const el = document.createElement('div');
-    el.dataset.id = id;
-    return el;
-  },
-  setLastSelectedPromptIdSetter: vi.fn(),
-}));
-
 import { searchState } from '../prompt-filters';
 import {
   loadMorePrompts,
