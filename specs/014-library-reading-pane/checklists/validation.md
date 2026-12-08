@@ -50,5 +50,5 @@ The accessibility suite on Firefox, WebKit and the mobile profiles was not run.
 
 - T029: Log out (`utils/auth-nav.ts`) does not pass `next`, so the next person to sign in is
   not sent to the previous person's prompt.
-- T049: the "skill shared to the second user" case is not covered. The sharing endpoint
-  rejects skills.
+- T049 and FR-036 were corrected: they expected skills in Shared with me, but the sharing
+  endpoint rejects skills.

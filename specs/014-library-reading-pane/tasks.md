@@ -161,7 +161,7 @@
 
 **Independent Test**: Quickstart scenario 13.
 
-- [ ] T049 [P] [US6] Playwright skills block in `tests/e2e/library-reading-pane.spec.ts` and updates to `tests/e2e/skills.spec.ts`: skill rows carry the marker in Library, Favorites, Shared with me (a skill shared to the second user) and Skills; click opens the skill view and closing returns with the previous selection; arrowing onto a skill shows the summary and Enter opens it
+- [x] T049 [P] [US6] Playwright skills block in `tests/e2e/library-reading-pane.spec.ts` and updates to `tests/e2e/skills.spec.ts`: skill rows carry the marker in Library, Favorites and Skills (skills cannot be shared, so Shared with me never lists one); click opens the skill view and closing returns with the previous selection; arrowing onto a skill shows the summary and Enter opens it
 - [x] T050 [US6] Implement the skill summary pane state (name, description, category, tags, file count, updated date, Open skill, the #155 note) in `src/web/static/ts/app/reading-pane.ts`
 - [x] T051 [US6] Wire skill row activation to `openSkillDetail` from `src/web/static/ts/skills/skill-detail.ts` without touching the selection or the address, and restore focus to the row on close, in `src/web/static/ts/app/index.ts`
 

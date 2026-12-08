@@ -216,7 +216,7 @@ Skills appear in the list beside prompts, marked as skills. Opening a skill row 
 
 **Skills**
 
-- **FR-036**: Skills MUST appear in the list with a skill marker, in the Library, Favourites, Shared with me and Skills views as today.
+- **FR-036**: Skills MUST appear in the list with a skill marker, in the Library, Favourites and Skills views as today. Skills cannot be shared, so they never appear in Shared with me.
 - **FR-037**: Activating a skill row by click, tap or Enter MUST open today's skill view, and closing it MUST return to the list with the previous prompt selection unchanged. Moving onto a skill row with Up or Down is a selection change: the address becomes the view's address and the pane shows the skill summary (FR-038). Skills do not get their own address in this feature (#155).
 - **FR-038**: When keyboard selection lands on a skill row, the pane MUST show a short summary (name, description, skill marker) with an Open action, and MUST NOT open the skill view on its own.
 

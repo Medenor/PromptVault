@@ -457,6 +457,16 @@ test.describe('US6: skills in the list', () => {
     await expect(page.locator('.skill-detail-overlay')).toBeVisible();
   });
 
+  test('skills carry the marker in the Favorites view', async ({ page }) => {
+    // Skills are favorited through their own metadata, not the prompt toggle.
+    const favorite = (value: boolean) =>
+      page.request.patch(`/api/skills/${skillId}`, { data: { favorite: value } });
+    expect((await favorite(true)).ok()).toBe(true);
+    await openLibrary(page, '/favorites');
+    await expect(row(page, SKILL).locator('.type-badge')).toBeVisible();
+    expect((await favorite(false)).ok()).toBe(true);
+  });
+
   test('skills carry the marker in the Skills view', async ({ page }) => {
     await openLibrary(page, '/skills');
     const rows = page.locator('#prompts-list .prompt-item');
