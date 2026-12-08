@@ -1,6 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.0.0 → 1.1.0 (2026-12-08)
+Modified sections:
+  - Development Workflow 1 (Branch): allow tool-managed branch names when
+    `.specify/feature.json` points to the feature's spec directory
+Templates reviewed:
+  - .specify/templates/plan-template.md ✅ no change (`[###-feature-name]` placeholder still valid)
+  - .specify/templates/spec-template.md ✅ no change
+  - .specify/templates/tasks-template.md ✅ no change
+  - .specify/templates/checklist-template.md ✅ no principle-specific references
+Follow-up: None.
+
+Previous report (1.0.0):
 Version change: [unversioned template] → 1.0.0
 Modified principles: N/A (initial population)
 Added sections:
@@ -98,6 +110,10 @@ and make rollbacks auditable.
 ## Development Workflow
 
 1. **Branch**: Create a feature branch (`###-feature-name`) before any implementation work.
+   A branch created by a workspace tool (for example an Orca worktree branch) may keep its
+   tool-assigned name if `.specify/feature.json` points to the feature's
+   `specs/###-feature-name/` directory and the spec header names the actual branch. The
+   spec directory MUST still follow `###-feature-name`.
 2. **Spec first**: Non-trivial features require a spec in `specs/###-feature-name/spec.md`
    before implementation begins.
 3. **Tests alongside code**: Write tests as part of the feature PR, not in a follow-up.
@@ -131,4 +147,4 @@ as a gate before Phase 0.
 
 For day-to-day development guidance, see `AGENTS.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-07-01 | **Last Amended**: 2026-07-01
+**Version**: 1.1.0 | **Ratified**: 2026-07-01 | **Last Amended**: 2026-12-08

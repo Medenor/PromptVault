@@ -16,14 +16,10 @@ def pre_feature_metadata() -> sa.MetaData:
     uses PostgreSQL-only DDL), so the pre-feature schema is built from a copy
     of the ORM metadata with the feature's objects removed.
     """
-    import src.db.models  # noqa: F401 -- populate Base.metadata
-    from src.db.base import Base
-
-    copy = sa.MetaData()
-    for table in Base.metadata.sorted_tables:
-        if table.name in FEATURE_TABLES:
-            continue
-        table.to_metadata(copy)
+    copy = pre_trash_metadata()
+    for name in FEATURE_TABLES:
+        if name in copy.tables:
+            copy.remove(copy.tables[name])
     prompts = copy.tables["prompts"]
     for constraint in list(prompts.constraints):
         if getattr(constraint, "name", None) == "ck_prompts_item_type":
@@ -32,4 +28,28 @@ def pre_feature_metadata() -> sa.MetaData:
         if index.name == "idx_prompts_item_type":
             prompts.indexes.discard(index)
     prompts._columns.remove(prompts.c.item_type)
+    return copy
+
+
+def pre_trash_metadata() -> sa.MetaData:
+    """Build the portable schema at the revision before Trash."""
+    import src.db.models  # noqa: F401 -- populate Base.metadata
+    from src.db.base import Base
+
+    copy = sa.MetaData()
+    for table in Base.metadata.sorted_tables:
+        if table.name in {"trash_operations", "trash_audit_events"}:
+            continue
+        table.to_metadata(copy)
+    prompts = copy.tables["prompts"]
+    for index in list(prompts.indexes):
+        if index.name == "idx_prompts_trash_purge":
+            prompts.indexes.discard(index)
+    for fk in list(prompts.foreign_key_constraints):
+        if fk.name == "fk_prompts_trash_operation_id":
+            prompts.constraints.discard(fk)
+            prompts.foreign_keys.difference_update(fk.elements)
+    for name in ("trashed_at", "trash_operation_id"):
+        if name in prompts.c:
+            prompts._columns.remove(prompts.c[name])
     return copy

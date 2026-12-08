@@ -50,7 +50,7 @@ Textdateien werden als schreibgeschützter Text angezeigt. Binärdateien zeigen 
 
 - **Details bearbeiten** ändert Titel, Kategorie, Tags, Notiz und Favorit. Die Dateien bleiben unberührt, und es entsteht kein Versionsverlauf.
 - **Dateien ersetzen** lädt ein neues Archiv hoch. Titel, Notiz, Tags, Kategorie und Favorit bleiben erhalten; Beschreibung und Kennung stammen aus der neuen `SKILL.md`. Wird das neue Archiv abgelehnt, bleibt der Skill genau so, wie er war.
-- **Skill löschen** entfernt den Skill samt allen Dateien endgültig. Das lässt sich nicht rückgängig machen, deshalb wirst du vorher um eine Bestätigung gebeten.
+- **Skill löschen** verschiebt den Skill samt Dateien in den Papierkorb. Wähle **Rückgängig** in der Benachrichtigung oder stelle ihn unter **Einstellungen → Papierkorb** wieder her.
 
 ## Suche, Sicherungen und was Skills nicht tun {#search-backups-and-what-skills-do-not-do}
 

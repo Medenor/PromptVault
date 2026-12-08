@@ -7,6 +7,10 @@ sidebar_position: 2
 
 PromptVault enthält Funktionen für Backup und Wiederherstellung mit Zeitplanung, Integritätsprüfung, Verschlüsselung und optionalem Cloud-Speicher. Ein Backup hilft bei der Wiederherstellung von Daten; ein Export ersetzt es nicht, wenn Freigabeberechtigungen erhalten bleiben müssen.
 
+Neue Anwendungssicherungen schließen den Papierkorb und seine Versionen, Dateien und Freigaben aus. Das gilt für manuelle, geplante und vor einem Vorgang angelegte Sicherungen. Ältere Archive und externe Datenbank-Snapshots behalten ihren ursprünglichen Inhalt.
+
+Eine vollständige Wiederherstellung ersetzt die gesamte Datenbank. Alles, was sich dann im Papierkorb befindet, wird bei allen Benutzern endgültig entfernt. Die Wiederherstellung ausgewählter Prompts lässt den Papierkorb unverändert. Backups behalten die Audit-Einträge des Papierkorbs, und eine vollständige Wiederherstellung setzt diesen Verlauf auf den Stand des Backups zurück.
+
 ## Geplante Backups {#scheduled-backups}
 
 Administratoren konfigurieren automatische Backups auf der Seite Sicherungen (**Einstellungen**, dann **Sicherungen**). Wählen Sie einen täglichen, wöchentlichen oder monatlichen Zeitplan und eine Uhrzeit, und aktivieren Sie dann den Zeitplan. Würde ein geplantes Backup starten, während ein anderes noch läuft, überspringt PromptVault den neuen Lauf und protokolliert diese Entscheidung.
@@ -30,6 +34,8 @@ Zugangsdaten für Cloud-Anbieter (Access-Key/Secret-Key) werden mit `PROMPTVAULT
 ## Wiederherstellungsvorschau und selektive Wiederherstellung {#restore-preview-and-selective-restore}
 
 Prüfen Sie vor einer Wiederherstellung die Vorschau: Sie listet Prompts auf, die hinzugefügt, aktualisiert oder gelöscht werden. Wählen Sie nur die wiederherzustellenden Prompts aus, oder stellen Sie das vollständige Backup wieder her. Wenden Sie die Wiederherstellung erst an, wenn Sie die aufgelisteten Änderungen verstehen.
+
+Bei PostgreSQL wird ein Backup aus der Zeit vor dem Papierkorb zuerst in einer temporären Datenbank aktualisiert. Dafür benötigt die Datenbankrolle das Recht `CREATEDB`; ohne dieses Recht bricht die Wiederherstellung ab und Ihre aktuellen Daten bleiben unverändert.
 
 ## Aufbewahrung {#retention}
 

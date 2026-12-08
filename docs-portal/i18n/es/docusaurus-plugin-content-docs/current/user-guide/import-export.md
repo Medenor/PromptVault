@@ -17,7 +17,7 @@ Antes de importar, identifique el modo que corresponde al resultado deseado. Eli
 
 - **Añadir** — cada prompt del archivo se añade, incluso si ya existe un prompt con el mismo título (puede crear duplicados).
 - **Fusionar** — un prompt del archivo solo se añade si ningún prompt existente tiene ya exactamente ese título; en caso contrario se omite.
-- **Reemplazar** — primero se vacía toda la biblioteca de prompts existente y luego se añade cada prompt del archivo. PromptVault crea una copia de seguridad antes de la importación. Confirme que la copia se completó antes de depender de ella para recuperar la biblioteca anterior.
+- **Reemplazar** — los prompts activos se mueven a la papelera y se añaden los del archivo en la misma operación. Los skills y los elementos que ya están en la papelera se conservan. PromptVault crea una copia de seguridad antes de la importación.
 
 ## El estado de los permisos compartidos no es portable {#sharing-state-is-not-portable}
 

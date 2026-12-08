@@ -43,7 +43,7 @@ from src.web.models.tag_category_responses import (
     TagSuggestionItem,
     TagSuggestionResponse,
 )
-from src.web.routers.prompts_shared import check_prompt_ownership
+from src.web.routers.prompts_shared import check_prompt_ownership, effective_permission
 
 logger = logging.getLogger(__name__)
 
@@ -530,26 +530,11 @@ async def tag_analytics(
         {"id": tag.id, "name": tag.name, "count": count or 0}
         for tag, count in sorted(results, key=lambda item: (item[1] or 0))[:10]
     ]
-    co_occurrence = []
     try:
-        from sqlalchemy.orm import joinedload
-
-        from src.db.models import Prompt
-
-        prompts = db.query(Prompt).options(joinedload(Prompt.tags)).all()
-        pair_counts: dict[tuple[str, str], int] = {}
-        for prompt in prompts:
-            tag_names = sorted({tag.name for tag in prompt.tags})
-            for i, tag_a in enumerate(tag_names):
-                for tag_b in tag_names[i + 1 :]:
-                    key = (tag_a, tag_b)
-                    pair_counts[key] = pair_counts.get(key, 0) + 1
-        for (tag_a, tag_b), count in sorted(
-            pair_counts.items(), key=lambda item: item[1], reverse=True
-        )[:50]:
-            co_occurrence.append({"tag_a": tag_a, "tag_b": tag_b, "count": count})
+        co_occurrence = tag_repo.co_occurrence()
     except Exception:
         logger.warning("Failed to compute tag co-occurrence", exc_info=True)
+        co_occurrence = []
     return {
         "total": total,
         "used": used,
@@ -709,13 +694,14 @@ async def suggest_tags(
     user: User | None = Depends(get_current_user_or_none),
     db: Session = Depends(get_db),
 ):
-    from src.db.models import Prompt
     from src.services.tag_suggestion_service import suggest_tags as suggest_tags_service
 
     content = payload.content
     if payload.prompt_id is not None and not content:
-        prompt = db.query(Prompt).filter(Prompt.id == payload.prompt_id).first()
-        if not prompt:
+        prompt = PromptRepository(db).get_by_id(payload.prompt_id)
+        if prompt is None or (
+            user is not None and effective_permission(prompt, user, db) is None
+        ):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Prompt not found"
             )

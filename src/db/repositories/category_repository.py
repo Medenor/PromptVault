@@ -93,7 +93,10 @@ class CategoryRepository(BaseRepository[Category]):
 
         results = (
             self.session.query(Category, func.count(Prompt.id).label("prompt_count"))
-            .outerjoin(Prompt, Prompt.category_id == Category.id)
+            .outerjoin(
+                Prompt,
+                (Prompt.category_id == Category.id) & Prompt.trashed_at.is_(None),
+            )
             .group_by(Category.id)
             .order_by(Category.name)
             .all()
@@ -106,7 +109,9 @@ class CategoryRepository(BaseRepository[Category]):
         from src.db.models import Prompt
 
         return (
-            self.session.query(Prompt).filter(Prompt.category_id == category_id).count()
+            self.session.query(Prompt)
+            .filter(Prompt.category_id == category_id, Prompt.trashed_at.is_(None))
+            .count()
         )
 
     def delete_if_unused(self, category_id: int) -> bool:
@@ -129,6 +134,8 @@ class CategoryRepository(BaseRepository[Category]):
         if prompt_count > 0:
             return False
 
+        self.clear_from_prompts(category_id)
+        self.clear_from_prompt_versions(category_id)
         return self.delete(category_id)
 
     def rename(self, category_id: int, new_name: str) -> Category | None:
@@ -204,7 +211,7 @@ class CategoryRepository(BaseRepository[Category]):
         return [
             row[0]
             for row in self.session.query(Prompt.id)
-            .filter(Prompt.category_id.is_(None))
+            .filter(Prompt.category_id.is_(None), Prompt.trashed_at.is_(None))
             .all()
         ]
 
@@ -214,7 +221,7 @@ class CategoryRepository(BaseRepository[Category]):
 
         return (
             self.session.query(Prompt.id, Prompt.title)
-            .filter(Prompt.category_id.is_(None))
+            .filter(Prompt.category_id.is_(None), Prompt.trashed_at.is_(None))
             .all()
         )
 
@@ -226,7 +233,11 @@ class CategoryRepository(BaseRepository[Category]):
         """
         from src.db.models import Prompt
 
-        prompts = self.session.query(Prompt).filter(Prompt.id.in_(prompt_ids)).all()
+        prompts = (
+            self.session.query(Prompt)
+            .filter(Prompt.id.in_(prompt_ids), Prompt.trashed_at.is_(None))
+            .all()
+        )
         for prompt in prompts:
             prompt.category_id = category_id
         self.session.flush()

@@ -17,7 +17,7 @@ Bestimmen Sie vor dem Import den Modus, der dem gewünschten Ergebnis entspricht
 
 - **Anhängen** — jeder Prompt aus der Datei wird hinzugefügt, auch wenn bereits ein Prompt mit demselben Titel existiert (kann Duplikate erzeugen).
 - **Zusammenführen** — ein Prompt aus der Datei wird nur hinzugefügt, wenn kein vorhandener Prompt bereits genau diesen Titel trägt; andernfalls wird er übersprungen.
-- **Ersetzen** — Ihre gesamte vorhandene Prompt-Bibliothek wird zuerst geleert, dann wird jeder Prompt aus der Datei hinzugefügt. PromptVault erstellt vor dem Import ein Backup. Prüfen Sie, dass dieses Backup abgeschlossen ist, bevor Sie sich darauf verlassen, die vorherige Bibliothek wiederherstellen zu können.
+- **Ersetzen** — aktive Prompts werden in den Papierkorb verschoben und die Prompts aus der Datei im selben Vorgang hinzugefügt. Skills und bestehende Papierkorbeinträge bleiben erhalten. PromptVault erstellt vor dem Import ein Backup.
 
 ## Freigabestatus ist nicht portabel {#sharing-state-is-not-portable}
 

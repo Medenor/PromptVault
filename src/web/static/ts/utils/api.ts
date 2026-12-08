@@ -236,7 +236,10 @@ function redirectIfEnrollmentRequired(response: Response): void {
 /**
  * Type-safe fetch wrapper for JSON API calls with automatic token refresh
  */
-export async function apiFetch<T>(url: string, options: FetchOptions = {}): Promise<T> {
+async function fetchWithHeaders<T>(
+  url: string,
+  options: FetchOptions = {}
+): Promise<{ data: T; headers: Headers }> {
   const { timeout = 30000, _isRetry = false, ...fetchOptions } = options;
 
   const controller = new AbortController();
@@ -270,7 +273,7 @@ export async function apiFetch<T>(url: string, options: FetchOptions = {}): Prom
 
         if (refreshSuccess) {
           // Retry the original request with new token
-          return apiFetch<T>(url, { ...options, _isRetry: true });
+          return fetchWithHeaders<T>(url, { ...options, _isRetry: true });
         } else {
           // Refresh failed - clear tokens and redirect to login
           clearTokensAndRedirect();
@@ -294,7 +297,7 @@ export async function apiFetch<T>(url: string, options: FetchOptions = {}): Prom
           retryAfter <= MAX_RETRY_AFTER_SECONDS
         ) {
           await delay(retryAfter * 1000);
-          return apiFetch<T>(url, { ...options, _isRetry: true });
+          return fetchWithHeaders<T>(url, { ...options, _isRetry: true });
         }
 
         notifyRateLimited(retryAfter);
@@ -306,10 +309,10 @@ export async function apiFetch<T>(url: string, options: FetchOptions = {}): Prom
 
     const contentType = response.headers.get('content-type');
     if (!contentType || !contentType.includes('application/json')) {
-      return {} as T;
+      return { data: {} as T, headers: response.headers };
     }
 
-    return (await response.json()) as T;
+    return { data: (await response.json()) as T, headers: response.headers };
   } catch (error) {
     clearTimeout(timeoutId);
 
@@ -323,6 +326,14 @@ export async function apiFetch<T>(url: string, options: FetchOptions = {}): Prom
 
     throw error;
   }
+}
+
+export async function apiFetch<T>(url: string, options?: FetchOptions): Promise<T> {
+  return (await fetchWithHeaders<T>(url, options)).data;
+}
+
+export async function apiDeleteWithHeaders(url: string): Promise<Headers> {
+  return (await fetchWithHeaders<void>(url, { method: 'DELETE' })).headers;
 }
 
 /**

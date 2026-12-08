@@ -50,6 +50,8 @@ from src.db.models.totp_credential import TotpCredential
 from src.db.models.totp_login_challenge import TotpLoginChallenge
 from src.db.models.totp_recovery_code import TotpRecoveryCode
 from src.db.models.totp_role_policy import TotpRolePolicy
+from src.db.models.trash_audit_event import TrashAuditEvent
+from src.db.models.trash_operation import TrashOperation
 from src.db.models.undo_operation import UndoOperation
 from src.db.models.user import User
 from src.db.models.user_session import UserSession
@@ -72,6 +74,8 @@ __all__ = [
     "AuditLogEntry",
     "EncryptionKeyConfig",
     "UndoOperation",
+    "TrashOperation",
+    "TrashAuditEvent",
     "TotpCredential",
     "TotpRecoveryCode",
     "TotpLoginChallenge",

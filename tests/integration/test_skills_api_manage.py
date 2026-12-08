@@ -234,7 +234,7 @@ class TestReplace:
 
 
 class TestDelete:
-    def test_delete_cascades_and_is_audited(
+    def test_move_to_trash_preserves_files_and_is_audited(
         self, skill_api, skill_owner, skill_audit, imported
     ):
         before = {t: skill_api.count_rows(t) for t in ("prompts", "skill_files")}
@@ -242,9 +242,9 @@ class TestDelete:
             f"/api/skills/{imported['id']}", headers=skill_owner
         )
         assert response.status_code == 204
-        assert skill_api.count_rows("prompts") == before["prompts"] - 1
-        assert skill_api.count_rows("skill_files") == 0
-        assert skill_api.count_rows("skill_packages") == 0
+        assert skill_api.count_rows("prompts") == before["prompts"]
+        assert skill_api.count_rows("skill_files") == 3
+        assert skill_api.count_rows("skill_packages") == 1
         events = [e for e in skill_audit if e["action"] == "skill.delete"]
         assert len(events) == 1
         assert events[0]["skill_identifier"] == "pdf-tools"
@@ -265,7 +265,7 @@ class TestDelete:
         assert response.status_code == 200
         events = [e for e in skill_audit if e["action"] == "skill.delete"]
         assert len(events) == 1
-        assert skill_api.count_rows("skill_files") == 0
+        assert skill_api.count_rows("skill_files") == 3
 
     def test_bulk_delete_writes_one_event_per_skill(
         self, skill_api, skill_admin, skill_audit
@@ -286,7 +286,7 @@ class TestDelete:
         assert response.json()["deleted_count"] == 3
         events = [e for e in skill_audit if e["action"] == "skill.delete"]
         assert sorted(e["skill_identifier"] for e in events) == ["one", "two"]
-        assert skill_api.count_rows("skill_files") == 0
+        assert skill_api.count_rows("skill_files") == 6
 
     def test_data_service_delete_paths_audit_skills(self, skill_api, skill_audit):
         from src.web import app as web_app

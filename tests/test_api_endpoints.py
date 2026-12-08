@@ -730,11 +730,11 @@ class TestImportEndpoints:
         ]
         assert titles == ["Replacement Prompt"]
 
-    def test_import_csv_replace_mode_emits_shares_destroyed_audit_event(
+    def test_import_csv_replace_preserves_shares_and_audits_trash(
         self, api_client, api_data_service, monkeypatch
     ):
-        """REPLACE-mode import cascade-deletes prompt_shares; operators must be
-        warned via a dedicated audit event carrying the destroyed count."""
+        """Replace retains share grants under the displaced IDs."""
+        from src.db.models import PromptShare
         from src.db.repositories.sharing_repository import SharingRepository
         from src.db.session import get_db_session
         from src.services import logging_service as logging_service_module
@@ -767,14 +767,14 @@ class TestImportEndpoints:
         )
 
         def _capture_audit_event(*, action, **kwargs):
-            if action == "prompt.shares.destroyed_by_replace_import":
+            if action == "prompt.trash":
                 assert backup_calls == ["pre_replace_import"]
                 assert [
                     entry["data"]["title"]
                     for entry in api_data_service.load_prompts().values()
                 ] == ["Replacement Prompt"]
                 with get_db_session() as session:
-                    assert SharingRepository(session).count_all() == 0
+                    assert session.query(PromptShare).count() == 1
             audit_calls.append((action, kwargs))
             return original_log_audit_event(action=action, **kwargs)
 
@@ -798,12 +798,14 @@ class TestImportEndpoints:
         matching = [
             call
             for call in audit_calls
-            if call[0] == "prompt.shares.destroyed_by_replace_import"
+            if call[0] == "prompt.trash" and call[1]["resource_id"] == str(prompt_id)
         ]
         assert len(matching) == 1
         _, kwargs = matching[0]
-        assert kwargs["active_shares_count"] == 1
-        assert kwargs["resource_type"] == "prompt_share"
+        assert kwargs["resource_type"] == "prompt"
+        assert not any(
+            action.startswith("prompt.shares.destroyed") for action, _ in audit_calls
+        )
 
     @pytest.mark.parametrize("lookup", ["category", "tag"])
     def test_import_replace_recovers_from_name_conflict(
@@ -1416,7 +1418,9 @@ def test_bulk_delete_success(api_client_context, api_admin_auth_headers):
         assert prompt_id not in data_service.prompts
 
 
-def test_bulk_delete_partial_failure(api_client_context, api_admin_auth_headers):
+def test_bulk_delete_invalid_selection_is_atomic(
+    api_client_context, api_admin_auth_headers
+):
     """Test bulk deletion with some non-existent IDs."""
     client = api_client_context["client"]
     data_service = api_client_context["data_service"]
@@ -1434,12 +1438,9 @@ def test_bulk_delete_partial_failure(api_client_context, api_admin_auth_headers)
         headers=api_admin_auth_headers,
     )
 
-    assert response.status_code == 200
-    result = response.json()
-    assert result["deleted_count"] == 1
-    assert result["failed_count"] == 2
-    assert 999 in result["failed_ids"]
-    assert 1000 in result["failed_ids"]
+    assert response.status_code == 422
+    assert response.json()["invalid_ids"] == [999, 1000]
+    assert prompt_id in data_service.load_prompts()
 
 
 def test_bulk_delete_validation_empty_list(api_client_context, api_admin_auth_headers):

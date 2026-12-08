@@ -7,11 +7,11 @@ DumpStrategy, then records its metadata (and optionally encrypts it)."""
 
 import os
 from datetime import UTC, datetime
+from tempfile import TemporaryDirectory
 from typing import Any
 
-from src.db.models.prompt import Prompt
-from src.db.session import get_db_session
-from src.services.backup_dump_strategy import get_dump_strategy
+from src.db.config import db_settings
+from src.services.backup_dump_strategy import DumpStrategy, get_dump_strategy
 from src.services.backup_metadata_store import BackupMetadataStore
 from src.services.exceptions import BackupError
 from src.services.logging_service import logging_service
@@ -36,6 +36,9 @@ class BackupCreationService:
         from src.services.backup_audit_service import BackupAuditService
 
         audit_service = BackupAuditService()
+        backup_path = None
+        artifact_installed = False
+        artifact_published = False
 
         try:
             backup_id = self._generate_backup_id(custom_name)
@@ -45,23 +48,20 @@ class BackupCreationService:
             backup_filename = f"{backup_id}{extension}"
             backup_path = os.path.join(self.backups_dir, backup_filename)
 
-            try:
-                strategy.dump(backup_path)
-            except BackupError:
-                raise
-            except Exception as exc:
-                logger.error(
-                    "Failed to create backup",
-                    extra={"event": "backup.create.failure", "backup_id": backup_id},
-                    exc_info=exc,
+            with TemporaryDirectory(
+                prefix=".creating-", dir=self.backups_dir
+            ) as scratch:
+                staged_path = os.path.join(scratch, backup_filename)
+                prompt_count = self._dump_snapshot(
+                    strategy, staged_path, backup_type, backup_id
                 )
-                raise BackupError(
-                    f"Failed to create {backup_type} backup.",
-                    context={"backup_id": backup_id},
-                ) from exc
+                encryption_salt, encryption_nonce = self._encrypt_snapshot(
+                    staged_path, encrypt, passphrase, backup_id
+                )
+                backup_size = os.path.getsize(staged_path)
+                self._install_artifact(staged_path, backup_path)
+                artifact_installed = True
 
-            backup_size = os.path.getsize(backup_path)
-            prompt_count = self._get_prompt_count()
             created_by_name = created_by or get_current_user()
             timestamp = datetime.now(UTC).isoformat()
 
@@ -79,39 +79,21 @@ class BackupCreationService:
                 "created_by": created_by_name,
                 "compressed": False,
                 "timestamp": timestamp,
-                "is_encrypted": False,
-                "encryption_salt": None,
-                "encryption_nonce": None,
+                "is_encrypted": encrypt,
+                "encryption_salt": encryption_salt,
+                "encryption_nonce": encryption_nonce,
             }
 
-            # Save metadata before encrypting so the salt/nonce are always
-            # recorded even if the process dies mid-encrypt.
             self.metadata_store.save_metadata_to_db(
-                backup_id, metadata, backup_kind=backup_kind
+                backup_id,
+                metadata,
+                is_encrypted=encrypt,
+                encryption_salt=encryption_salt,
+                encryption_nonce=encryption_nonce,
+                backup_kind=backup_kind,
             )
             self.metadata_store.write_metadata_file(metadata)
-
-            if encrypt:
-                if not passphrase:
-                    raise BackupError(
-                        "passphrase required when encrypt=True",
-                        context={"backup_id": backup_id},
-                    )
-                from src.services.backup_encryption_service import (
-                    BackupEncryptionService,
-                )
-
-                enc_service = BackupEncryptionService()
-                encryption_salt, encryption_nonce = enc_service.encrypt_file(
-                    backup_path, passphrase
-                )
-                metadata["is_encrypted"] = True
-                metadata["encryption_salt"] = encryption_salt
-                metadata["encryption_nonce"] = encryption_nonce
-                self.metadata_store.update_backup_encryption(
-                    backup_id, encryption_salt, encryption_nonce
-                )
-                self.metadata_store.write_metadata_file(metadata)
+            artifact_published = True
 
             logger.info(
                 f"{metadata['database_type'].capitalize()} backup created successfully",
@@ -158,17 +140,41 @@ class BackupCreationService:
                 detail={"error": str(exc)},
             )
             raise BackupError("Failed to create backup.", context={}) from exc
+        finally:
+            if (
+                backup_path is not None
+                and artifact_installed
+                and not artifact_published
+            ):
+                # The staged snapshot is already cleaned by TemporaryDirectory.
+                # Remove a completed file if metadata publication failed.
+                if os.path.isfile(backup_path):
+                    os.unlink(backup_path)
+
+    @staticmethod
+    def _install_artifact(staged_path: str, backup_path: str) -> None:
+        """Move a finished snapshot into place without replacing a file."""
+        try:
+            os.link(staged_path, backup_path)
+        except FileExistsError:
+            raise
+        except OSError:
+            # SMB/CIFS, exFAT and some bind mounts have no hard links.
+            if os.path.exists(backup_path):
+                raise FileExistsError(backup_path) from None
+            os.replace(staged_path, backup_path)
 
     def _generate_backup_id(self, custom_name: str | None) -> str:
-        # Include microseconds, truncate to milliseconds, for uniqueness.
-        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S_%f")[:21]
+        now = datetime.now(UTC)
+        timestamp = now.strftime("%Y%m%d_%H%M%S_%f")[:21]
         if custom_name:
             safe_suffix = self._sanitize_backup_name(custom_name)
-            return (
-                f"backup_{safe_suffix}_{timestamp}"
-                if safe_suffix
-                else f"backup_{timestamp}"
-            )
+            if db_settings.is_postgresql:
+                # PostgreSQL stores backup IDs in varchar(36).
+                safe_suffix = safe_suffix[:13].rstrip("_")
+                timestamp = now.strftime("%y%m%d%H%M%S%f")[:15]
+            if safe_suffix:
+                return f"backup_{safe_suffix}_{timestamp}"
         return f"backup_{timestamp}"
 
     @staticmethod
@@ -182,15 +188,34 @@ class BackupCreationService:
         return cleaned[:64]
 
     @staticmethod
-    def _get_prompt_count() -> int:
-        """Return the current count of prompts for backup metadata."""
+    def _dump_snapshot(
+        strategy: DumpStrategy, path: str, backup_type: str, backup_id: str
+    ) -> int:
         try:
-            with get_db_session() as session:
-                return session.query(Prompt).count()
+            return strategy.dump(path)
+        except BackupError:
+            raise
         except Exception as exc:
-            logger.warning(
-                "Failed to count prompts for backup metadata",
-                extra={"event": "backup.prompt_count.warning"},
-                exc_info=exc,
+            logger.exception(
+                "Failed to create backup",
+                extra={"event": "backup.create.failure", "backup_id": backup_id},
             )
-            return 0
+            raise BackupError(
+                f"Failed to create {backup_type} backup.",
+                context={"backup_id": backup_id},
+            ) from exc
+
+    @staticmethod
+    def _encrypt_snapshot(
+        path: str, encrypt: bool, passphrase: str | None, backup_id: str
+    ) -> tuple[str | None, str | None]:
+        if not encrypt:
+            return None, None
+        if not passphrase:
+            raise BackupError(
+                "passphrase required when encrypt=True",
+                context={"backup_id": backup_id},
+            )
+        from src.services.backup_encryption_service import BackupEncryptionService
+
+        return BackupEncryptionService().encrypt_file(path, passphrase)

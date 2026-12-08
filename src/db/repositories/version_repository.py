@@ -51,6 +51,8 @@ class VersionRepository(BaseRepository[PromptVersion]):
         """
         q = (
             self.session.query(PromptVersion)
+            .join(PromptVersion.parent_prompt)
+            .filter(Prompt.trashed_at.is_(None))
             .filter(PromptVersion.prompt_id == prompt_id)
             .order_by(PromptVersion.version_number.desc())
         )
@@ -71,6 +73,8 @@ class VersionRepository(BaseRepository[PromptVersion]):
         """
         return (
             self.session.query(PromptVersion)
+            .join(PromptVersion.parent_prompt)
+            .filter(Prompt.trashed_at.is_(None))
             .filter(PromptVersion.version_id == version_id)
             .first()
         )
@@ -86,6 +90,8 @@ class VersionRepository(BaseRepository[PromptVersion]):
         """
         return (
             self.session.query(PromptVersion)
+            .join(PromptVersion.parent_prompt)
+            .filter(Prompt.trashed_at.is_(None))
             .filter(PromptVersion.prompt_id == prompt_id)
             .order_by(PromptVersion.version_number.desc())
             .first()
@@ -240,7 +246,12 @@ class VersionRepository(BaseRepository[PromptVersion]):
         """
         target_version = (
             self.session.query(PromptVersion)
-            .filter_by(prompt_id=prompt.id, version_id=version_id)
+            .join(PromptVersion.parent_prompt)
+            .filter(Prompt.trashed_at.is_(None))
+            .filter(
+                PromptVersion.prompt_id == prompt.id,
+                PromptVersion.version_id == version_id,
+            )
             .one_or_none()
         )
         if target_version is None:
@@ -277,6 +288,8 @@ class VersionRepository(BaseRepository[PromptVersion]):
         """
         return (
             self.session.query(PromptVersion)
+            .join(PromptVersion.parent_prompt)
+            .filter(Prompt.trashed_at.is_(None))
             .filter(PromptVersion.prompt_id == prompt_id)
             .count()
         )

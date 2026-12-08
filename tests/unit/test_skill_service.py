@@ -20,7 +20,6 @@ from src.services.skills.errors import SkillArchiveError
 from src.services.skills.skill_service import (
     SkillLookupError,
     SkillService,
-    prepare_skill_deleted_audit,
 )
 
 
@@ -178,7 +177,7 @@ class TestDelete:
     def _imported(self, service, owner, archive) -> int:
         return service.import_skill(archive, "s.zip", owner)["id"]
 
-    def test_success_audits_once_after_the_row_is_gone(
+    def test_success_audits_once_after_commit(
         self, service, owner, skill_zip_valid_wrapped, skill_audit, skill_api
     ):
         skill_id = self._imported(service, owner, skill_zip_valid_wrapped)
@@ -189,7 +188,10 @@ class TestDelete:
         assert _actions(skill_audit) == ["skill.delete"]
         assert skill_audit[0]["resource_id"] == str(skill_id)
         assert skill_audit[0]["skill_identifier"]
-        assert skill_api.count_rows("skill_packages") == 0
+        assert skill_audit[0]["lifecycle_action"] == "trash"
+        assert skill_api.count_rows("skill_packages") == 1
+        with pytest.raises(SkillLookupError):
+            service.get_skill_detail(skill_id, owner)
 
     def test_not_owner_is_a_404_and_keeps_the_skill(
         self, service, owner, other, skill_zip_valid_wrapped, skill_audit, skill_api
@@ -221,32 +223,3 @@ class TestDelete:
 
         assert skill_audit == []
         assert skill_api.count_rows("skill_packages") == 1
-
-
-class TestPrepareSkillDeletedAudit:
-    def test_prompt_rows_are_a_no_op(self, skill_audit):
-        prompt = SimpleNamespace(item_type="prompt", id=1, skill_package=None)
-
-        prepare_skill_deleted_audit(prompt, actor="someone")()
-
-        assert skill_audit == []
-
-    def test_nothing_is_logged_until_the_callable_runs(self, skill_audit):
-        package = SimpleNamespace(skill_identifier="demo", file_count=2, total_bytes=9)
-        skill = SimpleNamespace(item_type="skill", id=7, skill_package=package)
-
-        emit = prepare_skill_deleted_audit(skill, actor="someone")
-        assert skill_audit == []
-
-        emit()
-        assert skill_audit == [
-            {
-                "action": "skill.delete",
-                "resource_type": "skill",
-                "resource_id": "7",
-                "actor": "someone",
-                "skill_identifier": "demo",
-                "file_count": 2,
-                "total_bytes": 9,
-            }
-        ]

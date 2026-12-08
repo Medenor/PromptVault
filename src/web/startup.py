@@ -31,6 +31,7 @@ def register_lifecycle_events(app: FastAPI) -> None:
             from src.config.auth_config import auth_settings
             from src.db.session import SessionLocal
             from src.scheduler.session_cleanup import SessionCleanupScheduler
+            from src.scheduler.trash_cleanup import purge_trash
             from src.web.routers.scheduler import set_scheduler
 
             # Create scheduler instance
@@ -39,6 +40,7 @@ def register_lifecycle_events(app: FastAPI) -> None:
                 config=auth_settings,
                 cleanup_interval_hours=auth_settings.cleanup_interval_hours,
                 batch_size=auth_settings.cleanup_batch_size,
+                trash_cleanup=purge_trash,
             )
 
             # Register with router for dependency injection
@@ -46,6 +48,7 @@ def register_lifecycle_events(app: FastAPI) -> None:
 
             # Start the scheduler
             _session_cleanup_scheduler.start()
+            logger.info("Daily Trash cleanup registered")
 
             # Run an immediate sweep so expired sessions don't accumulate when the
             # process restarts before the first scheduled interval elapses (common

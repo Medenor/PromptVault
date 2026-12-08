@@ -7,6 +7,10 @@ sidebar_position: 2
 
 PromptVault includes backup and restore features for scheduled copies, integrity verification, encryption, and optional cloud storage. A backup helps you recover data; an export is not a substitute when you need to preserve sharing permissions.
 
+New application backups exclude Trash and its versions, files, and grants. This applies to manual, scheduled, and pre-operation backups. Earlier archives and external database snapshots retain whatever they originally contained.
+
+A full restore replaces the whole database, so everything in Trash at that moment, for all users, is permanently removed. Restoring selected prompts leaves Trash as it is. Backups keep the Trash audit records, and a full restore returns that history to its state at the time of the backup.
+
 ## Scheduled Backups {#scheduled-backups}
 
 Administrators configure automatic backups from the Backups page (**Settings**, then **Backups**). Choose a daily, weekly, or monthly schedule and a time, then enable the schedule. If a scheduled backup would start while another backup is still running, PromptVault skips the new run and records that decision.
@@ -30,6 +34,8 @@ Cloud provider credentials (access key / secret key) are encrypted at rest using
 ## Restore Preview and Selective Restore {#restore-preview-and-selective-restore}
 
 Before applying a restore, review the preview: it lists prompts that will be added, updated, or deleted. Select only the prompts you intend to restore, or restore the complete backup. Do not apply the restore until you understand the listed changes.
+
+On PostgreSQL, restoring a backup made before Trash existed first upgrades it in a temporary database. The database role needs the `CREATEDB` privilege for this; without it, the restore stops and your current data is left unchanged.
 
 ## Retention {#retention}
 

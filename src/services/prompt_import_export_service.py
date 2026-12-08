@@ -9,6 +9,7 @@ from src.db.repositories.prompt_repository import PromptRepository
 from src.db.session import get_db_session
 from src.services.exceptions import BackupError, DataPersistenceError, ImportExportError
 from src.services.logging_service import logging_service
+from src.services.trash_service import publish_trash_audits
 from src.web.models.enums import ImportMode
 
 if TYPE_CHECKING:
@@ -85,7 +86,7 @@ class PromptImportExportService:
             with get_db_session() as session:
                 PromptRepository(session).lock_for_replacement()
                 failure_event = "prompts.clear.failure"
-                removed_shares = data_service.stage_clear_prompts(session)
+                data_service.stage_replace_to_trash(session, user_id)
                 failure_event = "prompt.create.failure"
                 created = [
                     data_service.stage_new_prompt(session, data, user_id)
@@ -100,14 +101,8 @@ class PromptImportExportService:
             raise DataPersistenceError("Unable to replace prompts.") from exc
 
         data_service._reset_state()
-        if removed_shares:
-            logging_service.log_audit_event(
-                action="prompt.shares.destroyed_by_replace_import",
-                resource_type="prompt_share",
-                resource_id="all",
-                active_shares_count=removed_shares,
-            )
-        data_service.audit_prompts_cleared()
+        with get_db_session() as session:
+            publish_trash_audits(session)
         for prompt_id, details in created:
             data_service.audit_prompt_creation(prompt_id, details)
         return len(created)

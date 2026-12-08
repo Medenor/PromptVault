@@ -66,7 +66,8 @@ function createNotificationIcon(type: NotificationType): SVGSVGElement {
 export function showNotification(
   message: string,
   type: NotificationType = 'info',
-  duration: number = 5000
+  duration: number = 5000,
+  action?: { label: string; run: () => void }
 ): void {
   const notification = document.createElement('div');
   notification.className = `notification notification-${type}`;
@@ -86,9 +87,29 @@ export function showNotification(
 
   document.body.appendChild(notification);
 
-  setTimeout(() => {
+  const timer = setTimeout(() => {
     notification.remove();
   }, duration);
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ms-2 min-h-11 px-2 font-semibold underline';
+    button.textContent = action.label;
+    button.addEventListener('focus', () => clearTimeout(timer));
+    button.addEventListener('blur', () => {
+      window.setTimeout(() => notification.remove(), duration);
+    });
+    button.addEventListener(
+      'click',
+      () => {
+        clearTimeout(timer);
+        notification.remove();
+        action.run();
+      },
+      { once: true }
+    );
+    notification.appendChild(button);
+  }
 }
 
 /**

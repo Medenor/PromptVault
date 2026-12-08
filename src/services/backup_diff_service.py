@@ -6,6 +6,7 @@
 backup file without touching the live database."""
 
 import os
+import re
 import shutil
 from typing import Any
 
@@ -18,6 +19,64 @@ from src.services.logging_service import logging_service
 
 logger = logging_service.get_logger(__name__)
 
+_PROMPT_COPY_HEADER = re.compile(
+    r'^COPY (?:(?:"[^"]+"|[\w]+)\.)?"?prompts"? \(([^)]+)\) FROM stdin;$'
+)
+_COPY_ESCAPES = {
+    "b": "\b",
+    "f": "\f",
+    "n": "\n",
+    "r": "\r",
+    "t": "\t",
+    "v": "\v",
+    "\\": "\\",
+}
+
+
+def _copy_field(field: str) -> str | None:
+    if field == r"\N":
+        return None
+    return re.sub(r"\\(.)", lambda match: _COPY_ESCAPES.get(match[1], match[1]), field)
+
+
+def _extract_postgres_prompts(path: str) -> list[dict[str, Any]]:
+    try:
+        with open(path, encoding="utf-8") as dump:
+            for line in dump:
+                header = _PROMPT_COPY_HEADER.fullmatch(line.rstrip("\n"))
+                if header is not None:
+                    break
+            else:
+                raise ValueError("Missing COPY block for prompts")
+            columns = [column.strip().strip('"') for column in header[1].split(",")]
+            if not {"id", "title", "prompt"} <= set(columns):
+                raise ValueError("Invalid COPY columns for prompts")
+            prompts: list[dict[str, Any]] = []
+            for line in dump:
+                if line.rstrip("\n") == r"\.":
+                    return prompts
+                values = (_copy_field(field) for field in line.rstrip("\n").split("\t"))
+                row = dict(zip(columns, values, strict=True))
+                if row.get("trashed_at") is not None:
+                    continue
+                prompts.append(
+                    {
+                        "id": int(row["id"] or ""),
+                        "title": row["title"],
+                        "prompt": row["prompt"],
+                        "note": row.get("note"),
+                        "favorite": row.get("favorite") == "t",
+                        "category_id": (
+                            int(row["category_id"]) if row.get("category_id") else None
+                        ),
+                        "semantic_version": row.get("semantic_version"),
+                        "item_type": row.get("item_type", "prompt"),
+                    }
+                )
+            raise ValueError("Unterminated COPY block for prompts")
+    except (OSError, ValueError) as exc:
+        raise BackupError("PostgreSQL backup is unreadable or corrupt.") from exc
+
 
 def extract_prompts_from_backup(backup_path: str, backup_type: str) -> list:
     """Extract prompt records from a backup file."""
@@ -27,14 +86,14 @@ def extract_prompts_from_backup(backup_path: str, backup_type: str) -> list:
         try:
             conn = sqlite3.connect(backup_path)
             # Backups taken before skills existed have no item_type column.
-            has_item_type = any(
-                col[1] == "item_type"
-                for col in conn.execute("PRAGMA table_info(prompts)")
+            columns = {col[1] for col in conn.execute("PRAGMA table_info(prompts)")}
+            type_column = "item_type" if "item_type" in columns else "'prompt'"
+            active_filter = (
+                " WHERE trashed_at IS NULL" if "trashed_at" in columns else ""
             )
-            type_column = "item_type" if has_item_type else "'prompt'"
             cursor = conn.execute(
                 "SELECT id, title, prompt, note, favorite, category_id, "
-                f"semantic_version, {type_column} FROM prompts"
+                f"semantic_version, {type_column} FROM prompts{active_filter}"
             )
             prompts = []
             for row in cursor:
@@ -65,6 +124,8 @@ def extract_prompts_from_backup(backup_path: str, backup_type: str) -> list:
                 "Backup file is unreadable or corrupt",
                 context={"backup_path": backup_path},
             ) from exc
+    if backup_type == "pg_dump":
+        return _extract_postgres_prompts(backup_path)
     return []
 
 
@@ -142,7 +203,9 @@ class BackupDiffService:
             # Skills are restored with their files, not as prompt text, so the
             # prompt diff leaves them out on both sides.
             current_prompts = (
-                session.query(Prompt).filter(Prompt.item_type != "skill").all()
+                session.query(Prompt)
+                .filter(Prompt.item_type != "skill", Prompt.trashed_at.is_(None))
+                .all()
             )
             current_map = {
                 p.id: {"title": p.title, "prompt": p.prompt} for p in current_prompts

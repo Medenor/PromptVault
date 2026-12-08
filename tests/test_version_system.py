@@ -359,10 +359,10 @@ class TestVersionHistory:
 
         assert versions == []
 
-    def test_version_history_after_delete(
+    def test_version_history_is_hidden_but_retained_in_trash(
         self, db_data_service, sample_prompt_data, test_db_session
     ):
-        """Test that deleting prompt also removes all versions."""
+        """Ordinary history reads hide Trash while version rows stay intact."""
         from src.db.models import PromptVersion
 
         prompt_id = db_data_service.add_new_prompt(sample_prompt_data())
@@ -380,14 +380,14 @@ class TestVersionHistory:
         # Delete the prompt
         db_data_service.delete_prompt(prompt_id)
 
-        # Verify versions are gone (cascade delete)
+        assert db_data_service.get_prompt_versions(prompt_id) == []
         versions_after = (
             test_db_session.query(PromptVersion)
             .filter(PromptVersion.prompt_id == prompt_id)
             .all()
         )
 
-        assert len(versions_after) == 0
+        assert len(versions_after) == len(versions_before)
 
 
 # ============================================================================
@@ -1101,11 +1101,12 @@ class TestVersionIntegration:
         assert len(authors) > 0  # At least one author
         assert len(messages) == total_versions
 
-    def test_version_cleanup_on_prompt_delete(
+    def test_version_cleanup_on_permanent_deletion(
         self, db_data_service, sample_prompt_data, test_db_session
     ):
-        """Test that versions are cascade deleted when prompt is deleted."""
-        from src.db.models import PromptVersion
+        """Permanent deletion from Trash cascades through stored history."""
+        from src.db.models import Prompt, PromptVersion
+        from src.services.trash_service import TrashService
 
         prompt_id = db_data_service.add_new_prompt(sample_prompt_data())
 
@@ -1119,6 +1120,12 @@ class TestVersionIntegration:
 
         # Delete prompt
         db_data_service.delete_prompt(prompt_id)
+        entry = test_db_session.get(Prompt, prompt_id)
+        assert entry is not None and entry.trash_operation_id is not None
+        TrashService(test_db_session).delete_permanently(
+            prompt_id, entry.trash_operation_id, None
+        )
+        test_db_session.commit()
 
         # Verify all versions are gone
         for vid in version_ids:

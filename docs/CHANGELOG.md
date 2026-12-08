@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Deleting a prompt or skill now moves it to **Trash**, with Undo. Trash restores items with their versions and shares, or deletes them permanently. Items are purged after 30 days, and Replace import moves the replaced prompts there. A full backup restore empties Trash. Restoring a PostgreSQL backup made before this release requires a database role with `CREATEDB` (#145).
 - A **Partial Search** toggle, off by default, matches text anywhere in the title, prompt, or note (#142).
 
 ### Changed

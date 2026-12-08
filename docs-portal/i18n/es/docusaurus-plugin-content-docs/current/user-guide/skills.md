@@ -50,7 +50,7 @@ Los archivos de texto se muestran como texto de solo lectura. Los archivos binar
 
 - **Editar detalles** cambia el título, la categoría, las etiquetas, la nota y el favorito. Los archivos no se tocan y no se crea historial de versiones.
 - **Reemplazar archivos** sube un archivo nuevo. Se conservan el título, la nota, las etiquetas, la categoría y el favorito; la descripción y el identificador provienen del nuevo `SKILL.md`. Si el archivo nuevo se rechaza, el skill queda exactamente como estaba.
-- **Eliminar skill** quita el skill y todos sus archivos de forma definitiva. No se puede deshacer, así que se te pide confirmación.
+- **Eliminar skill** mueve el skill y todos sus archivos a la papelera. Usa **Deshacer** en la notificación o restáuralo desde **Configuración → Papelera**.
 
 ## Búsqueda, copias de seguridad y lo que los skills no hacen {#search-backups-and-what-skills-do-not-do}
 

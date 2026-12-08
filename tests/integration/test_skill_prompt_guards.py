@@ -270,7 +270,7 @@ class TestListAndGetShapes:
         assert by_prompt_route.status_code == 409
         assert by_skill_route.status_code == 404
 
-    def test_delete_removes_the_skill_and_its_files(
+    def test_delete_hides_the_skill_and_preserves_its_files(
         self, skill_api, skill_owner, skill_id
     ):
         assert skill_api.count_rows("skill_files") == 3
@@ -278,8 +278,8 @@ class TestListAndGetShapes:
             f"/api/prompts/{skill_id}", headers=skill_owner
         )
         assert response.status_code == 200
-        assert skill_api.count_rows("skill_files") == 0
-        assert skill_api.count_rows("skill_packages") == 0
+        assert skill_api.count_rows("skill_files") == 3
+        assert skill_api.count_rows("skill_packages") == 1
 
 
 class TestBulkTagUpdateOwnership:

@@ -10,6 +10,8 @@ search, filtering, and relationship management capabilities.
 
 import logging
 import unicodedata
+from datetime import UTC, datetime
+from itertools import batched
 from time import monotonic, sleep
 from typing import NamedTuple
 
@@ -17,7 +19,14 @@ from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session, joinedload
 
-from src.db.models import Category, Prompt, PromptBranch, PromptShare, Tag
+from src.db.models import (
+    Category,
+    Prompt,
+    PromptBranch,
+    PromptShare,
+    PromptVersion,
+    Tag,
+)
 from src.db.repositories.base import BaseRepository
 from src.db.search.fts import (
     MATCH_START,
@@ -73,6 +82,101 @@ class PromptRepository(BaseRepository[Prompt]):
         """
         super().__init__(Prompt, session)
 
+    def active_query(self):
+        """Base query for normal item access."""
+        return self.session.query(Prompt).filter(Prompt.trashed_at.is_(None))
+
+    def get_by_id(self, id: int) -> Prompt | None:
+        return self.active_query().filter(Prompt.id == id).first()
+
+    def get_all(self, skip: int = 0, limit: int | None = None) -> list[Prompt]:
+        return self.active_query().offset(skip).limit(limit).all()
+
+    def exists(self, id: int) -> bool:
+        return self.get_by_id(id) is not None
+
+    def lock_for_trash_write(self) -> None:
+        """Serialize SQLite writes and take PostgreSQL's write lock before row locks."""
+        dialect = active_dialect(self.session)
+        if dialect == "sqlite":
+            self.session.execute(text("BEGIN IMMEDIATE"))
+        elif dialect == "postgresql":
+            self.session.execute(text("LOCK TABLE prompts IN ROW EXCLUSIVE MODE"))
+
+    def lock_trash_targets(self, ids: list[int], *, in_trash: bool) -> list[Prompt]:
+        """Read and lock lifecycle targets in stable order for this transaction."""
+        predicate = (
+            Prompt.trashed_at.is_not(None) if in_trash else Prompt.trashed_at.is_(None)
+        )
+        return [
+            item
+            for batch in batched(sorted(ids), 500, strict=False)
+            for item in self.session.query(Prompt)
+            .filter(Prompt.id.in_(batch), predicate)
+            .order_by(Prompt.id)
+            .populate_existing()
+            .with_for_update()
+            .all()
+        ]
+
+    def set_trash_state(
+        self, items: list[Prompt], *, at: datetime | None, operation_id: str | None
+    ) -> None:
+        """Change lifecycle fields on already locked items."""
+        if at is not None:
+            at = at.replace(tzinfo=UTC) if at.tzinfo is None else at.astimezone(UTC)
+        for batch in batched((item.id for item in items), 500, strict=False):
+            self.session.query(Prompt).filter(Prompt.id.in_(batch)).update(
+                {
+                    Prompt.trashed_at: at,
+                    Prompt.trash_operation_id: operation_id,
+                    Prompt.updated_at: Prompt.updated_at,
+                },
+                synchronize_session="fetch",
+            )
+
+    def list_trash(
+        self, *, owner_id: str | None, offset: int, limit: int
+    ) -> tuple[list[tuple[Prompt, int]], int]:
+        query = self.session.query(Prompt).filter(Prompt.trashed_at.is_not(None))
+        if owner_id is not None:
+            query = query.filter(Prompt.user_id == owner_id)
+        version_count = (
+            select(func.count(PromptVersion.id))
+            .where(PromptVersion.prompt_id == Prompt.id)
+            .scalar_subquery()
+        )
+        rows = (
+            query.add_columns(version_count)
+            .order_by(Prompt.trashed_at.desc(), Prompt.id.desc())
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
+        return [(prompt, count) for prompt, count in rows], query.count()
+
+    def purge_candidates(
+        self, cutoff: datetime, limit: int, *, exclude: set[int]
+    ) -> list[tuple[int, str]]:
+        rows = (
+            self.session.query(Prompt.id, Prompt.trash_operation_id)
+            .filter(Prompt.trashed_at <= cutoff, Prompt.trash_operation_id.is_not(None))
+            .filter(Prompt.id.not_in(exclude))
+            .order_by(Prompt.trashed_at, Prompt.id)
+            .limit(limit)
+            .all()
+        )
+        return [(item_id, op_id) for item_id, op_id in rows if op_id is not None]
+
+    def delete(self, id: int) -> bool:
+        """Delete through the ORM, including lifecycle callers' locked Trash rows."""
+        instance = super().get_by_id(id)
+        if instance is None:
+            return False
+        self.session.delete(instance)
+        self.session.flush()
+        return True
+
     def lock_for_replacement(self) -> None:
         """Serialize replacement with metadata, prompt, and share writes.
 
@@ -105,7 +209,7 @@ class PromptRepository(BaseRepository[Prompt]):
 
     def get_visible(self, user_id: str) -> list[Prompt]:
         """Return every item the user owns, was granted, or that is legacy-public."""
-        q = self.session.query(Prompt)
+        q = self.active_query()
         return self._apply_visibility_filter(q, user_id, False).all()
 
     def _apply_visibility_filter(
@@ -177,7 +281,8 @@ class PromptRepository(BaseRepository[Prompt]):
                         bm25(prompts_fts, :w_title, :w_prompt, :w_note) AS rank,
                         snippet(prompts_fts, :snippet_col, :start_sel, :end_sel, :ellipsis, :tokens) AS snippet
                     FROM prompts_fts
-                    WHERE prompts_fts MATCH :match_expr
+                    JOIN prompts ON prompts.id = prompts_fts.rowid
+                    WHERE prompts_fts MATCH :match_expr AND prompts.trashed_at IS NULL
                     """),
                 {
                     "w_title": _RANK_WEIGHT_TITLE,
@@ -212,7 +317,7 @@ class PromptRepository(BaseRepository[Prompt]):
                             'simple', prompt, to_tsquery('simple', :tsquery), :headline_opts
                         ) AS snippet
                     FROM prompts
-                    WHERE search_vector @@ to_tsquery('simple', :tsquery)
+                    WHERE trashed_at IS NULL AND search_vector @@ to_tsquery('simple', :tsquery)
                     """),
                 {"tsquery": tsquery, "headline_opts": ts_headline_options()},
             )
@@ -329,7 +434,7 @@ class PromptRepository(BaseRepository[Prompt]):
         item_type: str | None,
     ):
         """Build the unfiltered, partial-search, or FTS fallback query."""
-        q = self.session.query(Prompt)
+        q = self.active_query()
         if query:
             q = self._apply_substring_query_filter(q, query, case_sensitive)
         return self._apply_common_filters(
@@ -359,7 +464,7 @@ class PromptRepository(BaseRepository[Prompt]):
         if query and matches is not None:
             if not matches:
                 return SearchPage([], 0)
-            q = self.session.query(Prompt).filter(Prompt.id.in_(matches.keys()))
+            q = self.active_query().filter(Prompt.id.in_(matches.keys()))
             q = self._apply_common_filters(
                 q, category, tags, favorite, visible_to_user_id, shared_only, item_type
             )
@@ -564,7 +669,7 @@ class PromptRepository(BaseRepository[Prompt]):
             Prompt with all relationships loaded, or None if not found
         """
         return (
-            self.session.query(Prompt)
+            self.active_query()
             .filter(Prompt.id == prompt_id)
             .options(
                 joinedload(Prompt.category),
@@ -586,7 +691,7 @@ class PromptRepository(BaseRepository[Prompt]):
             List of prompts in the category
         """
         return (
-            self.session.query(Prompt)
+            self.active_query()
             .join(Category)
             .filter(Category.name == category_name)
             .all()
@@ -601,12 +706,7 @@ class PromptRepository(BaseRepository[Prompt]):
         Returns:
             List of prompts with the tag
         """
-        return (
-            self.session.query(Prompt)
-            .join(Prompt.tags)
-            .filter(Tag.name == tag_name)
-            .all()
-        )
+        return self.active_query().join(Prompt.tags).filter(Tag.name == tag_name).all()
 
     def get_favorites(self, limit: int | None = None) -> list[Prompt]:
         """Get all favorited prompts.
@@ -617,7 +717,7 @@ class PromptRepository(BaseRepository[Prompt]):
         Returns:
             List of favorited prompts
         """
-        q = self.session.query(Prompt).filter(Prompt.favorite == True)
+        q = self.active_query().filter(Prompt.favorite == True)
         if limit:
             q = q.limit(limit)
         return q.all()
@@ -731,7 +831,7 @@ class PromptRepository(BaseRepository[Prompt]):
         Returns:
             List of found prompts (may be fewer than requested IDs)
         """
-        return self.session.query(Prompt).filter(Prompt.id.in_(prompt_ids)).all()
+        return self.active_query().filter(Prompt.id.in_(prompt_ids)).all()
 
     def bulk_update_tags(
         self,
@@ -770,10 +870,10 @@ class PromptRepository(BaseRepository[Prompt]):
         """
         total = self.count()
         skill_count = self.count(item_type="skill")
-        favorites = self.session.query(Prompt).filter(Prompt.favorite == True).count()
+        favorites = self.active_query().filter(Prompt.favorite == True).count()
 
         # Count prompts that have at least one version
-        with_versions = self.session.query(Prompt).filter(Prompt.versions.any()).count()
+        with_versions = self.active_query().filter(Prompt.versions.any()).count()
 
         return {
             "total": total,

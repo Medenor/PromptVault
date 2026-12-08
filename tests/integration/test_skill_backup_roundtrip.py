@@ -118,7 +118,7 @@ class TestSkillsRoundTrip:
         with file_db() as session:
             session.add(Prompt(title="Unrelated", prompt="x"))
         with file_db() as session:
-            assert session.query(SkillFile).count() == 0
+            assert session.query(SkillFile).count() == 6
 
         assert db_backup_service.restore_backup(backup_id) is True
 
@@ -180,7 +180,7 @@ class TestSelectiveRestoreSkipsSkills:
 
         assert result["count"] == 0
         with file_db() as session:
-            assert session.get(Prompt, skill_id) is None
+            assert session.get(Prompt, skill_id).trashed_at is not None
 
     def test_restore_diff_leaves_skills_out(self, db_backup_service, file_db):
         """A skill in the backup is not offered as an 'added' prompt-style change."""
@@ -233,14 +233,8 @@ class TestPreFeatureBackup:
             columns = {
                 c["name"] for c in sa.inspect(live_engine).get_columns("prompts")
             }
-            assert "item_type" not in columns  # really the old schema
-
-            command.upgrade(cfg, "head")
-
-            columns = {
-                c["name"] for c in sa.inspect(live_engine).get_columns("prompts")
-            }
             assert "item_type" in columns
+            assert "trashed_at" in columns
             with live_engine.connect() as conn:
                 types = conn.execute(
                     sa.text("SELECT DISTINCT item_type FROM prompts")
@@ -329,7 +323,7 @@ class TestPostgresRoundTrip:
         service.delete_skill(first, USER)
         service.delete_skill(second, USER)
         with pg_db() as session:
-            assert session.query(SkillFile).count() == 0
+            assert session.query(SkillFile).count() == 6
 
         assert strategy.restore("pg-skills", dump_path) is True
 

@@ -4,13 +4,14 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { apiFetch } from '@/utils/api';
+import { APIRequestError, apiFetch } from '@/utils/api';
 import { t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
-import { focusFirstElement, announceToScreenReader } from '@/utils/focus-management';
+import { focusFirstElement } from '@/utils/focus-management';
 import { HIDDEN_CLASS, guardOnlineOnly, reportAppIssue } from './shared';
 import { parseTagInput } from './tag-autocomplete';
-import type { BulkDeleteResponse } from './types';
+import type { BulkDeleteResponse } from '@/types/api/responses';
+import { notifyTrashMove } from './trash-undo';
 
 export const selectedPromptIds: Set<number> = new Set(); // Track selected prompts for bulk operations
 
@@ -144,11 +145,11 @@ export function clearSelection(): void {
   updateBulkActionsUI();
 }
 
-function showBulkDeleteConfirmation(): void {
+function showBulkDeleteConfirmation(event: Event): void {
   if (selectedPromptIds.size === 0) return;
 
   // Store trigger element for focus return
-  bulkDeleteModalTrigger = (event as unknown as { target: HTMLElement }).target || null;
+  bulkDeleteModalTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
   const modal = document.getElementById('bulk-delete-modal');
   const countElement = document.getElementById('bulk-delete-count');
   if (countElement) {
@@ -221,42 +222,22 @@ async function performBulkDelete(callbacks: BulkActionsRefreshCallbacks): Promis
       }),
     });
 
-    if (result.success) {
-      hideBulkDeleteModal();
-      clearSelection();
-
-      // Show success message
-      const message = t('bulkDelete.successMessage', {
-        deleted: result.deleted_count,
-        failed: result.failed_count,
-      });
-      showNotification(message, 'success');
-
-      // Announce deletion result to screen reader
-      announceToScreenReader(
-        `${result.deleted_count} prompt(s) deleted successfully. Focus returned to bulk delete button.`,
-        'polite'
-      );
-
-      // Refresh UI
-      await callbacks.loadPrompts();
-      await callbacks.loadAvailableTags();
-      await callbacks.loadTags();
-
-      // Report errors if any
-      if (result.failed_count > 0) {
-        reportAppIssue(
-          'bulk-delete-partial-failure',
-          new Error(`${result.failed_count} prompts failed to delete`),
-          { failed_ids: result.failed_ids },
-          'warning'
-        );
-      }
-    } else {
-      throw new Error(result.detail || 'Bulk deletion failed');
-    }
+    hideBulkDeleteModal();
+    clearSelection();
+    const refresh = async (): Promise<void> => {
+      await Promise.all([
+        callbacks.loadPrompts(),
+        callbacks.loadAvailableTags(),
+        callbacks.loadTags(),
+      ]);
+    };
+    notifyTrashMove(result.operation_id, refresh);
+    await refresh();
   } catch (error) {
-    console.error('Bulk delete error:', error);
+    if (error instanceof APIRequestError && error.status === 422) {
+      showNotification(t('trash.invalidSelection'), 'error');
+      return;
+    }
     showNotification(t('bulkDelete.errorMessage'), 'error');
     reportAppIssue('bulk-delete-failed', error, {
       prompt_ids: promptIdsArray,

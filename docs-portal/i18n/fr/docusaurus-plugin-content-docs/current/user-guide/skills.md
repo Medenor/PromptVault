@@ -50,7 +50,7 @@ Les fichiers texte s'affichent en lecture seule. Les fichiers binaires indiquent
 
 - **Modifier les détails** change le titre, la catégorie, les tags, la note et le favori. Les fichiers ne sont pas touchés et aucun historique de versions n'est créé.
 - **Remplacer les fichiers** téléverse une nouvelle archive. Le titre, la note, les tags, la catégorie et le favori sont conservés ; la description et l'identifiant viennent du nouveau `SKILL.md`. Si la nouvelle archive est refusée, le skill reste exactement tel qu'il était.
-- **Supprimer le skill** retire définitivement le skill et tous ses fichiers. Cette action est irréversible : une confirmation vous est demandée.
+- **Supprimer le skill** place le skill et tous ses fichiers à la corbeille. Utilisez **Annuler** dans la notification ou restaurez-le depuis **Paramètres → Corbeille**.
 
 ## Recherche, sauvegardes et limites des skills {#search-backups-and-what-skills-do-not-do}
 

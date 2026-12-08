@@ -14,9 +14,11 @@ vi.mock('i18next', () => ({
 }));
 
 const apiFetchMock = vi.fn();
+const apiDeleteWithHeadersMock = vi.fn();
 const apiGetMock = vi.fn();
 vi.mock('@/utils/api', () => ({
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
+  apiDeleteWithHeaders: (...args: unknown[]) => apiDeleteWithHeadersMock(...args),
   apiGet: (...args: unknown[]) => apiGetMock(...args),
 }));
 
@@ -130,25 +132,25 @@ describe('deletePrompt', () => {
 
     await deletePrompt('1');
 
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(apiDeleteWithHeadersMock).not.toHaveBeenCalled();
   });
 
   it('deletes and refreshes the list when confirmed', async () => {
     confirmAsyncMock.mockResolvedValueOnce(true);
-    apiFetchMock.mockResolvedValueOnce(undefined);
+    apiDeleteWithHeadersMock.mockResolvedValueOnce(new Headers());
     const callbacks = makeCallbacks();
     setPromptEditorRefreshCallbacks(callbacks);
 
     await deletePrompt('1');
 
-    expect(apiFetchMock).toHaveBeenCalledWith('/api/prompts/1', { method: 'DELETE' });
+    expect(apiDeleteWithHeadersMock).toHaveBeenCalledWith('/api/prompts/1');
     expect(callbacks.loadPrompts).toHaveBeenCalled();
     expect(callbacks.loadTags).toHaveBeenCalled();
   });
 
   it('shows an error notification when the delete call fails', async () => {
     confirmAsyncMock.mockResolvedValueOnce(true);
-    apiFetchMock.mockRejectedValueOnce(new Error('boom'));
+    apiDeleteWithHeadersMock.mockRejectedValueOnce(new Error('boom'));
 
     await deletePrompt('1');
 
