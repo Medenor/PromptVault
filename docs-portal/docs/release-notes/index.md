@@ -9,6 +9,14 @@ Highlights from recent PromptVault releases. For the complete, unabridged histor
 
 For upgrade steps, see [Update PromptVault](../installation/update.md).
 
+## 1.19.0
+
+- **Security fix**: with authentication enabled, Copy with version label now requires access to the prompt, and creating prompts requires sign-in. Only editors and admins can manage categories and tags; viewers can no longer do so. Scripts that call these routes must authenticate. Update as soon as possible.
+- **Trash**: deleted prompts and skills go to Trash, with Undo. Items are purged after 30 days.
+- **Search**: a new **Partial Search** toggle matches text anywhere. **Case Sensitive** now only controls capitalization.
+- **Copy with version label**: skill-style prompts get the version in their frontmatter.
+- **Upgrade**: back up, rebuild the images, apply the database migration and restart. Restoring a PostgreSQL backup made before this release requires a database role with `CREATEDB`.
+
 ## 1.18.0
 
 - **Security fix**: with authentication enabled, import, export and their statistics now require sign-in. Export and statistics cover only the prompts you can see, imported prompts belong to you, and only an admin can use Replace import. Scripts that call these routes must authenticate.

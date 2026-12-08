@@ -9,6 +9,14 @@ Aspectos destacados de las versiones recientes de PromptVault. Para el historial
 
 Consulte [Actualizar PromptVault](../installation/update.md) para ver los pasos de actualización.
 
+## 1.19.0
+
+- **Corrección de seguridad**: con la autenticación activada, Copiar con etiqueta de versión requiere ahora acceso al prompt, y crear prompts requiere iniciar sesión. Solo los editores y los administradores pueden gestionar categorías y etiquetas; los visores ya no pueden. Los scripts que llamen a estas rutas deben autenticarse. Actualice lo antes posible.
+- **Papelera**: los prompts y las habilidades eliminados van a la Papelera, con opción de deshacer. Se purgan a los 30 días.
+- **Búsqueda**: la nueva opción **Búsqueda parcial** encuentra texto en cualquier posición. **Sensible a mayúsculas** ahora solo afecta a las mayúsculas y minúsculas.
+- **Copiar con etiqueta de versión**: los prompts con formato de habilidad reciben la versión en su frontmatter.
+- **Actualización**: haga una copia de seguridad, reconstruya las imágenes, aplique la migración de la base de datos y reinicie. Restaurar una copia de seguridad de PostgreSQL anterior a esta versión requiere un rol de base de datos con `CREATEDB`.
+
 ## 1.18.0
 
 - **Corrección de seguridad**: con la autenticación activada, la importación, la exportación y sus estadísticas requieren ahora iniciar sesión. La exportación y las estadísticas solo cubren los prompts que usted puede ver, los prompts importados le pertenecen y solo un administrador puede usar la importación en modo Reemplazar. Los scripts que llamen a estas rutas deben autenticarse.
