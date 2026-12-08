@@ -398,6 +398,14 @@ test.describe('Focus is never hidden behind a sticky or fixed bar', () => {
       const covered: string[] = [];
       for (let i = 0; i < 60; i += 1) {
         await page.keyboard.press('Tab');
+        // WebKit can apply its focus scroll after the key event returns. Measure
+        // after rendering the resulting scroll, without moving focus ourselves.
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+            )
+        );
         const verdict = await page.evaluate(() => {
           const active = document.activeElement as HTMLElement | null;
           if (!active || active === document.body) return null;
