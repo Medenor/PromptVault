@@ -26,6 +26,8 @@ make build        # production frontend build + Docker image
 
 Read [git-and-docker-safety.md](docs/agents/git-and-docker-safety.md) — branch/PR requirements and a real production-incident case around the root `docker-compose.yml`.
 
+For new or changed browser workflows, apply the [end-to-end coverage rules](docs/TESTING.md#maintaining-browser-coverage) in the same PR.
+
 ## Reference
 
 | Topic                                                  | File                                                                         |

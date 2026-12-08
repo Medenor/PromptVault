@@ -764,3 +764,18 @@ environment and uploads its report. Diagnostic accessibility specs are excluded.
 To run the smoke project locally, use `make e2e E2E_ARGS=--project=smoke`. The
 other projects use the same command with their Playwright project name and the
 corresponding browser installed.
+
+### Maintaining browser coverage
+
+When a feature adds or changes a user journey, check whether a browser test is
+needed to verify the UI and backend work together. Add or extend a Playwright
+spec in the same PR for new or changed core journeys, including sign-in and
+permissions, data persistence, and destructive or recovery actions. Use the
+disposable runner and shared fixtures. Put the core flow in `tests/journeys`
+for PR coverage and put device- or browser-specific checks in the nightly
+projects. Update the Playwright project or GitHub Actions workflow when a new
+spec needs different discovery, browser setup, or CI execution.
+
+Run the affected specs through `make e2e` and record the coverage and result in
+the PR. If existing coverage or lower-level tests are sufficient, record that
+decision in the PR.
