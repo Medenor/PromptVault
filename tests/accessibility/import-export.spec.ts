@@ -163,10 +163,11 @@ test.describe('@regression-a11y Import-Export Page Accessibility Tests', () => {
       const fileInput = page.locator('#import-file').first();
       const describedBy = await fileInput.getAttribute('aria-describedby');
 
-      expect(describedBy).toBe('import-file-error');
+      const describedByIds = describedBy?.split(/\s+/) ?? [];
+      expect(describedByIds).toContain('import-file-error');
 
-      // Verify the referenced element exists
-      const errorElement = page.locator(`#${describedBy}`).first();
+      // Verify the referenced error element exists
+      const errorElement = page.locator('#import-file-error').first();
       expect(await errorElement.count()).toBeGreaterThan(0);
     });
 
@@ -334,7 +335,7 @@ test.describe('@regression-a11y Import-Export Page Accessibility Tests', () => {
       const previewPanel = page.locator('#preview-panel').first();
       await previewPanel.evaluate((el) => el.classList.remove('hidden'));
 
-      const cancelBtn = page.locator('#cancel-btn').first();
+      const cancelBtn = page.locator('#preview-panel #cancel-btn-import-preview').first();
       const confirmBtn = page.locator('#confirm-btn').first();
 
       expect(await cancelBtn.count()).toBeGreaterThan(0);
@@ -352,7 +353,7 @@ test.describe('@regression-a11y Import-Export Page Accessibility Tests', () => {
       const previewPanel = page.locator('#preview-panel').first();
       await previewPanel.evaluate((el) => el.classList.remove('hidden'));
 
-      const cancelBtn = page.locator('#cancel-btn').first();
+      const cancelBtn = page.locator('#preview-panel #cancel-btn-import-preview').first();
 
       await cancelBtn.focus();
       const isFocused = await cancelBtn.evaluate((el) => el === document.activeElement);
@@ -363,7 +364,7 @@ test.describe('@regression-a11y Import-Export Page Accessibility Tests', () => {
       const previewPanel = page.locator('#preview-panel').first();
       await previewPanel.evaluate((el) => el.classList.remove('hidden'));
 
-      const cancelBtn = page.locator('#cancel-btn').first();
+      const cancelBtn = page.locator('#preview-panel #cancel-btn-import-preview').first();
       const cancelText = await cancelBtn.textContent();
 
       expect(cancelText).toMatch(/cancel|close/i);

@@ -1079,11 +1079,8 @@ test.describe('@regression-a11y Category Management Page Accessibility Tests', (
   // ============================================================================
   test.describe('@regression-a11y Visual Accessibility Tests', () => {
     test('should capture page in normal state', async ({ authenticatedPage: page }) => {
-      // Capture full page
-      await capturePageWithHighlight(
-        page,
-        'tests/accessibility/reports/category-management-normal.png'
-      );
+      // Capture the page without adding a focus highlight.
+      await page.screenshot({ path: 'tests/accessibility/reports/category-management-normal.png' });
     });
 
     test('should capture focused form input', async ({ authenticatedPage: page }) => {
@@ -1113,6 +1110,7 @@ test.describe('@regression-a11y Category Management Page Accessibility Tests', (
         await firstCheckbox.focus();
         await capturePageWithHighlight(
           page,
+          '#categories-table-body input[type="checkbox"]:focus',
           'tests/accessibility/reports/category-table-focus.png'
         );
       }
