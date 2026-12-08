@@ -1122,14 +1122,16 @@ test.describe('@regression-a11y Reset Password Page Accessibility Tests', () => 
 
   test.describe('@regression-a11y Keyboard Navigation', () => {
     test('tab order should include all password fields', async ({ page }) => {
-      const tabOrder = await extractTabOrder(page);
-
-      expect(tabOrder.length).toBeGreaterThan(0); // Should have focusable elements;
-
-      const passwordCount = tabOrder.filter((e) =>
-        e.text.toLowerCase().includes('password')
-      ).length;
-      expect(passwordCount).toBeGreaterThanOrEqual(2); // Should have at least 2 password-related focusable elements;
+      const passwordFields = ['password', 'confirm-password'];
+      const reached = new Set();
+      // A form input has no child text, so inspect actual keyboard focus instead
+      // of looking for "password" in its textContent.
+      for (let i = 0; i < 50 && reached.size < passwordFields.length; i++) {
+        await page.keyboard.press('Tab');
+        const focusedId = await page.evaluate(() => document.activeElement?.id);
+        if (passwordFields.includes(focusedId)) reached.add(focusedId);
+      }
+      expect([...reached]).toEqual(passwordFields);
     });
 
     test('password visibility toggles should work with keyboard', async ({ page }) => {
@@ -1377,30 +1379,13 @@ authenticatedUserTest.describe('Profile Page Accessibility Tests', () => {
   });
 
   authenticatedUserTest.describe('Form Validation', () => {
-    authenticatedUserTest(
-      'email format validation should be accessible',
-      async ({ authenticatedPage }) => {
-        const emailInput = authenticatedPage.locator('input[type="email"]').first();
-
-        const emailCount = await emailInput.count();
-        if (emailCount > 0) {
-          await emailInput.focus();
-          await emailInput.clear();
-          await emailInput.fill('invalid-email');
-          await emailInput.blur();
-
-          await authenticatedPage.waitForLoadState('networkidle').catch(() => {});
-
-          // Check for error message
-          const ariaDescribedBy = await emailInput.getAttribute('aria-describedby');
-          const ariaInvalid = await emailInput.getAttribute('aria-invalid');
-
-          if (ariaDescribedBy || ariaInvalid) {
-            expect(ariaInvalid === 'true' || !!ariaDescribedBy).toBe(true); // Invalid email should be indicated;
-          }
-        }
-      }
-    );
+    authenticatedUserTest('email is presented as read-only', async ({ authenticatedPage }) => {
+      const emailInput = authenticatedPage.locator('#user-email');
+      await expect(emailInput).toBeVisible();
+      await expect(emailInput).toHaveAttribute('type', 'email');
+      await expect(emailInput).toHaveAttribute('readonly', '');
+      await expect(emailInput).toHaveAccessibleName(/email/i);
+    });
 
     authenticatedUserTest(
       'required field validation should be accessible',
