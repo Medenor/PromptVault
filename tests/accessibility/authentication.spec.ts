@@ -465,10 +465,10 @@ test.describe('@regression-a11y Login Page Accessibility Tests', () => {
     test('heading hierarchy should be valid', async ({ page }) => {
       const hierarchy = await validateHeadingHierarchy(page);
 
-      expect(hierarchy.validHierarchy).toBe(
-        true,
+      expect(
+        hierarchy.validHierarchy,
         `Heading hierarchy should be valid: ${hierarchy.issues.join(', ')}`
-      );
+      ).toBe(true);
     });
 
     test('should have skip link', async ({ page }) => {
@@ -824,10 +824,10 @@ test.describe('@regression-a11y Register Page Accessibility Tests', () => {
     test('page should have valid heading hierarchy', async ({ page }) => {
       const hierarchy = await validateHeadingHierarchy(page);
 
-      expect(hierarchy.validHierarchy).toBe(
-        true,
+      expect(
+        hierarchy.validHierarchy,
         `Heading hierarchy should be valid: ${hierarchy.issues.join(', ')}`
-      );
+      ).toBe(true);
     });
 
     test('page should have landmark regions', async ({ page }) => {
@@ -1007,10 +1007,10 @@ test.describe('@regression-a11y Forgot Password Page Accessibility Tests', () =>
     test('page should have valid heading hierarchy', async ({ page }) => {
       const hierarchy = await validateHeadingHierarchy(page);
 
-      expect(hierarchy.validHierarchy).toBe(
-        true,
+      expect(
+        hierarchy.validHierarchy,
         `Heading hierarchy should be valid: ${hierarchy.issues.join(', ')}`
-      );
+      ).toBe(true);
     });
 
     test('page should have landmark regions', async ({ page }) => {
@@ -1232,10 +1232,10 @@ test.describe('@regression-a11y Reset Password Page Accessibility Tests', () => 
     test('page should have valid heading hierarchy', async ({ page }) => {
       const hierarchy = await validateHeadingHierarchy(page);
 
-      expect(hierarchy.validHierarchy).toBe(
-        true,
+      expect(
+        hierarchy.validHierarchy,
         `Heading hierarchy should be valid: ${hierarchy.issues.join(', ')}`
-      );
+      ).toBe(true);
     });
   });
 
@@ -1447,10 +1447,10 @@ authenticatedUserTest.describe('Profile Page Accessibility Tests', () => {
       async ({ authenticatedPage }) => {
         const hierarchy = await validateHeadingHierarchy(authenticatedPage);
 
-        expect(hierarchy.validHierarchy).toBe(
-          true,
+        expect(
+          hierarchy.validHierarchy,
           `Heading hierarchy should be valid: ${hierarchy.issues.join(', ')}`
-        );
+        ).toBe(true);
       }
     );
 
@@ -1571,10 +1571,10 @@ test.describe('@regression-a11y Cross-Page Authentication Accessibility Tests', 
 
       test('heading hierarchy should be valid', async ({ page: testPage }) => {
         const hierarchy = await validateHeadingHierarchy(testPage);
-        expect(hierarchy.validHierarchy).toBe(
-          true,
+        expect(
+          hierarchy.validHierarchy,
           `Heading hierarchy should be valid: ${hierarchy.issues.join(', ')}`
-        );
+        ).toBe(true);
       });
 
       test('should have skip link', async ({ page: testPage }) => {
