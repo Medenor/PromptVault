@@ -157,8 +157,8 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     });
 
     test('retention days input should have label', async ({ authenticatedPage: page }) => {
-      const input = page.locator('#schedule-retention-days').first();
-      const label = page.locator('label[for="schedule-retention-days"]').first();
+      const input = page.locator('#cleanup-retention-days').first();
+      const label = page.locator('label[for="cleanup-retention-days"]').first();
 
       expect(await input.count()).toBeGreaterThan(0);
       expect(await label.count()).toBeGreaterThan(0);
@@ -170,7 +170,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     test('retention days input should have numeric constraints', async ({
       authenticatedPage: page,
     }) => {
-      const input = page.locator('#schedule-retention-days').first();
+      const input = page.locator('#cleanup-retention-days').first();
       const type = await input.getAttribute('type');
       const min = await input.getAttribute('min');
       const max = await input.getAttribute('max');
@@ -237,8 +237,15 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       expect(tabOrder.length).toBeGreaterThan(0);
 
       // Should have multiple form-related elements
-      const formElements = tabOrder.filter(
-        (el) => el.selector.includes('input') || el.selector.includes('button')
+      const formControlIds = await page
+        .locator('input:not([type="hidden"]), select, textarea')
+        .evaluateAll((controls) =>
+          controls
+            .filter((control) => control.getClientRects().length > 0 && control.id)
+            .map((control) => control.id)
+        );
+      const formElements = tabOrder.filter((element) =>
+        formControlIds.includes(element.selector.slice(1))
       );
       expect(formElements.length).toBeGreaterThan(1);
     });
@@ -376,7 +383,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       authenticatedPage: page,
     }) => {
       // Buttons should exist in hidden modal
-      const cancelBtn = page.locator('#restore-modal button[onclick="hideRestoreModal()"]').first();
+      const cancelBtn = page.locator('#restore-modal button[data-i18n="actions.cancel"]').first();
       const confirmBtn = page.locator('#confirm-restore-btn').first();
 
       expect(await cancelBtn.count()).toBeGreaterThan(0);
@@ -392,7 +399,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     test('delete modal buttons should have accessible names', async ({
       authenticatedPage: page,
     }) => {
-      const cancelBtn = page.locator('#delete-modal button[onclick="hideDeleteModal()"]').first();
+      const cancelBtn = page.locator('#delete-modal button[data-i18n="actions.cancel"]').first();
       const confirmBtn = page.locator('#confirm-delete-btn').first();
 
       expect(await cancelBtn.count()).toBeGreaterThan(0);
@@ -498,8 +505,8 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     });
 
     test('backup statistics should be accessible', async ({ authenticatedPage: page }) => {
-      const totalBackups = page.locator('#total-backups').first();
-      const totalSize = page.locator('#total-size').first();
+      const totalBackups = page.locator('#monitoring-total-backups').first();
+      const totalSize = page.locator('#monitoring-total-size').first();
       const compressedCount = page.locator('#compressed-count').first();
       const newestBackup = page.locator('#newest-backup').first();
       const oldestBackup = page.locator('#oldest-backup').first();
