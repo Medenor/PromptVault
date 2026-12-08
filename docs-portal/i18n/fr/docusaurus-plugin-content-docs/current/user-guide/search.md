@@ -19,7 +19,9 @@ Les résultats de recherche incluent un extrait mettant en évidence le ou les t
 
 ## Correspondance exacte et par expression {#exact-and-phrase-matching}
 
-- Les recherches avec `case_sensitive=true` préservent la correspondance exacte de la casse.
+- La recherche porte sur des mots entiers : `orchid` ne trouve pas `orchidée`.
+- **Recherche partielle** (`partial=true`) trouve votre texte n'importe où dans le titre, le contenu ou la note : `chid` trouve `orchidée`. Les résultats sont classés par date de mise à jour, sans mise en évidence.
+- **Sensible à la casse** (`case_sensitive=true`) exige en plus les mêmes majuscules, avec ou sans recherche partielle. Les résultats sont sans mise en évidence.
 - Mettre une requête entre guillemets (`"expression exacte"`) recherche cette expression exacte plutôt que de traiter les mots séparément avec un OU.
 
 ## Fiabilité {#reliability}

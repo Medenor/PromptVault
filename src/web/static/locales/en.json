@@ -12,6 +12,7 @@
     "filters": "Filters",
     "search": "Search in title, prompt, note...",
     "searchPlaceholder": "Search prompts...",
+    "partialSearch": "Partial Search",
     "caseSensitive": "Case Sensitive",
     "clearFilters": "Clear All Filters",
     "importExport": "Import/Export",
@@ -352,6 +353,7 @@
       "category": "category: {{category}}",
       "tag": "tag: {{tag}}",
       "favorites": "favorites only",
+      "partial": "partial search",
       "caseSensitive": "case sensitive",
       "type": "type: {{type}}"
     },

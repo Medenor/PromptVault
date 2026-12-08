@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A **Partial Search** toggle, off by default, matches text anywhere in the title, prompt, or note (#142).
+
 ### Changed
 
 - Copy with version label writes `metadata.version` into the frontmatter of skill-style prompts (those with `name` and `description`) instead of adding a trailing comment. Other prompts still get the comment, and an old comment at the end is replaced (#136).
+- **Case Sensitive** now only controls capitalization. On its own it matches whole words; turn on Partial Search for the earlier substring matching, including with `case_sensitive=true` in the API (#142).
 
 ## [1.18.0] - 2026-12-07
 

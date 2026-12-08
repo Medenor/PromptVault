@@ -69,6 +69,7 @@ function resetSearchState(): void {
   searchState.sharedWithMe = false;
   searchState.itemType = 'all';
   searchState.caseSensitive = false;
+  searchState.partial = false;
 }
 
 /** Mount the page for a view, start it as the app does, then add user filters on top. */
@@ -180,6 +181,7 @@ describe('clear all filters', () => {
       category: 'all',
       tag: 'all',
       caseSensitive: false,
+      partial: false,
       itemType: 'all',
       favorites: false,
       sharedWithMe: false,
@@ -198,6 +200,7 @@ describe('clear all filters', () => {
       category: 'all',
       tag: 'all',
       caseSensitive: false,
+      partial: false,
       favorites: true,
       sharedWithMe: false,
       itemType: 'all',

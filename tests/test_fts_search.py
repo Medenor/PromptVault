@@ -160,7 +160,7 @@ class TestRankingCorrectness:
 
         repo = PromptRepository(session)
         ranked_ids = {p.id for p, _ in repo.search(query="gizmo")}
-        substring_ids = {p.id for p, _ in repo.search(query="gizmo", ranked=False)}
+        substring_ids = {p.id for p, _ in repo.search(query="gizmo", partial=True)}
 
         assert ranked_ids == {matching.id}
         assert substring_ids == {matching.id}
@@ -457,3 +457,92 @@ class TestSearchPageConsistency:
         assert (len(items), total) == (2, 3)
         items, total = repo.search_page(query="gadget", ranked=False, limit=10)
         assert (len(items), total) == (4, 4)
+
+
+class TestPartialSearch:
+    """Issue #142: partial matching and case sensitivity are independent."""
+
+    @pytest.mark.parametrize(
+        ("query", "partial", "case_sensitive", "found"),
+        [
+            ("orchidée", False, False, True),
+            ("ORCHIDÉE", False, False, True),
+            ("orchid", False, False, False),
+            ("chid", False, False, False),
+            ("orchid", True, False, True),
+            ("chid", True, False, True),
+            ("CHID", True, False, True),
+            ("IDÉE", True, False, True),
+            ("chid", True, True, True),
+            ("CHID", True, True, False),
+            ("orchidée", False, True, True),
+            ("Orchidée", False, True, False),
+            ("chid", False, True, False),
+        ],
+    )
+    @pytest.mark.parametrize("field", ["title", "prompt", "note"])
+    def test_matching_modes(
+        self,
+        fts_dialect_matrix: Session,
+        field: str,
+        query: str,
+        partial: bool,
+        case_sensitive: bool,
+        found: bool,
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        values = {"title": "Other", "prompt": "content", "note": None}
+        values[field] = "orchidée"
+        _make_prompt(session, user, category, **values)
+        session.commit()
+
+        for ranked in (True, False):
+            items, total = PromptRepository(session).search_page(
+                query=query,
+                partial=partial,
+                case_sensitive=case_sensitive,
+                ranked=ranked,
+            )
+
+            assert len(items) == total == int(found)
+
+    @pytest.mark.parametrize(
+        ("query", "found"),
+        [
+            ("Alpha missing", True),
+            ('"Alpha Beta"', True),
+            ('"alpha beta"', False),
+            ("Alph", False),
+        ],
+    )
+    def test_case_sensitive_words_and_phrases(
+        self, fts_dialect_matrix: Session, query: str, found: bool
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        _make_prompt(session, user, category, title="Alpha Beta")
+        session.commit()
+
+        results = PromptRepository(session).search(query=query, case_sensitive=True)
+
+        assert bool(results) is found
+
+    @pytest.mark.parametrize("case_sensitive", [False, True])
+    def test_partial_query_has_no_wildcards(
+        self, fts_dialect_matrix: Session, case_sensitive: bool
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        literal = _make_prompt(session, user, category, title="50%_off")
+        _make_prompt(session, user, category, title="50 percent off")
+        session.commit()
+
+        results = PromptRepository(session).search(
+            query="%_", partial=True, case_sensitive=case_sensitive
+        )
+
+        assert [p.id for p, _ in results] == [literal.id]
