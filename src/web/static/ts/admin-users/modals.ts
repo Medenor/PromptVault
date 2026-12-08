@@ -27,7 +27,9 @@ export function showModal(modalId: string): void {
   if (modal) {
     modal.classList.remove(HIDDEN_CLASS);
     // Move focus to first focusable element in modal
-    const firstFocusable = modal.querySelector('h2, button, input, [tabindex="0"]') as HTMLElement;
+    const firstFocusable = modal.querySelector(
+      'button:not([disabled]), input:not([disabled]), [tabindex="0"]'
+    ) as HTMLElement;
     if (firstFocusable) {
       firstFocusable.focus();
     }

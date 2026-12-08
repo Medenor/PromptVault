@@ -15,6 +15,24 @@ test.beforeEach(() => {
   expect(process.env.PROMPTVAULT_DATA_DIR, 'Requires the disposable data directory').toBeTruthy();
 });
 
+test('create-user dialog manages keyboard focus', async ({ page }) => {
+  await page.goto('/admin/users');
+  const trigger = page.locator('#add-user-btn');
+  const dialog = page.locator('#create-user-modal');
+  const close = dialog.getByRole('button', { name: /close/i });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.locator('#create-user-cancel-btn')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test('backs up and restores a prompt and records the restore', async ({ page }) => {
   test.setTimeout(90000);
   const original = 'Backup journey original';

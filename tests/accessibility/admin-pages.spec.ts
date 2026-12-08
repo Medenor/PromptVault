@@ -653,36 +653,15 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
     test('modal should move focus inside and close on Escape', async ({
       authenticatedPage: page,
     }) => {
-      const trigger = page
-        .locator(
-          'button:has-text("Create"), button:has-text("Add"), button[aria-label*="create" i], button[aria-label*="add" i]'
-        )
-        .first();
-
-      if ((await trigger.count()) > 0) {
-        await trigger.focus();
-        await trigger.click();
-
-        await expect.poll(async () => await hasVisibleDialog(page), { timeout: 5000 }).toBe(true);
-        await expect
-          .poll(async () => await focusIsInsideVisibleDialog(page), { timeout: 5000 })
-          .toBe(true);
-
-        await page.keyboard.press('Escape');
-        await expect.poll(async () => await hasVisibleDialog(page), { timeout: 5000 }).toBe(false);
-
-        const focusRecovered = await page.evaluate(() => {
-          const activeElement = document.activeElement;
-          return Boolean(
-            activeElement &&
-            activeElement.tagName !== 'BODY' &&
-            activeElement.tagName !== 'HTML' &&
-            activeElement.matches('button, a, input, select, textarea, [tabindex]')
-          );
-        });
-
-        expect(focusRecovered).toBe(true);
-      }
+      const trigger = page.locator('#add-user-btn');
+      const dialog = page.locator('#create-user-modal');
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator(':focus')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
     });
   });
 
@@ -849,11 +828,14 @@ test.describe('@regression-a11y Admin Sessions Page Accessibility', () => {
   // ============================================================================
   test.describe('@regression-a11y Keyboard-Only Workflows', () => {
     test('should navigate sessions table with keyboard', async ({ authenticatedPage: page }) => {
-      const table = page.locator('table').first();
-
-      if ((await table.count()) > 0) {
-        await table.focus();
-        await expect(table).toBeFocused();
+      const actions = page.locator('#sessions-table-body [data-revoke-session-id]');
+      await expect(actions.first()).toBeVisible();
+      await page.locator('#user-filter').focus();
+      await page.keyboard.press('Tab');
+      await expect(actions.first()).toBeFocused();
+      if ((await actions.count()) > 1) {
+        await page.keyboard.press('Tab');
+        await expect(actions.nth(1)).toBeFocused();
       }
     });
 
