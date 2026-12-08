@@ -14,6 +14,7 @@
  * @param {import('@playwright/test').Page} page - Page to analyze
  * @returns {Promise<Array<{
  *   selector: string,
+ *   uniqueSelector: string,
  *   text: string,
  *   tabIndex: number,
  *   isNaturallyFocusable: boolean
@@ -31,6 +32,23 @@ export async function extractTabOrder(page) {
     ];
 
     const focusableElements = [];
+    const uniqueSelector = (element) => {
+      const parts = [];
+      for (let node = element; node; node = node.parentElement) {
+        if (node.id) {
+          parts.unshift(`#${CSS.escape(node.id)}`);
+          break;
+        }
+        const tag = node.tagName.toLowerCase();
+        const siblings = node.parentElement
+          ? Array.from(node.parentElement.children).filter(
+              (child) => child.tagName === node.tagName
+            )
+          : [node];
+        parts.unshift(`${tag}:nth-of-type(${siblings.indexOf(node) + 1})`);
+      }
+      return parts.join(' > ');
+    };
 
     for (const selector of focusableSelectors) {
       document.querySelectorAll(selector).forEach((el) => {
@@ -47,6 +65,7 @@ export async function extractTabOrder(page) {
 
         focusableElements.push({
           element: el,
+          uniqueSelector: uniqueSelector(el),
           selector: el.id
             ? `#${el.id}`
             : el.className
@@ -69,6 +88,7 @@ export async function extractTabOrder(page) {
 
     return focusableElements.map((item) => ({
       selector: item.selector,
+      uniqueSelector: item.uniqueSelector,
       text: item.text,
       tabIndex: item.tabIndex,
       isNaturallyFocusable: item.isNaturallyFocusable,
@@ -157,7 +177,7 @@ export async function verifyFocusIndicators(page) {
   for (const element of focusableElements) {
     try {
       // Focus the element first
-      await page.focus(element.selector);
+      await page.focus(element.uniqueSelector);
 
       // NOW check if it has visible focus indicators
       const focusInfo = await page.evaluate((selector) => {
@@ -183,10 +203,10 @@ export async function verifyFocusIndicators(page) {
           hasFocus: hasFocusIndicator,
           outline: outline,
         };
-      }, element.selector);
+      }, element.uniqueSelector);
 
       details.push({
-        selector: element.selector,
+        selector: element.uniqueSelector,
         hasFocus: focusInfo.hasFocus,
         outline: focusInfo.outline,
       });
@@ -199,7 +219,7 @@ export async function verifyFocusIndicators(page) {
     } catch (error) {
       // Element not focusable or other error - count as missing focus indicator
       details.push({
-        selector: element.selector,
+        selector: element.uniqueSelector,
         hasFocus: false,
         outline: `Error: ${error.message}`,
       });
