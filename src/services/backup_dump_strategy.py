@@ -143,8 +143,6 @@ class SqliteDumpStrategy:
                     )
             scratch.execute("DELETE FROM prompts WHERE trashed_at IS NOT NULL")
             scratch.execute("DELETE FROM trash_operations")
-            if "trash_audit_events" in tables:
-                scratch.execute("DELETE FROM trash_audit_events")
             if "prompts_fts" in tables:
                 scratch.execute(
                     "INSERT INTO prompts_fts(prompts_fts) VALUES ('rebuild')"
@@ -223,8 +221,6 @@ class PostgresDumpStrategy:
                         raise BackupError(
                             f"Missing prompt graph tables: {', '.join(sorted(missing))}"
                         )
-                    if "trash_audit_events" in columns:
-                        omitted.add("trash_audit_events")
                     self._validate_prompt_graph(cursor, schema, omitted)
 
                 dump = Path(directory) / "native.sql"

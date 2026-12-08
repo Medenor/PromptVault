@@ -9,6 +9,8 @@ PromptVault inclut des fonctions de sauvegarde et de restauration pour les copie
 
 Les nouvelles sauvegardes de l’application excluent la corbeille ainsi que ses versions, fichiers et autorisations de partage. Cela vaut pour les sauvegardes manuelles, planifiées et préalables à une opération. Les anciennes archives et les instantanés externes gardent leur contenu d’origine.
 
+Une restauration complète remplace toute la base de données : le contenu de la corbeille à ce moment-là, pour tous les utilisateurs, est supprimé définitivement. La restauration de prompts sélectionnés laisse la corbeille intacte. Les sauvegardes conservent les journaux d’audit de la corbeille, et une restauration complète ramène cet historique à son état au moment de la sauvegarde.
+
 ## Sauvegardes planifiées {#scheduled-backups}
 
 Les administrateurs configurent les sauvegardes automatiques depuis la page Sauvegardes (**Paramètres**, puis **Sauvegardes**). Choisissez une fréquence quotidienne, hebdomadaire ou mensuelle, ainsi qu'une heure, puis activez la planification. Si une sauvegarde planifiée doit démarrer alors qu'une autre est déjà en cours, PromptVault ignore la nouvelle exécution et enregistre cette décision.

@@ -1016,6 +1016,9 @@ onclick="hideRestoreModal()"
 <p class="text-gray-700 mb-4 dark:text-gray-300" data-i18n="backup.restoreWarning">
 Restoring replaces your current data. The app automatically attempts to back up your current data first.
 </p>
+<p class="mb-4 text-sm font-medium text-red-700 dark:text-red-300" data-i18n="backup.restoreTrashWarning">
+Everything now in Trash, for all users, is permanently removed. The automatic backup does not include it.
+</p>
 <div class="bg-gray-50 rounded p-3 text-sm dark:bg-gray-900" id="restore-backup-info"></div>
 <div class="hidden mt-4" id="restore-passphrase-container">
 <label

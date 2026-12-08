@@ -117,6 +117,13 @@ def test_backup_excludes_trashed_graph_and_preserves_binary_files(
                 ).scalar_one()
                 == 0
             )
+            # The history of what was trashed travels with the backup.
+            assert (
+                conn.execute(
+                    sa.text("SELECT COUNT(*) FROM trash_audit_events")
+                ).scalar_one()
+                == 1
+            )
             assert (
                 bytes(
                     conn.execute(

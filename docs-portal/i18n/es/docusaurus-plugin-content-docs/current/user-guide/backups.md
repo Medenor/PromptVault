@@ -9,6 +9,8 @@ PromptVault incluye funciones de copia de seguridad y restauración para copias 
 
 Las nuevas copias de seguridad de la aplicación excluyen la papelera y sus versiones, archivos y permisos. Esto se aplica a las copias manuales, programadas y previas a una operación. Los archivos antiguos y las instantáneas externas conservan su contenido original.
 
+Una restauración completa reemplaza toda la base de datos, por lo que todo lo que haya en la papelera en ese momento, de todos los usuarios, se elimina definitivamente. Restaurar prompts seleccionados no modifica la papelera. Las copias de seguridad conservan los registros de auditoría de la papelera, y una restauración completa devuelve ese historial a su estado en el momento de la copia.
+
 ## Copias de seguridad programadas {#scheduled-backups}
 
 Los administradores configuran las copias de seguridad automáticas desde la página Copias de seguridad (**Ajustes**, luego **Copias de seguridad**). Elija una programación diaria, semanal o mensual y una hora; después active la programación. Si una copia programada se iniciara mientras otra sigue en ejecución, PromptVault omite la nueva ejecución y registra esa decisión.

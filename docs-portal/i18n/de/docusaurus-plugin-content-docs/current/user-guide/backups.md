@@ -9,6 +9,8 @@ PromptVault enthält Funktionen für Backup und Wiederherstellung mit Zeitplanun
 
 Neue Anwendungssicherungen schließen den Papierkorb und seine Versionen, Dateien und Freigaben aus. Das gilt für manuelle, geplante und vor einem Vorgang angelegte Sicherungen. Ältere Archive und externe Datenbank-Snapshots behalten ihren ursprünglichen Inhalt.
 
+Eine vollständige Wiederherstellung ersetzt die gesamte Datenbank. Alles, was sich dann im Papierkorb befindet, wird bei allen Benutzern endgültig entfernt. Die Wiederherstellung ausgewählter Prompts lässt den Papierkorb unverändert. Backups behalten die Audit-Einträge des Papierkorbs, und eine vollständige Wiederherstellung setzt diesen Verlauf auf den Stand des Backups zurück.
+
 ## Geplante Backups {#scheduled-backups}
 
 Administratoren konfigurieren automatische Backups auf der Seite Sicherungen (**Einstellungen**, dann **Sicherungen**). Wählen Sie einen täglichen, wöchentlichen oder monatlichen Zeitplan und eine Uhrzeit, und aktivieren Sie dann den Zeitplan. Würde ein geplantes Backup starten, während ein anderes noch läuft, überspringt PromptVault den neuen Lauf und protokolliert diese Entscheidung.
