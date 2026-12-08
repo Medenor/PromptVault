@@ -13,14 +13,14 @@ from src.db.models.prompt import Prompt
 from src.db.models.prompt_version import PromptVersion
 
 
-def _insert_prompt(engine, semantic_version=None) -> int:
+def _insert_prompt(engine, semantic_version=None, content="Hello world") -> int:
     """Insert a minimal prompt directly into the test DB; return its ID."""
     TestSession = sessionmaker(bind=engine)
     session = TestSession()
     try:
         prompt = Prompt(
             title="Test Prompt",
-            prompt="Hello world",
+            prompt=content,
             note="",
             favorite=False,
             semantic_version=semantic_version,
@@ -93,3 +93,24 @@ class TestCopyWithVersionEndpoint:
         last_line = lines[-1]
         assert last_line.startswith("<!-- prompt-version: 2.0.1 |")
         assert last_line.endswith("-->")
+
+    def test_frontmatter_prompt_is_stamped_and_not_modified(
+        self, client, test_db_engine
+    ):
+        content = "---\nname: a\ndescription: b\n---\nHello {{who}}"
+        prompt_id = _insert_prompt(
+            test_db_engine, semantic_version="1.1.4", content=content
+        )
+
+        response = client.post(f"/api/prompts/{prompt_id}/copy-with-version")
+        assert response.status_code == 200
+        assert response.json() == {
+            "content": (
+                "---\nname: a\ndescription: b\n"
+                'metadata:\n  version: "1.1.4"\n---\nHello {{who}}'
+            ),
+            "semantic_version": "1.1.4",
+        }
+
+        with sessionmaker(bind=test_db_engine)() as session:
+            assert session.get(Prompt, prompt_id).prompt == content

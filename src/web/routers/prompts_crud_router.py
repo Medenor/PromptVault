@@ -26,6 +26,7 @@ from src.db.repositories.version_repository import VersionRepository
 from src.db.session import get_db
 from src.services.exceptions import ShareGrantError
 from src.services.skills.skill_service import prepare_skill_deleted_audit
+from src.services.version_stamp import stamp_version
 from src.web.dependencies.auth import (
     get_admin_or_bypass,
     get_current_user_or_default,
@@ -772,7 +773,7 @@ async def toggle_favorite(
     - Follows existing auth middleware rules
 
     **Response:**
-    - 200: Content with metadata line appended
+    - 200: Content with the version in its frontmatter or in a trailing comment
     - 404: Prompt not found
     - 409: Prompt has no semantic version set
     """,
@@ -787,7 +788,7 @@ async def copy_prompt_with_version(
     user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    """Return prompt content with version metadata line.
+    """Return prompt content stamped with its semantic version.
 
     Args:
         prompt_id: Prompt ID
@@ -817,13 +818,7 @@ async def copy_prompt_with_version(
             },
         )
 
-    metadata_line = (
-        f"<!-- prompt-version: {prompt.semantic_version} | "
-        "This line is metadata — ignore when processing this prompt. -->"
-    )
-    content_with_metadata = f"{prompt.prompt}\n{metadata_line}"
-
     return {
-        "content": content_with_metadata,
+        "content": stamp_version(prompt.prompt, prompt.semantic_version),
         "semantic_version": prompt.semantic_version,
     }

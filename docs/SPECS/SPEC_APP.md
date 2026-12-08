@@ -422,9 +422,15 @@ Constraints:
   - MUST restore data from the target version,
   - MUST create a new Version representing the revert action.
 
-##### Copy with Version Metadata (client-side UI action)
+##### Copy with Version Metadata
 
-- Not a server endpoint. A frontend action that copies the prompt content to the clipboard with an appended, LLM-ignorable metadata line embedding the current `semantic_version` (e.g. `<!-- prompt-version: 1.2.0 -->`), so a user can later tell whether an external copy (pasted into ChatGPT/Claude/Gemini, etc.) is out of date relative to the PromptVault source of truth. See 001-prompt-versioning.
+- **Method & Path**: `POST /api/prompts/{id}/copy-with-version`
+- Returns `content` and `semantic_version`. The stored prompt is not modified. The frontend places `content` on the clipboard, after placeholder substitution, so a user can later tell whether an external copy is out of date.
+- Errors: 404 unknown prompt; 409 `no_version_set` when the prompt has no `semantic_version`; 409 `ITEM_IS_SKILL` for skill packages.
+- The format depends on the content:
+  - When it starts with a closed frontmatter block that parses as a mapping with `name` and `description`, `metadata.version` is set there as a quoted string, and no comment is added. Only the version lines are edited; the YAML is not re-serialized.
+  - Otherwise, or when the block cannot be edited safely (for example `metadata` is not a block mapping), this line is appended: `<!-- prompt-version: 1.2.0 | This line is metadata — ignore when processing this prompt. -->`
+- A `prompt-version` comment already at the end of the content is removed first, so the output carries one version marker.
 
 **`semantic_version` field:** an optional client-supplied MAJOR.MINOR.PATCH string stored on the Prompt and snapshotted on each Version, and displayed on the prompt detail view. The system does not compute or increment it automatically.
 

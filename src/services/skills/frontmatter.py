@@ -133,8 +133,8 @@ def _nesting_depth(value: Any) -> int:
     return depth(value, frozenset())
 
 
-def _parse_mapping(front: str) -> dict[str, Any] | None:
-    """Parse frontmatter YAML; None means malformed."""
+def parse_mapping(front: str) -> dict[str, Any] | None:
+    """Parse frontmatter YAML into a mapping; None means malformed."""
     if len(front.encode("utf-8")) > MAX_FRONTMATTER_BYTES:
         return None
     try:
@@ -196,7 +196,7 @@ def parse_skill_md(
     if front is None:
         warnings.append(FRONTMATTER_MISSING)
     else:
-        parsed = _parse_mapping(front) if closed else None
+        parsed = parse_mapping(front) if closed else None
         if parsed is None:
             warnings.append(FRONTMATTER_MALFORMED)
         else:
