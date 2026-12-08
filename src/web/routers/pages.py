@@ -58,6 +58,7 @@ from src.web.dependencies.auth import (
 from src.web.dependencies.auth import (
     has_valid_auth_cookie as _has_valid_auth_cookie,
 )
+from src.web.return_path import return_path_or_root
 from src.web.utils.manifest import get_asset_path, is_production, load_manifest
 from src.web.utils.version import get_app_version
 
@@ -141,15 +142,19 @@ async def login_page(request: Request):
 
     Returns:
         HTMLResponse or RedirectResponse: Rendered login.html template, or a
-        redirect to ``/`` when an authenticated session is detected
+        redirect to the library when an authenticated session is detected
 
     Template:
         src/web/templates/auth/login.html
     """
     # Authenticated users should never get stuck on the login page when
-    # navigating through browser history. Redirect them back to the app.
+    # navigating through browser history. Redirect them back to the app, to the
+    # requested library page when ``next`` names one.
     if _has_valid_auth_cookie(request):
-        return RedirectResponse(url="/", status_code=302)
+        return RedirectResponse(
+            url=return_path_or_root(request.query_params.get("next")),
+            status_code=302,
+        )
 
     response = templates.TemplateResponse(
         request,

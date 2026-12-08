@@ -4,6 +4,7 @@
 
 import { expect, type Page } from '@playwright/test';
 import { test } from './fixtures/auth';
+import { firstPromptRow, openFirstPrompt } from './helpers/library';
 
 /**
  * SC-007: on a mid-tier mobile device, the prompt list view becomes
@@ -41,14 +42,14 @@ test.describe('Mobile performance (SC-007)', () => {
     const start = Date.now();
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible({ timeout: 3000 });
+    const firstRow = firstPromptRow(page);
+    await expect(firstRow).toBeVisible({ timeout: 3000 });
 
-    // "Interactive" means a real control on the card responds to a click,
-    // not just that markup painted.
-    const editButton = firstCard.getByRole('button', { name: /edit/i });
-    await editButton.click();
-    await expect(page.locator('#prompt-editor')).toBeVisible();
+    // "Interactive" means a real control of the list responds to a tap,
+    // not just that markup painted. The list is rebuilt once data arrives, so
+    // wait for the client's row (it carries the date) before tapping.
+    await expect(firstRow.locator('.row-date')).toBeVisible({ timeout: 3000 });
+    await openFirstPrompt(page);
 
     const elapsedMs = Date.now() - start;
     expect(elapsedMs).toBeLessThanOrEqual(3000);

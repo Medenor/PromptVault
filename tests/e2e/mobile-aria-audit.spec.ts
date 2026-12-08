@@ -5,6 +5,7 @@
 import { expect } from '@playwright/test';
 import { test } from './fixtures/auth';
 import AxeBuilder from '@axe-core/playwright';
+import { firstPromptRow, openFirstPrompt, pane } from './helpers/library';
 
 /**
  * Mobile-specific ARIA audit (FR-020): drawer, FAB, swipe actions, search overlay.
@@ -151,16 +152,12 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
 
   test('swipe-revealed Trash confirmation is an accessible, labeled dialog', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    // Skill cards have no swipe-to-delete, so use the first prompt card.
-    const firstCard = page
-      .locator('.prompt-item')
-      .filter({ has: page.locator('.card-menu-btn') })
-      .first();
-    await expect(firstCard).toBeVisible();
+    const firstRow = firstPromptRow(page);
+    await expect(firstRow).toBeVisible();
 
-    const box = await firstCard.boundingBox();
-    if (!box) throw new Error('card has no bounding box');
-    await firstCard.evaluate(
+    const box = await firstRow.boundingBox();
+    if (!box) throw new Error('row has no bounding box');
+    await firstRow.evaluate(
       (el, [sx, sy]) => {
         function fire(type: string, x: number, y: number): void {
           el.dispatchEvent(
@@ -182,6 +179,16 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
     expect(results.violations).toEqual([]);
 
     await confirmModal.getByRole('button', { name: /cancel/i }).click();
+  });
+
+  test('full-screen prompt has no automatically-detectable a11y violations', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await openFirstPrompt(page);
+    await expect(pane(page).locator('.pane-title')).toBeVisible();
+
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+
+    expect(results.violations).toEqual([]);
   });
 
   test('full page at mobile viewport has no automatically-detectable a11y violations', async ({

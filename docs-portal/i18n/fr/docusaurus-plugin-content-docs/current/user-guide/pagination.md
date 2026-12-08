@@ -5,7 +5,7 @@ sidebar_position: 8
 
 # Pagination
 
-La grille principale des prompts charge les résultats page par page plutôt que de récupérer toute votre bibliothèque d'un coup, ce qui garde le chargement initial rapide même avec une grande collection.
+La liste de la bibliothèque charge les résultats page par page plutôt que de récupérer toute votre bibliothèque d’un coup, ce qui garde le chargement initial rapide même avec une grande collection. Le choix de la taille de page et **Charger plus** se trouvent sous la dernière ligne, et aucun des deux ne ferme le prompt en cours de lecture. Un prompt ouvert par son [adresse](./prompt-management.md#linking-to-a-prompt) s’affiche dans le volet de lecture même si sa ligne se trouve sur une page non encore chargée.
 
 ## Charger plus {#loading-more}
 

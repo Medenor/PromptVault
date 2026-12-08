@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { createRegularUser, login, test } from '../e2e/fixtures/auth';
+import { openPaneMenu, openPrompt, pane, paneTitle, promptAction } from '../e2e/helpers/library';
 
 test('shares a private prompt with read access and revokes it', async ({
   page,
@@ -38,8 +39,7 @@ test('shares a private prompt with read access and revokes it', async ({
     await expect(prompt(readerPage)).toHaveCount(0);
 
     const shareDialog = page.getByRole('dialog', { name: `Share “${title}”` });
-    await prompt(page).locator('.card-menu-btn').click();
-    await prompt(page).getByRole('menuitem', { name: 'Share', exact: true }).click();
+    await promptAction(page, title, '.share-btn');
     await shareDialog.getByRole('combobox', { name: /search by username/i }).fill(reader.username);
     await shareDialog.getByRole('option', { name: reader.username, exact: true }).click();
     await shareDialog.locator('#share-modal-permission-select').selectOption('read');
@@ -49,15 +49,15 @@ test('shares a private prompt with read access and revokes it', async ({
     await readerPage.goto('/shared');
     const sharedPrompt = prompt(readerPage);
     await expect(sharedPrompt).toBeVisible();
-    await expect(sharedPrompt.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
-    await sharedPrompt.locator('.card-menu-btn').click();
-    await expect(sharedPrompt.getByRole('menu')).toBeVisible();
-    await expect(sharedPrompt.getByRole('menuitem', { name: 'Delete', exact: true })).toHaveCount(
-      0
-    );
+    await openPrompt(readerPage, title);
+    const promptPath = new URL(readerPage.url()).pathname;
+    await openPaneMenu(readerPage);
+    await expect(pane(readerPage).locator('.history-btn')).toBeVisible();
+    for (const action of ['.edit-btn', '.delete-btn', '.share-btn', '.favorite-btn']) {
+      await expect(pane(readerPage).locator(action)).toHaveCount(0);
+    }
 
-    await prompt(page).locator('.card-menu-btn').click();
-    await prompt(page).getByRole('menuitem', { name: 'Share', exact: true }).click();
+    await promptAction(page, title, '.share-btn');
     const grant = shareDialog.getByRole('listitem').filter({ hasText: reader.username });
     await expect(grant).toContainText('Can view');
     await grant.getByRole('button', { name: 'Revoke', exact: true }).click();
@@ -66,6 +66,11 @@ test('shares a private prompt with read access and revokes it', async ({
     await readerPage.reload();
     await expect(readerPage.getByText('Nothing has been shared with you yet.')).toBeVisible();
     await expect(sharedPrompt).toHaveCount(0);
+
+    // The prompt's own address gives nothing away once access is revoked.
+    await readerPage.goto(promptPath);
+    await expect(pane(readerPage)).toHaveAttribute('data-pane-state', 'not-found');
+    await expect(paneTitle(readerPage)).not.toHaveText(title);
   } finally {
     await readerContext.close();
   }

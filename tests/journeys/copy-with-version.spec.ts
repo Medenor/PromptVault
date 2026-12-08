@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { createRegularUser, login, test } from '../e2e/fixtures/auth';
+import { openPaneMenu, openPrompt, pane } from '../e2e/helpers/library';
 
 test('copies a prompt with its version label, also after the token goes stale', async ({
   page,
@@ -38,17 +39,21 @@ test('copies a prompt with its version label, also after the token goes stale', 
     ]);
     promptId = ((await created.json()) as { prompt_id: number }).prompt_id;
 
-    const card = userPage.locator(`.prompt-item[data-nav-label="${title}"]`);
+    await openPrompt(userPage, title);
+    // The row is not clicked again: that would renew the session before the copy does.
     const copy = async () => {
       await userPage.evaluate(() => navigator.clipboard.writeText(''));
-      await card.locator('.card-menu-btn').click();
-      const [response] = await Promise.all([
+      await openPaneMenu(userPage);
+      await Promise.all([
         userPage.waitForResponse(
           (r) => r.url().endsWith('/copy-with-version') && r.status() === 200
         ),
-        card.locator('.copy-with-version-btn').click(),
+        // The pane re-reads the prompt after a copy; let that finish too.
+        userPage.waitForResponse(
+          (r) => r.url().endsWith(`/api/prompts/${promptId}`) && r.status() === 200
+        ),
+        pane(userPage).locator('.copy-with-version-btn').click(),
       ]);
-      expect(response.ok()).toBeTruthy();
       await expect
         .poll(() => userPage.evaluate(() => navigator.clipboard.readText()))
         .toContain('prompt-version: 1.2.0');
@@ -59,7 +64,11 @@ test('copies a prompt with its version label, also after the token goes stale', 
     const cookie = (await context.cookies()).find((c) => c.name === 'access_token');
     expect(cookie).toBeDefined();
     await context.addCookies([{ ...cookie!, value: 'stale' }]);
+    const refused = userPage.waitForResponse(
+      (r) => r.url().endsWith('/copy-with-version') && r.status() === 401
+    );
     await copy();
+    await refused;
   } finally {
     await context.close();
     // Other journeys compare the whole library, which this database is shared with.

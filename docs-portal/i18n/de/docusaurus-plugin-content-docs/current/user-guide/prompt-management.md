@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # Prompts verwalten
 
-Die Hauptseite von PromptVault ist ein Karten-Raster: Jeder sichtbare Prompt wird als Karte angezeigt, und die tägliche Arbeit — Erstellen, Bearbeiten, Löschen und Favorisieren — erfolgt direkt aus diesem Raster.
+Die Hauptseite von PromptVault zeigt die Liste Ihrer Prompts und Skills neben einem Lesebereich: Überfliegen Sie links die Titel, wählen Sie einen aus und lesen Sie ihn rechts vollständig, ohne einen Dialog zu öffnen.
 
 ## Orientierung in PromptVault {#finding-your-way-around}
 
@@ -15,7 +15,37 @@ Jede Seite der angemeldeten Anwendung zeigt dieselbe obere Leiste, sodass die Na
 - **Neu.** Die blaue Schaltfläche öffnet ein Menü zum Erstellen eines Prompts oder zum Importieren eines [Skills](./skills.md).
 - **Einstellungen.** Dieses Menü enthält **Organisieren** ([**Kategorien**](./categories.md) und [**Tags**](./tags.md)), [**Importieren/Exportieren**](./import-export.md), [**Sicherungen**](./backups.md), **Profil**, **Verwaltung** (nur für Administratoren) und **Dokumentation**.
 - **Konto.** Dieses Menü enthält die Sprachauswahl, **Profil** und **Abmelden**. Ist die Authentifizierung deaktiviert, entfallen **Mit mir geteilt**, **Profil** und **Abmelden**, und das Menü bietet nur noch die Sprache an.
-- **Kleine Bildschirme.** Die Schaltfläche **Menü** öffnet eine Schublade mit denselben Einträgen. Die Such- und Filtersteuerung wandert in ein Feld **Filter** am Anfang der Liste.
+- **Kleine Bildschirme.** Die Schaltfläche **Menü** öffnet eine Schublade mit denselben Einträgen. Die Such- und Filtersteuerung wandert in ein Feld **Filter** am Anfang der Liste. Zwischen 1024 und 1279 Pixeln Breite liegt sie stattdessen in einer Werkzeugleiste über der Liste.
+
+## Einen Prompt lesen {#reading-a-prompt}
+
+Jede Zeile zeigt den Titel, bei Favoriten einen Stern, das Datum der letzten Änderung, die Kategorie und bis zu drei Tags. Wählen Sie eine Zeile aus, um den Prompt im Lesebereich zu öffnen, mit vollständigem Text, Kategorie, Tags, Version, letzter Änderung und Eigentümer.
+
+- **Kopieren** kopiert den Prompt. Enthält er [Platzhalter](./placeholders.md), füllen Sie diese zuerst über dem Text aus.
+- Das Menü **…** enthält **Bearbeiten**, das Kopieren mit Versionsangabe, **Verlauf**, **Teilen** und **In den Papierkorb verschieben**. Sie sehen nur die Aktionen, die Ihr Zugriff erlaubt.
+- Das Kontrollkästchen einer Zeile wählt sie für Sammelaktionen aus. Am Lesebereich ändert es nichts.
+
+Skills stehen in derselben Liste und tragen die Markierung **Skill**. Ein Klick oder Tippen öffnet den Skill in seiner [eigenen Ansicht](./skills.md).
+
+## Auf einen Prompt verlinken {#linking-to-a-prompt}
+
+Jeder Prompt hat eine eigene Adresse, zum Beispiel `/prompts/42`. Speichern Sie sie als Lesezeichen, laden Sie sie neu oder schicken Sie sie jemandem mit Zugriff; **Zurück** und **Vorwärts** im Browser wechseln zwischen den geöffneten Prompts. Ein aus **Favoriten** oder **Mit mir geteilt** geöffneter Prompt behält diese Ansicht in der Adresse.
+
+Öffnen Sie die Adresse eines gelöschten oder für Sie nicht zugänglichen Prompts, meldet der Lesebereich, dass der Prompt nicht verfügbar ist. Sind Sie abgemeldet, melden Sie sich zuerst an und gelangen dann zum Prompt zurück.
+
+## Mit der Tastatur {#using-the-keyboard}
+
+| Taste | In der Liste oder im Lesebereich |
+| --- | --- |
+| **↑** / **↓** | Vorherige oder nächste Zeile; der Lesebereich folgt |
+| **Pos1** / **Ende** | Erste oder letzte geladene Zeile |
+| **Eingabe** | In den Lesebereich wechseln oder den ausgewählten Skill öffnen |
+| **Esc** | Vom Lesebereich zurück zur ausgewählten Zeile |
+| Buchstaben | Zum nächsten Titel springen, der so beginnt |
+
+## Auf dem Smartphone {#on-a-phone}
+
+Unter 1024 Pixeln Breite füllt die Liste den Bildschirm, und ein Prompt öffnet sich im Vollbild mit **Kopieren** am unteren Rand. Die Zurück-Schaltfläche oben oder die Zurück-Taste des Browsers führt zur Liste an dieselbe Stelle. Wischen Sie eine Zeile nach links, um sie (nach Bestätigung) in den Papierkorb zu verschieben, oder nach rechts, um sie zu bearbeiten.
 
 ## Einen Prompt erstellen {#creating-a-prompt}
 
@@ -33,8 +63,8 @@ Nach 30 Tagen können Einträge automatisch gelöscht werden. **Endgültig lösc
 
 ## Favorisieren {#favoriting}
 
-Jeder Prompt kann über seine Karte als Favorit markiert werden. Öffnen Sie **Favoriten** in der oberen Leiste, um nur die von Ihnen am häufigsten genutzten Prompts zu sehen. Nur der Eigentümer des Prompts kann dessen Favoritenstatus umschalten — Favorisieren ist eine persönliche Markierung, keine geteilte.
+Markieren Sie einen Prompt mit dem Stern im Lesebereich als Favorit; Favoriten zeigen in der Liste einen Stern. Öffnen Sie **Favoriten** in der oberen Leiste, um nur die von Ihnen am häufigsten genutzten Prompts zu sehen. Nur der Eigentümer des Prompts kann dessen Favoritenstatus umschalten — Favorisieren ist eine persönliche Markierung, keine geteilte. Bei einem Skill setzen Sie das Favoriten-Häkchen beim Bearbeiten der Details in der Skill-Ansicht.
 
 ## Filtern und Durchsuchen {#filtering-and-browsing}
 
-In jeder Ansicht kann das Raster nach [Kategorie](./categories.md), nach [Tag](./tags.md) oder nach einer [Such](./search.md)-Anfrage gefiltert werden, und die Ergebnisse werden paginiert — siehe [Pagination](./pagination.md) für die Funktionsweise von „Mehr laden" bei großen Bibliotheken.
+In jeder Ansicht kann die Liste nach [Kategorie](./categories.md), nach [Tag](./tags.md) oder nach einer [Such](./search.md)-Anfrage gefiltert werden, und die Ergebnisse werden paginiert — siehe [Pagination](./pagination.md) für die Funktionsweise von „Mehr laden" bei großen Bibliotheken. Beim Filtern bleibt der geöffnete Prompt sichtbar.

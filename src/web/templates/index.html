@@ -19,7 +19,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="description" content="PromptVault - Organize, manage, and collaborate on AI prompts with version control and team features." />
     <title>PromptVault - {{ view_titles[library_view] }}</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="static/favicon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon.png" />
     <link rel="manifest" href="/static/manifest.json" />
     <link rel="apple-touch-icon" href="/static/images/icons/icon-192.png" />
     <meta name="apple-mobile-web-app-title" content="PromptVault" />
@@ -171,113 +171,115 @@
 
         {{ index_mobile_drawer.search_overlay() }}
 
-        <!-- Main Content -->
-        <main id="main-content" role="main" class="flex-1 w-full" data-library-view="{{ library_view }}">
-          <div class="p-6 max-w-7xl mx-auto">
+        <!-- Main Content: list of rows beside the reading pane (spec 014) -->
+        <main id="main-content" role="main" class="flex-1 w-full min-w-0" data-library-view="{{ library_view }}" data-selected-ref="{{ selected_ref | default('') }}">
+          <div id="library-filters-panel" class="px-4 pt-4 lg:hidden">
             {{ index_mobile_drawer.filters_panel(categories, tags) }}
-
-            <!-- Search Results Info -->
-          <h2 class="sr-only">Search Results</h2>
-          <div
-            id="search-results-info"
-            class="mb-4 px-4 py-3 bg-blue-50 text-blue-900 dark:bg-blue-900/40 dark:text-blue-100 rounded-lg text-sm hidden"
-            role="status"
-            aria-live="polite"
-          ></div>
-
-          <!-- Bulk Actions Toolbar -->
-          <h2 class="sr-only">Bulk Actions</h2>
-          <div
-            id="bulk-actions-toolbar"
-            class="mb-4 p-4 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg flex items-center justify-between"
-            style="display: none"
-          >
-            <span id="selected-count" class="text-sm font-semibold text-amber-900 dark:text-amber-100">0 selected</span>
-            <div class="flex gap-2 items-center">
-              <button
-                type="button"
-                id="bulk-delete-btn"
-                class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
-                aria-label="Delete all selected prompts"
-                data-i18n="[aria-label]actions.bulkDeletePrompts"
-              >
-                <span data-i18n="actions.bulkDelete">Delete Selected</span>
-              </button>
-              <button
-                type="button"
-                id="bulk-tag-btn"
-                class="px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-                data-i18n="actions.bulkTag"
-              >
-                Tag Selected
-              </button>
-              <button
-                type="button"
-                id="clear-selection-btn"
-                class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-              >
-                <span data-i18n="actions.clearSelection">Clear Selection</span>
-              </button>
-            </div>
           </div>
 
-          <!-- Prompts List Header -->
-          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
-            <div class="min-w-0">
-              <h1 id="library-view-title" class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                <span data-i18n="views.{{ library_view }}.title">{{ view_titles[library_view] }}</span>
-              </h1>
-              <!-- Result count: filled by the client (views.resultCount) after each search or filter change; announced politely, focus does not move -->
-              <p
-                id="library-result-count"
-                class="mt-1 text-sm text-gray-700 dark:text-gray-300"
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-              ></p>
-            </div>
-            <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 ml-auto mr-4">
-              <label for="item-type-filter" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="filters.itemType.label">Type</label>
-              <select
-                id="item-type-filter"
-                class="item-type-filter text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 py-1.5 px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
-              >
-                <option value="all" selected data-i18n="filters.itemType.all">All</option>
-                <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
-                <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
-              </select>
-            </div>
-            <div id="page-size-control" class="flex items-center gap-2">
-              <label for="page-size-select" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="nav.perPage">Per page:</label>
-              <select
-                id="page-size-select"
-                class="text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 py-1.5 px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
-              >
-                <option value="25" selected>25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-              </select>
-            </div>
-          </div>
+          <div id="library-layout" class="lg:grid lg:h-[calc(100dvh-4rem)] lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]">
+            <div id="library-list-column" class="flex min-w-0 flex-col bg-white dark:bg-gray-800 lg:min-h-0 lg:border-r lg:border-gray-200 lg:dark:border-gray-700">
+              <!-- List header -->
+              <div id="library-list-header" class="border-b border-gray-200 dark:border-gray-700 px-4 pb-3 pt-4">
+                <div id="library-list-title" class="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <h1 id="library-view-title" class="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                    <span data-i18n="views.{{ library_view }}.title">{{ view_titles[library_view] }}</span>
+                  </h1>
+                  <!-- Result count: filled by the client (views.resultCount) after each search or filter change; announced politely, focus does not move -->
+                  <p
+                    id="library-result-count"
+                    class="text-sm text-gray-700 dark:text-gray-300"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  ></p>
+                </div>
+
+                <!-- Bulk Actions Toolbar: takes the place of the header while rows are ticked -->
+                <h2 class="sr-only">Bulk Actions</h2>
+                <div
+                  id="bulk-actions-toolbar"
+                  class="p-3 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg flex flex-wrap items-center justify-between gap-2"
+                  style="display: none"
+                >
+                  <span id="selected-count" class="text-sm font-semibold text-amber-900 dark:text-amber-100">0 selected</span>
+                  <div class="flex flex-wrap gap-2 items-center">
+                    <button
+                      type="button"
+                      id="bulk-delete-btn"
+                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                      aria-label="Delete all selected prompts"
+                      data-i18n="[aria-label]actions.bulkDeletePrompts"
+                    >
+                      <span data-i18n="actions.bulkDelete">Delete Selected</span>
+                    </button>
+                    <button
+                      type="button"
+                      id="bulk-tag-btn"
+                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                      data-i18n="actions.bulkTag"
+                    >
+                      Tag Selected
+                    </button>
+                    <button
+                      type="button"
+                      id="clear-selection-btn"
+                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                    >
+                      <span data-i18n="actions.clearSelection">Clear Selection</span>
+                    </button>
+                  </div>
+                </div>
+
+                {{ index_prompt_list.filters_toolbar(library_view) }}
+
+                <div id="library-list-controls" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <label for="select-all-checkbox" class="hidden md:flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" id="select-all-checkbox" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+                    <span data-i18n="actions.selectAll">Select All</span>
+                  </label>
+                  <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 ml-auto lg:max-xl:hidden">
+                    <label for="item-type-filter" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="filters.itemType.label">Type</label>
+                    <select
+                      id="item-type-filter"
+                      class="item-type-filter min-h-11 lg:min-h-0 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 py-1.5 px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                    >
+                      <option value="all" selected data-i18n="filters.itemType.all">All</option>
+                      <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
+                      <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div id="library-list-scroll" class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                <!-- Search Results Info -->
+                <h2 class="sr-only">Search Results</h2>
+                <div
+                  id="search-results-info"
+                  class="mx-4 my-3 px-4 py-3 bg-blue-50 text-blue-900 dark:bg-blue-900/40 dark:text-blue-100 rounded-lg text-sm hidden"
+                  role="status"
+                  aria-live="polite"
+                ></div>
 
           <!-- Load failure: replaces the skeleton, announced, with a retry action -->
-          <div id="prompts-error-state" role="alert" class="hidden mb-6 p-6 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/30 text-center">
+          <div id="prompts-error-state" role="alert" class="hidden m-4 p-6 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/30 text-center">
             <p class="text-base font-semibold text-red-900 dark:text-red-100 mb-4" data-i18n="messages.loadPromptsFailed">We couldn't load your prompts. Check your connection and try again.</p>
             <button type="button" id="prompts-retry-btn" class="px-4 py-2 text-sm font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors focus-ring" data-i18n="actions.retry">Try again</button>
           </div>
 
           <!-- Empty State for the view (shown by renderPrompts when the view has no items); content depends on the view -->
-          <div id="prompts-empty-state" class="hidden text-center p-12 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+          <div id="prompts-empty-state" class="hidden text-center m-4 p-8 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
             <div class="text-5xl text-gray-400 mb-4" aria-hidden="true">{% if library_view == 'favorites' %}⭐{% elif library_view == 'shared' %}📥{% elif library_view == 'skills' %}🧩{% else %}📝{% endif %}</div>
             <p id="prompts-empty-message" class="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-6" data-i18n="views.{{ library_view }}.empty">{{ view_empty[library_view] }}</p>
             {% if library_view == 'library' %}
             <button
               type="button"
               id="empty-state-new-prompt-btn"
-              class="px-6 py-3 text-base font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-              data-i18n="emptyStates.noPrompts.action"
+              class="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              data-i18n="nav.newPrompt"
             >
-              Create Prompt
+              New Prompt
             </button>
             {% elif library_view == 'skills' %}
             <button
@@ -300,15 +302,16 @@
             {% endif %}
           </div>
 
-          <!-- Empty State for Search Results -->
-          <div id="search-empty-state" class="hidden text-center p-12 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+          <!-- Empty State for Search Results: names the cause and offers a way out -->
+          <div id="search-empty-state" class="hidden text-center m-4 p-8 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
             <div class="text-5xl text-gray-400 mb-4" aria-hidden="true">🔍</div>
-            <h2 id="search-empty-title" class="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-6 break-words" aria-live="polite" data-i18n="emptyStates.noSearchResults.title">No results found</h2>
+            <h2 id="search-empty-title" class="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-2 break-words" aria-live="polite" data-i18n="emptyStates.noSearchResults.title">No results found</h2>
+            <p id="search-empty-filters" class="text-sm text-gray-700 dark:text-gray-300 mb-6 break-words"></p>
             <div class="flex flex-wrap justify-center gap-3">
               <button
                 type="button"
                 id="empty-state-clear-filters-btn"
-                class="px-6 py-3 text-base font-semibold rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                class="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                 data-i18n="emptyStates.noSearchResults.action"
               >
                 Clear filters
@@ -316,7 +319,7 @@
               <button
                 type="button"
                 id="search-empty-new-prompt-btn"
-                class="px-6 py-3 text-base font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                class="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                 data-i18n="emptyStates.noSearchResults.createPrompt"
               >
                 Create a prompt
@@ -325,7 +328,7 @@
           </div>
 
           <!-- Pull-to-refresh loading affordance + accessible fallback (FR-008) -->
-          <div id="pull-refresh-toolbar" class="flex md:hidden items-center justify-between mb-3">
+          <div id="pull-refresh-toolbar" class="flex md:hidden items-center justify-between px-4 py-2">
             <div
               id="pull-refresh-indicator"
               class="hidden items-center gap-2 text-sm text-gray-600 dark:text-gray-400"
@@ -348,12 +351,8 @@
             </button>
           </div>
 
-          <!-- Prompts Grid (populated by JS) -->
           <h2 class="sr-only">Prompts List</h2>
-          <div
-            id="prompts-list"
-            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-          >
+          <ul id="prompts-list" aria-label="Prompts and skills" data-i18n="[aria-label]library.list.label">
             {% if auth_enabled or library_view != 'library' %}
             {# Auth mode keeps prompts private until the client check passes. Favorites,
                Shared with me and Skills are filtered client-side, so the unfiltered
@@ -362,17 +361,17 @@
             {% else %}
             <!-- Anonymous Library view: prompts are public, safe to render immediately -->
             {% for prompt_id, prompt_info in prompts.items() %}
-            {{ index_prompt_list.prompt_card(prompt_id, prompt_info) }}
+            {{ index_prompt_list.list_row(prompt_id, prompt_info) }}
             {% endfor %}
             {% endif %}
-          </div>
+          </ul>
 
           <!-- Load More (pagination) -->
-          <div id="load-more-container" class="hidden flex justify-center mt-6">
+          <div id="load-more-container" class="hidden flex justify-center p-4">
             <button
               type="button"
               id="load-more-btn"
-              class="px-6 py-2.5 text-sm font-semibold rounded-lg bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              class="w-full min-h-11 lg:min-h-10 px-6 py-2 text-sm font-medium rounded-lg bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
               aria-live="polite"
               data-i18n="actions.loadMore"
             >
@@ -380,7 +379,28 @@
             </button>
           </div>
 
-          {{ index_prompt_editor.prompt_editor(categories) }}
+          <div id="page-size-control" class="flex items-center justify-center gap-2 py-3">
+            <label for="page-size-select" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="nav.perPage">Per page:</label>
+            <select
+              id="page-size-select"
+              class="min-h-11 lg:min-h-0 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 py-1.5 px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+            >
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+              </div>
+
+              <p class="hidden lg:block border-t border-gray-200 dark:border-gray-700 px-4 py-2 text-xs text-gray-600 dark:text-gray-300" data-i18n="library.list.hint">↑ ↓ to move · Enter to read · Esc back to list</p>
+            </div>
+
+            <section id="reading-pane" class="min-w-0 bg-gray-50 dark:bg-gray-900 lg:min-h-0 lg:overflow-y-auto" aria-label="Reading pane" data-i18n="[aria-label]library.pane.label"></section>
+          </div>
+
+          <div class="mx-auto max-w-7xl px-4 lg:px-6 [&>#prompt-editor]:my-6">
+            {{ index_prompt_editor.prompt_editor(categories) }}
+          </div>
         </main>
       </div>
 

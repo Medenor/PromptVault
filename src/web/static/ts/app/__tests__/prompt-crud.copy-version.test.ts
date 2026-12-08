@@ -18,7 +18,7 @@ vi.mock('@/utils/notifications', () => ({
   showNotification: (...args: unknown[]) => showNotificationMock(...args),
 }));
 
-import { copyPromptWithVersion } from '../prompt-crud';
+import { copyPromptWithVersion, setPromptEditorRefreshCallbacks } from '../prompt-crud';
 
 const COPY_URL = '/api/prompts/1/copy-with-version';
 
@@ -32,9 +32,17 @@ function json(status: number, body: unknown): Response {
 describe('copyPromptWithVersion', () => {
   const fetchMock = vi.fn();
   const writeText = vi.fn(() => Promise.resolve());
+  const callbacks = {
+    loadPrompts: vi.fn(),
+    loadTags: vi.fn(),
+    setPaginationControlsVisible: vi.fn(),
+    onItemChanged: vi.fn(),
+    onItemGone: vi.fn(),
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    setPromptEditorRefreshCallbacks(callbacks);
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     // Node's own localStorage global is undefined here and hides the jsdom one.
@@ -63,6 +71,8 @@ describe('copyPromptWithVersion', () => {
     ]);
     expect(writeText).toHaveBeenCalledWith('stamped body');
     expect(showNotificationMock).toHaveBeenCalledWith('version.copiedWithMetadata', 'success');
+    expect(showNotificationMock).not.toHaveBeenCalledWith('messages.copyFailed', 'error');
+    expect(callbacks.onItemChanged).toHaveBeenCalled();
   });
 
   it('explains that a version label is missing', async () => {
@@ -81,5 +91,6 @@ describe('copyPromptWithVersion', () => {
 
     expect(writeText).not.toHaveBeenCalled();
     expect(showNotificationMock).toHaveBeenCalledWith('messages.copyFailed', 'error');
+    expect(callbacks.onItemGone).toHaveBeenCalledWith('1');
   });
 });

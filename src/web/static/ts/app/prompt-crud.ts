@@ -5,18 +5,13 @@
  */
 
 import type { PromptResponse } from '@/types';
-import { deleteSkill, isSkillItem, updateSkill } from '@/skills/skill-api';
+import { deleteSkill, isSkillItem } from '@/skills/skill-api';
 import { t, tUnsafe } from '@/utils/i18n';
 import { APIRequestError, apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
-import {
-  detectPlaceholders,
-  substitutePlaceholders,
-  type PlaceholderToken,
-} from '@/utils/placeholders';
-import { createModal } from '@components';
+import { substitutePlaceholders } from '@/utils/placeholders';
 import { escapeHtml, guardOnlineOnly, hideElement, reportAppIssue, showElement } from './shared';
 import { clearPromptFormErrors, showPromptErrorSummary, showPromptFieldError } from './prompt-form';
 import {
@@ -41,6 +36,12 @@ export interface PromptEditorRefreshCallbacks {
   loadPrompts: () => Promise<void>;
   loadTags: () => Promise<void>;
   setPaginationControlsVisible: (visible: boolean) => void;
+  /** Items moved to Trash from here. */
+  onDeleted?: (ids: PromptId[]) => void;
+  /** An action found that the item no longer exists for this user (404). */
+  onItemGone?: (id: PromptId) => void;
+  /** The item changed in a way the list reload does not cover. */
+  onItemChanged?: () => void;
 }
 
 let refreshCallbacks: PromptEditorRefreshCallbacks | null = null;
@@ -54,6 +55,12 @@ function requireCallbacks(): PromptEditorRefreshCallbacks {
     throw new Error('Prompt editor refresh callbacks not initialized');
   }
   return refreshCallbacks;
+}
+
+function reportIfGone(error: unknown, id: PromptId): void {
+  if (error instanceof APIRequestError && error.status === 404) {
+    requireCallbacks().onItemGone?.(id);
+  }
 }
 
 export function showNewPromptForm(): void {
@@ -84,6 +91,7 @@ function openPromptEditor(): void {
   const editor = document.getElementById('prompt-editor');
   if (editor?.classList.contains('hidden')) history.pushState({ modal: 'editor' }, '');
   showElement(editor);
+  hideElement(document.getElementById('library-layout'));
   hideElement(document.getElementById('prompts-list'));
   hideElement(document.getElementById('pull-refresh-toolbar'));
   requireCallbacks().setPaginationControlsVisible(false);
@@ -201,6 +209,7 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
         `${t('messages.error')}: ${responseData.error || t('messages.unknownError')}`,
         'error'
       );
+      if (response.status === 404 && promptId) requireCallbacks().onItemGone?.(promptId);
     }
   } catch (error) {
     reportAppIssue('savePrompt', error, {
@@ -211,84 +220,6 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
   } finally {
     session.saving = false;
   }
-}
-
-export function openPlaceholderForm(
-  tokens: PlaceholderToken[],
-  onConfirm: (values: Map<string, string>) => void
-): void {
-  const content = document.createElement('div');
-  content.className = 'space-y-3 text-sm text-gray-700';
-
-  const description = document.createElement('p');
-  description.className = 'text-gray-600';
-  description.textContent = t('placeholders.modalDescription');
-  content.appendChild(description);
-
-  const fieldsContainer = document.createElement('div');
-  fieldsContainer.className = 'space-y-3';
-
-  const inputs = new Map<string, HTMLInputElement>();
-  tokens.forEach((token, index) => {
-    const fieldId = `placeholder-field-${index}`;
-
-    const wrapper = document.createElement('div');
-
-    const label = document.createElement('label');
-    label.setAttribute('for', fieldId);
-    label.className = 'block text-sm font-medium text-gray-700 mb-1';
-    label.textContent = token.label;
-    wrapper.appendChild(label);
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.id = fieldId;
-    input.className =
-      'w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
-    wrapper.appendChild(input);
-
-    fieldsContainer.appendChild(wrapper);
-    inputs.set(token.raw, input);
-  });
-
-  content.appendChild(fieldsContainer);
-
-  const modal = createModal({
-    id: 'placeholder-fill-modal',
-    title: t('placeholders.modalTitle'),
-    content,
-    ariaLabel: t('placeholders.modalAriaLabel'),
-    size: 'md',
-    actions: [
-      {
-        label: t('placeholders.cancelButton'),
-        variant: 'secondary',
-        onClick: () => {
-          modal.close();
-        },
-      },
-      {
-        label: t('placeholders.copyButton'),
-        variant: 'primary',
-        onClick: () => {
-          const values = new Map<string, string>();
-          inputs.forEach((input, raw) => {
-            if (input.value !== '') {
-              values.set(raw, input.value);
-            }
-          });
-          modal.close();
-          onConfirm(values);
-        },
-      },
-    ],
-    closeOnEscape: true,
-    closeOnBackdrop: true,
-    showClose: true,
-  });
-
-  document.body.appendChild(modal.element);
-  modal.open();
 }
 
 async function writeTextToClipboardRaw(text: string): Promise<void> {
@@ -315,37 +246,20 @@ async function writeTextToClipboardRaw(text: string): Promise<void> {
   }
 }
 
-export async function copyPromptWithVersion(id: PromptId): Promise<void> {
+/** Copy the prompt with its version label, using the pane's placeholder values. */
+export async function copyPromptWithVersion(
+  id: PromptId,
+  values: Map<string, string> = new Map()
+): Promise<void> {
   try {
     // apiFetch refreshes an expired access token and retries once.
     const data = await apiFetch<{ content: string; semantic_version: string }>(
       `/api/prompts/${id}/copy-with-version`,
       { method: 'POST' }
     );
-
-    const tokens = detectPlaceholders(data.content);
-    if (tokens.length === 0) {
-      await writeTextToClipboardRaw(data.content);
-      showNotification(t('version.copiedWithMetadata'), 'success');
-      return;
-    }
-
-    openPlaceholderForm(tokens, (values) => {
-      try {
-        const finalText = substitutePlaceholders(data.content, values);
-        void writeTextToClipboardRaw(finalText)
-          .then(() => {
-            showNotification(t('version.copiedWithMetadata'), 'success');
-          })
-          .catch((error) => {
-            reportAppIssue('copyPromptWithVersion', error, { promptId: id });
-            showNotification(t('messages.copyFailed'), 'error');
-          });
-      } catch (error) {
-        reportAppIssue('copyPromptWithVersion', error, { promptId: id });
-        showNotification(t('messages.copyFailed'), 'error');
-      }
-    });
+    await writeTextToClipboardRaw(substitutePlaceholders(data.content, values));
+    showNotification(t('version.copiedWithMetadata'), 'success');
+    requireCallbacks().onItemChanged?.();
   } catch (error) {
     if (error instanceof APIRequestError && error.status === 409) {
       showNotification(t('version.noVersionForCopy'), 'error');
@@ -353,43 +267,13 @@ export async function copyPromptWithVersion(id: PromptId): Promise<void> {
     }
     reportAppIssue('copyPromptWithVersion', error, { promptId: id });
     showNotification(t('messages.copyFailed'), 'error');
+    reportIfGone(error, id);
   }
 }
 
-export async function copyPrompt(id: PromptId): Promise<void> {
-  const cachedPrompt = promptCache[id];
-
-  if (cachedPrompt && !isSkillItem(cachedPrompt) && typeof cachedPrompt.prompt === 'string') {
-    copyPromptContent(cachedPrompt.prompt, id);
-    return;
-  }
-
-  try {
-    const prompt = await apiGet<PromptResponse>(`/api/prompts/${id}`);
-    promptCache[id] = prompt;
-    copyPromptContent(prompt.prompt, id);
-  } catch (error) {
-    reportAppIssue('copyPrompt', error, { promptId: id });
-    showCopyFeedback(id, 'messages.copyFailed');
-  }
-}
-
-function copyPromptContent(content: string, id: PromptId): void {
-  const tokens = detectPlaceholders(content);
-  if (tokens.length === 0) {
-    copyTextToClipboard(content, id);
-    return;
-  }
-
-  openPlaceholderForm(tokens, (values) => {
-    try {
-      const finalText = substitutePlaceholders(content, values);
-      copyTextToClipboard(finalText, id);
-    } catch (error) {
-      reportAppIssue('copyPromptContent', error, { promptId: id });
-      showCopyFeedback(id, 'messages.copyFailed');
-    }
-  });
+/** Copy text for a prompt, with the usual success and failure feedback. */
+export function copyPromptText(text: string, id: PromptId): void {
+  copyTextToClipboard(text, id);
 }
 
 function copyTextToClipboard(textToCopy: string, id: PromptId): void {
@@ -447,12 +331,13 @@ function fallbackCopyTextToClipboard(text: string, id: PromptId): void {
 
 function showCopyFeedback(id: PromptId, message: string): void {
   const btn = document.querySelector<HTMLButtonElement>(`.copy-btn[data-id="${id}"]`);
-  if (btn) {
-    const originalText = btn.textContent ?? '';
+  const label = btn?.querySelector<HTMLElement>('[data-copy-label]') ?? btn;
+  if (label) {
+    const originalText = t('actions.copy');
     // Use translated message if it's a key, otherwise use as-is
     const translatedMessage = tUnsafe(message) !== message ? tUnsafe(message) : message;
-    btn.textContent = translatedMessage;
-    setTimeout(() => (btn.textContent = originalText), 2000);
+    label.textContent = translatedMessage;
+    setTimeout(() => (label.textContent = originalText), 2000);
   }
   // The label swap is invisible to assistive tech; the toast is a polite live region
   // for success and an assertive alert for failure.
@@ -466,10 +351,12 @@ export async function editPrompt(id: PromptId): Promise<void> {
   let prompt: PromptResponse;
   try {
     prompt = await apiGet<PromptResponse>(`/api/prompts/${id}`);
-    promptCache[id] = prompt;
+    // A deep-linked prompt outside the loaded list must not become a row.
+    if (promptCache[id]) promptCache[id] = prompt;
   } catch (error) {
     reportAppIssue('loadPromptForEdit', error, { promptId: id });
     showNotification(t('messages.error'), 'error');
+    reportIfGone(error, id);
     return;
   }
 
@@ -526,74 +413,32 @@ export async function deletePrompt(id: PromptId): Promise<void> {
     const refresh = async (): Promise<void> => {
       await Promise.all([callbacks.loadPrompts(), loadAvailableTags(), callbacks.loadTags()]);
     };
+    callbacks.onDeleted?.([id]);
     notifyTrashMove(operationId, refresh);
     await refresh();
   } catch (error) {
     reportAppIssue('deletePrompt', error, { promptId: id });
     showNotification(t('messages.error'), 'error');
+    reportIfGone(error, id);
   }
 }
 
-function setFavoriteButtonA11y(button: HTMLButtonElement, isFavorite: boolean): void {
-  button.setAttribute('aria-pressed', isFavorite ? 'true' : 'false');
-  const label = isFavorite ? t('actions.removeFavorite') : t('actions.addFavorite');
-  button.setAttribute('aria-label', label);
-  button.title = label;
-}
-
-export async function toggleFavorite(id: PromptId): Promise<void> {
+/**
+ * Toggle the favourite flag from the reading pane. `apply` updates the pane and
+ * the row at once, and again to revert if the server refuses.
+ */
+export async function toggleFavorite(
+  id: PromptId,
+  current: boolean,
+  apply: (favorite: boolean) => void
+): Promise<void> {
+  apply(!current);
   try {
-    let nextFavorite: boolean | null = null;
-    // Optimistic update - immediately toggle the UI
-    const favoriteBtn = document.querySelector<HTMLButtonElement>(`.favorite-btn[data-id="${id}"]`);
-    if (favoriteBtn) {
-      const currentFavorite =
-        typeof promptCache[id]?.favorite === 'boolean'
-          ? promptCache[id].favorite
-          : favoriteBtn.getAttribute('aria-pressed') === 'true' ||
-            (favoriteBtn.textContent ?? '').trim() === '★';
-      nextFavorite = !currentFavorite;
-
-      favoriteBtn.textContent = nextFavorite ? '★' : '☆';
-      setFavoriteButtonA11y(favoriteBtn, nextFavorite);
-
-      // Also update the cached prompt data
-      if (promptCache[id]) {
-        promptCache[id].favorite = nextFavorite;
-      }
-    }
-
-    // Make API call to persist the change. Skills use their own endpoint,
-    // which applies the owner-only skill policy.
-    const cached = promptCache[id];
-    if (cached && isSkillItem(cached)) {
-      await updateSkill(Number(id), { favorite: nextFavorite ?? cached.favorite !== true });
-    } else {
-      await apiFetch<void>(`/api/prompts/${id}/favorite`, {
-        method: 'PUT',
-      });
-    }
+    await apiFetch<void>(`/api/prompts/${id}/favorite`, { method: 'PUT' });
   } catch (error) {
-    // Revert optimistic update on error
-    const favoriteBtn = document.querySelector<HTMLButtonElement>(`.favorite-btn[data-id="${id}"]`);
-    if (favoriteBtn) {
-      const currentFavorite =
-        typeof promptCache[id]?.favorite === 'boolean'
-          ? promptCache[id].favorite
-          : favoriteBtn.getAttribute('aria-pressed') === 'true' ||
-            (favoriteBtn.textContent ?? '').trim() === '★';
-      const revertedFavorite = !currentFavorite;
-
-      favoriteBtn.textContent = revertedFavorite ? '★' : '☆';
-      setFavoriteButtonA11y(favoriteBtn, revertedFavorite);
-
-      // Also revert the cached prompt data
-      if (promptCache[id]) {
-        promptCache[id].favorite = revertedFavorite;
-      }
-    }
-
+    apply(current);
     reportAppIssue('toggleFavorite', error, { promptId: id });
     showNotification(t('messages.error'), 'error');
+    reportIfGone(error, id);
   }
 }

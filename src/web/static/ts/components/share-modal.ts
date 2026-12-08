@@ -44,7 +44,8 @@ export interface ShareModalHandle {
  * the document (typically once, lazily, on first open) and call `open()`.
  */
 export function createShareModal(
-  prompt: Pick<PromptResponse, 'id' | 'title' | 'legacy_public'>
+  prompt: Pick<PromptResponse, 'id' | 'title' | 'legacy_public'>,
+  options: { onClose?: () => void } = {}
 ): ShareModalHandle {
   let selectedUser: UserSuggestion | null = null;
 
@@ -400,6 +401,7 @@ export function createShareModal(
     size: 'md',
     onClose: () => {
       resetForm();
+      options.onClose?.();
     },
   });
 

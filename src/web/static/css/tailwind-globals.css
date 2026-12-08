@@ -763,6 +763,11 @@
     main {
       padding: 1rem;
     }
+
+    /* The library list and the full-screen prompt run edge to edge (spec 014) */
+    main[data-library-view] {
+      padding: 0;
+    }
   }
 
   /* Table styling for accessibility - WCAG AA compliance */
@@ -1129,5 +1134,26 @@
 
   .dark .skill-instructions th {
     background: #1f2937;
+  }
+}
+
+/*
+ * Full-screen prompt below 1024 px (spec 014, FR-029). The open prompt replaces
+ * the shell header, the filters, the list and the footer; the editor, when open,
+ * gets the normal page back. Utilities cannot express this body-level state.
+ */
+@media (width < 64rem) {
+  body:not([data-pane-open]) #reading-pane {
+    display: none;
+  }
+
+  body[data-pane-open]:has(#prompt-editor.hidden)
+    :is(
+      header[role='banner'],
+      footer[role='contentinfo'],
+      #library-filters-panel,
+      #library-list-column
+    ) {
+    display: none;
   }
 }

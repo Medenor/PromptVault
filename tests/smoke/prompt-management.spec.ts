@@ -14,6 +14,7 @@
 import { expect } from '@playwright/test';
 import { test } from '../e2e/fixtures/auth';
 import { navigateToProtectedRoute } from '../accessibility/fixtures/auth.js';
+import { openPaneMenu, openPrompt, pane } from '../e2e/helpers/library';
 
 function uniqueTitle(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -63,7 +64,9 @@ test.describe('Prompt management functional smoke tests', () => {
     const card = page.locator('.prompt-item', { hasText: originalTitle });
     await expect(card).toHaveCount(1, { timeout: 10000 });
 
-    await card.locator('.edit-btn').click();
+    await openPrompt(page, originalTitle);
+    await openPaneMenu(page);
+    await pane(page).locator('.edit-btn').click();
     await expect(page.locator('#prompt-editor')).toBeVisible();
     await page.locator('#prompt-title').fill(updatedTitle);
     await page.locator('#prompt-form button[type="submit"]').click();
@@ -98,8 +101,9 @@ test.describe('Prompt management functional smoke tests', () => {
     const card = page.locator('.prompt-item', { hasText: title });
     await expect(card).toHaveCount(1, { timeout: 10000 });
 
-    await card.locator('.card-menu-btn').click();
-    await card.locator('.delete-btn').click();
+    await openPrompt(page, title);
+    await openPaneMenu(page);
+    await pane(page).locator('.delete-btn').click();
 
     const dialog = page.locator('[role="dialog"]:visible').last();
     await expect(dialog).toBeVisible({ timeout: 5000 });

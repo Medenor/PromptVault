@@ -281,9 +281,7 @@
     "unsavedChangesTitle": "Ungespeicherte Änderungen verwerfen?",
     "unsavedChangesMessage": "Wenn Sie den Editor verlassen, gehen Ihre Änderungen verloren.",
     "keepEditing": "Weiter bearbeiten",
-    "discardChanges": "Änderungen verwerfen",
-    "readMore": "Mehr lesen",
-    "readLess": "Weniger anzeigen"
+    "discardChanges": "Änderungen verwerfen"
   },
   "version": {
     "selected": "Ausgewählt",
@@ -322,11 +320,8 @@
     "noVersionForCopy": "Vergib vor dem Kopieren mit Metadaten eine semantische Version."
   },
   "placeholders": {
-    "modalTitle": "Platzhalter ausfüllen",
-    "modalAriaLabel": "Prompt-Platzhalter ausfüllen",
-    "modalDescription": "Füllen Sie die gewünschten Werte aus und kopieren Sie dann. Leer gelassene Felder behalten ihren ursprünglichen Platzhaltertext.",
-    "copyButton": "Kopieren",
-    "cancelButton": "Abbrechen"
+    "title": "Platzhalter ausfüllen",
+    "hint": "Leere Felder bleiben unverändert. Nichts wird gespeichert."
   },
   "bulkDelete": {
     "confirmTitle": "Massenlöschung bestätigen",
@@ -879,7 +874,10 @@
       "shortcutCharacterKey": "Jeder Buchstabe oder Zeichen",
       "shortcutCharacter": "Zum nächsten Element springen, das mit diesem Zeichen beginnt (einschließlich CJK-Zeichen)",
       "fallbackNoteHeading": "Hinweis:",
-      "fallbackNoteBody": "Einige Kurzbefehle sind nur auf der Hauptseite der Prompts verfügbar."
+      "fallbackNoteBody": "Einige Kurzbefehle sind nur auf der Hauptseite der Prompts verfügbar.",
+      "shortcutListMove": "Durch die Bibliotheksliste gehen; der Lesebereich folgt",
+      "shortcutListEnter": "In der Liste den ausgewählten Prompt lesen oder den Skill öffnen",
+      "shortcutPaneEscape": "Im Lesebereich zurück zur Liste"
     }
   },
   "offline": {
@@ -1136,5 +1134,42 @@
     "auditGrants": "Freigaben entfernt",
     "daysRemaining": "Noch {{count}} Tage",
     "versions": "{{count}} Versionen"
+  },
+  "library": {
+    "list": {
+      "label": "Prompts und Skills",
+      "hint": "↑ ↓ zum Bewegen · Eingabe zum Lesen · Esc zurück zur Liste"
+    },
+    "row": {
+      "today": "Heute",
+      "favorite": "Favorit",
+      "moreTags_one": "+{{count}} weiteres Tag",
+      "moreTags_other": "+{{count}} weitere Tags"
+    },
+    "pane": {
+      "label": "Lesebereich",
+      "nothingTitle": "Wählen Sie einen Prompt zum Lesen",
+      "nothingBody": "Hier erscheinen der vollständige Text, die Platzhalter und die Aktionen. Nutzen Sie ↑ und ↓ in der Liste, dann die Eingabetaste.",
+      "notFoundTitle": "Dieser Prompt ist nicht verfügbar",
+      "notFoundBody": "Vielleicht liegt er im Papierkorb oder Sie haben keinen Zugriff. Prüfen Sie den Link bei der Person, die ihn geteilt hat.",
+      "backToLibrary": "Zurück zur Bibliothek",
+      "back": "Zurück zu {{view}}",
+      "loadError": "Dieser Prompt konnte nicht geladen werden.",
+      "version": "Version {{version}}",
+      "updated": "Aktualisiert am {{date}}",
+      "owner": "Eigentümer: {{name}}",
+      "promptLength_one": "Prompt · {{count}} Zeichen",
+      "promptLength_other": "Prompt · {{count}} Zeichen"
+    },
+    "skill": {
+      "open": "Skill öffnen",
+      "note": "Skills öffnen sich vorerst in einer eigenen Ansicht."
+    },
+    "toolbar": {
+      "label": "Filter",
+      "category": "Kategorie",
+      "tags": "Tags",
+      "active": "{{name}} · {{count}}"
+    }
   }
 }

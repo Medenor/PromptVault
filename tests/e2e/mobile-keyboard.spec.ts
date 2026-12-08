@@ -4,6 +4,7 @@
 
 import { expect } from '@playwright/test';
 import { test } from './fixtures/auth';
+import { paneAction } from './helpers/library';
 
 test.describe('Keyboard-safe prompt editor input (FR-005)', () => {
   test('viewport meta tag opts into interactive-widget=resizes-content', async ({ page }) => {
@@ -16,9 +17,7 @@ test.describe('Keyboard-safe prompt editor input (FR-005)', () => {
   test('focused prompt title field stays within the viewport bounds', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible();
-    await firstCard.locator('.edit-btn').first().click();
+    await paneAction(page, '.edit-btn');
 
     const titleField = page.locator('#prompt-title');
     await expect(titleField).toBeVisible();
@@ -38,9 +37,7 @@ test.describe('Keyboard-safe prompt editor input (FR-005)', () => {
   test('focused prompt content field stays within the viewport bounds', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    const firstCard = page.locator('.prompt-item').first();
-    await expect(firstCard).toBeVisible();
-    await firstCard.locator('.edit-btn').first().click();
+    await paneAction(page, '.edit-btn');
 
     const contentField = page.locator('#prompt-content');
     await expect(contentField).toBeVisible();

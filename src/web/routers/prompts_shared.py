@@ -11,13 +11,14 @@ is unchanged.
 
 import logging
 
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from src.config.auth_config import auth_settings
 from src.db.models.prompt import Prompt
 from src.db.models.user import User
 from src.services.exceptions import ItemIsSkillError
+from src.web.dependencies.auth import get_current_user_or_none
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -33,6 +34,26 @@ def _parse_semver(v: str) -> tuple:
 
 
 _PERMISSION_RANK = {"read": 0, "edit": 1, "owner": 2}
+
+
+async def get_prompt_reader(
+    request: Request,
+    user: User | None = Depends(get_current_user_or_none),
+) -> User | None:
+    """Allow anonymous reads, but let clients recover from stale credentials."""
+    if (
+        auth_settings.auth_enabled
+        and user is None
+        and (
+            request.headers.get("authorization") or request.cookies.get("access_token")
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token",
+            headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
+        )
+    return user
 
 
 def effective_permission(
@@ -226,6 +247,7 @@ def _prompt_to_dict(
     prompt: Prompt,
     viewer: User | None = None,
     session: Session | None = None,
+    include_owner: bool = False,
 ) -> dict:
     """Convert a Prompt row (prompt or skill) to a dictionary for API responses.
 
@@ -243,6 +265,9 @@ def _prompt_to_dict(
         prompt: Prompt model instance
         viewer: The requesting user, for permission resolution (optional)
         session: Database session, for grant lookups (optional)
+        include_owner: Add ``owner_name`` (display name, else username). Only
+            the single-prompt response asks for it, in authenticated mode, so
+            list payloads are unchanged (014-library-reading-pane).
 
     Returns:
         dict: Item data formatted for API response
@@ -284,6 +309,9 @@ def _prompt_to_dict(
         result["legacy_public"] = bool(prompt.legacy_public)
         result["permission"] = effective_permission(prompt, viewer, session)
         result["shared"] = _has_explicit_grant(prompt, viewer, session)
+
+    if include_owner and prompt.user is not None:
+        result["owner_name"] = prompt.user.display_name or prompt.user.username
 
     return result
 

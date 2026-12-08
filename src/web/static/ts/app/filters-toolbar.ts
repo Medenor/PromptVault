@@ -1,0 +1,146 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The filters toolbar for 1024 to 1279 px (014-library-reading-pane, FR-043).
+ *
+ * The sidebar's search block and the Filters panel's category and tag lists are
+ * moved into the toolbar at that width and back outside it, so each control
+ * exists once: no duplicate ids and no second input to keep in step.
+ */
+
+/** Matches the `lg:max-xl:` variant that shows the toolbar. */
+export const TOOLBAR_QUERY = '(min-width: 1024px) and (max-width: 1279.98px)';
+
+interface Movable {
+  node: HTMLElement;
+  /** Marks where the node lives outside the toolbar. */
+  home: Comment;
+  away: HTMLElement;
+}
+
+const FILTERS = ['category', 'tags'] as const;
+const LIST_IDS: Record<(typeof FILTERS)[number], string[]> = {
+  category: ['categories-list-mobile', 'categories-sidebar-empty-mobile'],
+  tags: ['tags-list-mobile', 'tags-sidebar-empty-mobile'],
+};
+
+let movables: Movable[] = [];
+let outsideListenerAttached = false;
+
+function movable(node: HTMLElement | null, away: HTMLElement | null): Movable | null {
+  if (!node || !away || !node.parentNode) return null;
+  const home = document.createComment('filters-toolbar');
+  node.parentNode.insertBefore(home, node);
+  return { node, home, away };
+}
+
+function relocate(compact: boolean): void {
+  for (const { node, home, away } of movables) {
+    if (compact) away.appendChild(node);
+    else home.parentNode?.insertBefore(node, home);
+  }
+  if (!compact) closeAll();
+}
+
+function elements(name: string): { button: HTMLElement; panel: HTMLElement } | null {
+  const button = document.getElementById(`toolbar-${name}-btn`);
+  const panel = document.getElementById(`toolbar-${name}-panel`);
+  return button && panel ? { button, panel } : null;
+}
+
+function setOpen(name: string, open: boolean): void {
+  const found = elements(name);
+  if (!found) return;
+  found.panel.classList.toggle('hidden', !open);
+  found.button.setAttribute('aria-expanded', String(open));
+}
+
+function closeAll(): void {
+  FILTERS.forEach((name) => setOpen(name, false));
+}
+
+function closeOutside(event: Event): void {
+  const target = event.target as Element | null;
+  FILTERS.forEach((name) => {
+    if (!target?.closest(`[data-toolbar-filter="${name}"]`)) setOpen(name, false);
+  });
+}
+
+function wireDisclosure(name: (typeof FILTERS)[number]): void {
+  const found = elements(name);
+  if (!found) return;
+  const { button, panel } = found;
+  const isOpen = (): boolean => button.getAttribute('aria-expanded') === 'true';
+  const closeAndReturn = (): void => {
+    setOpen(name, false);
+    button.focus();
+  };
+
+  button.addEventListener('click', () => {
+    const open = !isOpen();
+    closeAll();
+    setOpen(name, open);
+    // Safari does not focus a clicked button; Escape needs the focus here.
+    button.focus();
+  });
+  button.parentElement?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !isOpen()) return;
+    event.preventDefault();
+    closeAndReturn();
+  });
+  // The list applies the filter first; this listener runs as the click bubbles.
+  panel.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('li')) closeAndReturn();
+  });
+}
+
+/** Show on the buttons which filters are applied. */
+export function syncFiltersToolbar(filters: { category: string; tag: string }): void {
+  const active = { category: filters.category, tags: filters.tag };
+  FILTERS.forEach((name) => {
+    const button = elements(name)?.button;
+    if (!button) return;
+    const isActive = Boolean(active[name]) && active[name] !== 'all';
+    button.dataset.active = String(isActive);
+    const count = button.querySelector<HTMLElement>('[data-toolbar-count]');
+    if (count) {
+      count.textContent = isActive ? '· 1' : '';
+      count.classList.toggle('hidden', !isActive);
+    }
+  });
+}
+
+/**
+ * Call after the filter lists have been wrapped for scroll fades, so the
+ * wrapper moves with its list.
+ */
+export function initFiltersToolbar(): void {
+  movables = [
+    movable(
+      document.getElementById('library-search-block'),
+      document.getElementById('library-search-slot-toolbar')
+    ),
+    ...FILTERS.flatMap((name) =>
+      LIST_IDS[name].map((id) => {
+        const element = document.getElementById(id);
+        const node = element?.closest<HTMLElement>('.scrollable-fade-wrapper') ?? element;
+        return movable(node ?? null, elements(name)?.panel ?? null);
+      })
+    ),
+  ].filter((entry): entry is Movable => entry !== null);
+
+  FILTERS.forEach(wireDisclosure);
+  if (!outsideListenerAttached) {
+    outsideListenerAttached = true;
+    document.addEventListener('click', closeOutside);
+  }
+
+  const media = window.matchMedia?.(TOOLBAR_QUERY);
+  if (!media) return;
+  media.addEventListener('change', () => relocate(media.matches));
+  relocate(media.matches);
+}

@@ -23,7 +23,7 @@ import { initOfflineIndicator, registerServiceWorker } from '@/sw-register';
 import { attachPullToRefresh } from '@/gestures';
 import { logout, hideAuthOnlyElements, fetchRoleAndRevealAdmin } from '@/utils/auth-nav';
 import { APP_COMPONENT, guardOnlineOnly, reportAppIssue } from './shared';
-import { addTooltips, initializeFilterListKeyboardNavigation } from './keyboard-nav';
+import { initializeFilterListKeyboardNavigation } from './keyboard-nav';
 import {
   handlePromptEditorPopState,
   initLoadErrorRetry,
@@ -32,20 +32,24 @@ import {
   loadPrompts,
   promptCache,
   requestPromptEditorClose,
-  setPaginationControlsVisible,
   setPaginationPageSize,
 } from './prompt-list';
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
-import { createShareModal } from '@/components/share-modal';
-import { openSkillDetail } from '@/skills/skill-detail';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, searchState } from './prompt-filters';
-import { applyLibraryView, initLibraryViewTitle } from './library-view';
+import { applyLibraryView, currentLibraryView, initLibraryViewTitle } from './library-view';
+import { handlePopState, readInitialSelection, rowTitle } from './library-selection';
+import {
+  initLibraryPane,
+  openSkill,
+  reloadListAndPane,
+  wireLibraryCallbacks,
+} from './library-wiring';
+import { loginUrl } from '@/utils/return-path';
 import { openTrashView } from './trash-view';
-import { setPromptElementHandlers } from './prompt-card';
 import {
   clearAllFilters,
   handleCategoryFilter,
@@ -58,16 +62,7 @@ import {
   showPromptFieldError,
   getPromptLiveValidationState,
 } from './prompt-form';
-import {
-  copyPrompt,
-  copyPromptWithVersion,
-  deletePrompt,
-  editPrompt,
-  handlePromptSubmit,
-  setPromptEditorRefreshCallbacks,
-  showNewPromptForm,
-  toggleFavorite,
-} from './prompt-crud';
+import { handlePromptSubmit, showNewPromptForm } from './prompt-crud';
 import { handleSuggestTags, loadAvailableTags, setupTagAutocomplete } from './tag-autocomplete';
 import {
   hideDiffModal,
@@ -75,13 +70,11 @@ import {
   hideVersionHistoryModal,
   initializeLazyLoading,
   selectVersionForComparison,
-  setVersionRefreshCallbacks,
   showDiffModal,
   showRevertConfirmation,
   showVersionHistoryModal,
 } from './versions';
 import { hideBulkDeleteModal, initializeBulkActions } from './bulk-actions';
-import type { PromptId } from './types';
 import type { PageSize } from '@/utils/pagination';
 
 function removePromptsSkeleton(): void {
@@ -122,28 +115,18 @@ async function checkAdminAccess(): Promise<void> {
     // On a genuine auth error while online, redirect to login for security.
     // The skeleton (not real data) is what's on screen, so no private
     // content leaks during this redirect.
-    window.location.href = '/auth/login';
+    window.location.href = loginUrl();
   }
-}
-
-/** Reload the list and the sidebar counts after a skill changed. */
-function refreshAfterSkillChange(): void {
-  void loadPrompts();
-  void loadTags();
-  void loadCategories();
-}
-
-/** Open a skill's detail view (never the prompt editor). */
-function openSkill(id: number): void {
-  openSkillDetail(id, { onChanged: refreshAfterSkillChange });
 }
 
 /** Import dialog, then straight into the new skill. */
 function importSkill(): void {
   if (!guardOnlineOnly()) return;
   openSkillImportDialog((skill) => {
-    refreshAfterSkillChange();
-    openSkillDetail(skill.id, { initial: skill, onChanged: refreshAfterSkillChange });
+    void reloadListAndPane();
+    void loadTags();
+    void loadCategories();
+    openSkill(skill.id, skill);
   });
 }
 
@@ -197,7 +180,9 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
   if (isAltShift && event.code === 'KeyH') {
     event.preventDefault();
     if (lastSelectedPromptId) {
-      showVersionHistoryModal(lastSelectedPromptId, promptCache[lastSelectedPromptId]?.title);
+      const title =
+        promptCache[lastSelectedPromptId]?.title ?? rowTitle(String(lastSelectedPromptId));
+      showVersionHistoryModal(lastSelectedPromptId, title ?? '');
     } else {
       showNotification(t('messages.selectPromptFirst'), 'info');
     }
@@ -274,6 +259,9 @@ function showKeyboardShortcutsHelpModal(): void {
           <strong>Alt + Shift + N</strong>: ${t('accessibility.keyboardHelp.shortcutNewPrompt')}
         </li>
         <li><strong>Escape</strong>: ${t('accessibility.keyboardHelp.shortcutEscape')}</li>
+        <li><strong>↑ ↓</strong>: ${t('accessibility.keyboardHelp.shortcutListMove')}</li>
+        <li><strong>Enter</strong>: ${t('accessibility.keyboardHelp.shortcutListEnter')}</li>
+        <li><strong>Escape</strong>: ${t('accessibility.keyboardHelp.shortcutPaneEscape')}</li>
         <li><strong>?</strong>: ${t('accessibility.keyboardHelp.shortcutQuestion')}</li>
         <li><strong>Arrow keys</strong>: ${t('accessibility.keyboardHelp.shortcutArrows')}</li>
         <li><strong>Enter / Space</strong>: ${t('accessibility.keyboardHelp.shortcutActivate')}</li>
@@ -541,20 +529,24 @@ function setupEventListeners(): void {
     }
   });
 
-  // Version history modal close buttons
+  // Version history modal close buttons. Going back drops the dialog's history
+  // entry, so it does not sit between two selections.
+  const closeVersionHistory = (): void => {
+    const state = history.state as { modal?: string } | null;
+    if (state?.modal === 'version-history') history.back();
+    else hideVersionHistoryModal();
+  };
   const closeVersionHistoryBtns = document.querySelectorAll('#close-version-history-btn');
   closeVersionHistoryBtns.forEach((btn) => {
-    btn.addEventListener('click', hideVersionHistoryModal);
+    btn.addEventListener('click', closeVersionHistory);
   });
 
-  // Browser Back closes the topmost app view.
+  // Browser Back closes the topmost app view, else it changes the selection.
   window.addEventListener('popstate', () => {
-    const versionHistoryModal = document.getElementById('version-history-modal');
-    if (versionHistoryModal && !versionHistoryModal.classList.contains('hidden')) {
-      hideVersionHistoryModal();
-    } else {
-      handlePromptEditorPopState();
-    }
+    handlePopState({
+      closeVersionHistory: hideVersionHistoryModal,
+      handleEditorPopState: handlePromptEditorPopState,
+    });
   });
 
   // Diff modal close
@@ -584,9 +576,6 @@ function setupEventListeners(): void {
     customEvent.detail?.markHandled?.();
     showKeyboardShortcutsHelpModal();
   });
-
-  // Add tooltips
-  addTooltips();
 
   // Search functionality
   setupSearchEventListeners(clearAllFilters);
@@ -638,8 +627,9 @@ async function initializeApp(): Promise<void> {
 
   // Event listeners (safe to setup before auth)
   setupEventListeners();
+  initLibraryPane(currentLibraryView());
   initializeBulkActions({
-    loadPrompts,
+    loadPrompts: reloadListAndPane,
     loadAvailableTags,
     loadTags,
   });
@@ -650,6 +640,9 @@ async function initializeApp(): Promise<void> {
 
   // Only load data if authentication succeeded
   // (if auth failed, checkAdminAccess redirects to login)
+  // The addressed prompt loads on its own, so a deep link works even when its
+  // row is not in the first page of the list.
+  readInitialSelection();
   void loadPrompts();
   void loadCategories();
   void loadTags();
@@ -659,64 +652,8 @@ async function initializeApp(): Promise<void> {
   consumeNewActionParam({ prompt: showNewPromptForm, skill: importSkill });
 }
 
-// Share modal targets a single prompt, so a fresh instance is built per
-// open (and the previous one detached) rather than reused as a singleton —
-// unlike the version-history modal, its content is keyed to `prompt.id`.
-let shareModal: ReturnType<typeof createShareModal> | null = null;
-
-function openShareModal(id: PromptId): void {
-  const prompt = promptCache[id];
-  if (!prompt) {
-    reportAppIssue('openShareModal', new Error(`Prompt ${id} not found in cache`));
-    return;
-  }
-  if (shareModal) {
-    shareModal.element.remove();
-  }
-  shareModal = createShareModal(prompt);
-  document.body.appendChild(shareModal.element);
-  shareModal.open();
-}
-
 // Wire cross-module callbacks before anything runs.
-setPromptElementHandlers({
-  onCopy: (id: PromptId) => {
-    void copyPrompt(id);
-  },
-  onEdit: (id: PromptId) => {
-    void editPrompt(id);
-  },
-  onDelete: (id: PromptId) => {
-    void deletePrompt(id);
-  },
-  onToggleFavorite: (id: PromptId) => {
-    void toggleFavorite(id);
-  },
-  onShowHistory: (id: number) => {
-    showVersionHistoryModal(id, promptCache[id]?.title);
-  },
-  onCopyWithVersion: (id: PromptId) => {
-    void copyPromptWithVersion(id);
-  },
-  onShare: (id: PromptId) => {
-    openShareModal(id);
-  },
-  onOpenSkill: (id: number) => {
-    openSkill(id);
-  },
-});
-
-setPromptEditorRefreshCallbacks({
-  loadPrompts,
-  loadTags,
-  setPaginationControlsVisible,
-});
-
-setVersionRefreshCallbacks({
-  loadPrompts,
-  loadAvailableTags,
-  loadTags,
-});
+wireLibraryCallbacks();
 
 // Mobile navigation drawer (hamburger, close, backdrop, focus trap) lives in
 // mobile-nav.ts — see initMobileNav() wired in setupEventListeners() above.

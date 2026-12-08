@@ -403,9 +403,7 @@
     "unsavedChangesTitle": "Discard unsaved changes?",
     "unsavedChangesMessage": "Your changes to this prompt will be lost if you leave the editor.",
     "keepEditing": "Keep editing",
-    "discardChanges": "Discard changes",
-    "readMore": "Read More",
-    "readLess": "Read Less"
+    "discardChanges": "Discard changes"
   },
   "version": {
     "selected": "Selected",
@@ -444,11 +442,8 @@
     "historyAriaLabel": "Version history"
   },
   "placeholders": {
-    "modalTitle": "Fill in placeholders",
-    "modalAriaLabel": "Fill in prompt placeholders",
-    "modalDescription": "Fill in any values you'd like to use, then copy. Fields left blank keep their original placeholder text.",
-    "copyButton": "Copy",
-    "cancelButton": "Cancel"
+    "title": "Fill in placeholders",
+    "hint": "Empty fields stay as written. Nothing is saved."
   },
   "bulkDelete": {
     "confirmTitle": "Confirm Bulk Deletion",
@@ -915,7 +910,10 @@
       "shortcutCharacterKey": "Any letter or character",
       "shortcutCharacter": "Jump to the next item starting with that character (including CJK characters)",
       "fallbackNoteHeading": "Note:",
-      "fallbackNoteBody": "Some shortcuts are only available on the main prompts page."
+      "fallbackNoteBody": "Some shortcuts are only available on the main prompts page.",
+      "shortcutListMove": "Move through the library list; the reading pane follows",
+      "shortcutListEnter": "In the list, read the selected prompt or open the selected skill",
+      "shortcutPaneEscape": "In the reading pane, go back to the list"
     }
   },
   "offline": {
@@ -1136,5 +1134,42 @@
     "auditGrants": "Sharing grants removed",
     "daysRemaining": "{{count}} days remaining",
     "versions": "{{count}} versions"
+  },
+  "library": {
+    "list": {
+      "label": "Prompts and skills",
+      "hint": "↑ ↓ to move · Enter to read · Esc back to list"
+    },
+    "row": {
+      "today": "Today",
+      "favorite": "Favorite",
+      "moreTags_one": "+{{count}} more tag",
+      "moreTags_other": "+{{count}} more tags"
+    },
+    "pane": {
+      "label": "Reading pane",
+      "nothingTitle": "Pick a prompt to read it",
+      "nothingBody": "Its full text, placeholders and actions show here. Use ↑ and ↓ in the list, then Enter.",
+      "notFoundTitle": "This prompt isn't available",
+      "notFoundBody": "It may have been moved to Trash, or you may not have access. Check the link with whoever shared it.",
+      "backToLibrary": "Back to the library",
+      "back": "Back to {{view}}",
+      "loadError": "This prompt couldn't be loaded.",
+      "version": "Version {{version}}",
+      "updated": "Updated {{date}}",
+      "owner": "Owner {{name}}",
+      "promptLength_one": "Prompt · {{count}} character",
+      "promptLength_other": "Prompt · {{count}} characters"
+    },
+    "skill": {
+      "open": "Open skill",
+      "note": "Skills open in their own view for now."
+    },
+    "toolbar": {
+      "label": "Filters",
+      "category": "Category",
+      "tags": "Tags",
+      "active": "{{name}} · {{count}}"
+    }
   }
 }

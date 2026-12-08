@@ -72,6 +72,9 @@ function openFallbackKeyboardHelpModal(): void {
       <ul class="list-disc list-inside space-y-1">
         <li><strong>?</strong>: ${t('accessibility.keyboardHelp.shortcutQuestion')}</li>
         <li><strong>Escape</strong>: ${t('accessibility.keyboardHelp.shortcutEscape')}</li>
+        <li><strong>↑ ↓</strong>: ${t('accessibility.keyboardHelp.shortcutListMove')}</li>
+        <li><strong>Enter</strong>: ${t('accessibility.keyboardHelp.shortcutListEnter')}</li>
+        <li><strong>Escape</strong>: ${t('accessibility.keyboardHelp.shortcutPaneEscape')}</li>
       </ul>
       <div class="pt-2 border-t border-gray-200">
         <p class="text-gray-600">${t('accessibility.keyboardHelp.fallbackNoteHeading')}</p>

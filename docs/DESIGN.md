@@ -124,6 +124,8 @@ components:
 - Meet WCAG AA contrast and give keyboard focus a visible 3px outline.
 - Keep form controls at 16px. Use shadows for overlays.
 - Render signed-in pages through the [shared shell](../src/web/templates/macros/app_shell.html). Mark the current location with `aria-current` and an underline or check.
+- Show the library as a list of rows beside a reading pane. The open row has a tinted fill and outline; ticked rows only a filled checkbox. Below 1024px an open prompt is full screen.
+- In prompt text, highlight placeholders still to fill in amber and filled values in blue.
 - Reuse shared components, translate new copy, and check light and dark modes.
 
 [Full design guide](.impeccable/design-full.md)

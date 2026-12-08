@@ -12,6 +12,7 @@ import { HIDDEN_CLASS, guardOnlineOnly, reportAppIssue } from './shared';
 import { parseTagInput } from './tag-autocomplete';
 import type { BulkDeleteResponse } from '@/types/api/responses';
 import { notifyTrashMove } from './trash-undo';
+import { clearSelection as clearPaneSelection, getSelection } from './library-selection';
 
 export const selectedPromptIds: Set<number> = new Set(); // Track selected prompts for bulk operations
 
@@ -22,6 +23,14 @@ export interface BulkActionsRefreshCallbacks {
   loadPrompts: () => Promise<void>;
   loadAvailableTags: () => Promise<void>;
   loadTags: () => Promise<void>;
+}
+
+/** While rows are ticked, the toolbar takes the place of the list header (FR-044). */
+function setListHeaderReplaced(replaced: boolean): void {
+  // The heading and count stay available to screen readers; the controls leave
+  // the tab order with the header.
+  document.getElementById('library-list-title')?.classList.toggle('sr-only', replaced);
+  document.getElementById('library-list-controls')?.classList.toggle(HIDDEN_CLASS, replaced);
 }
 
 export function initializeBulkActions(callbacks: BulkActionsRefreshCallbacks): void {
@@ -104,9 +113,11 @@ export function updateBulkActionsUI(): void {
     'select-all-checkbox'
   ) as HTMLInputElement | null;
 
+  setListHeaderReplaced(selectedPromptIds.size > 0);
+
   if (selectedPromptIds.size > 0) {
     if (toolbar) {
-      toolbar.style.display = 'block';
+      toolbar.style.display = 'flex';
     }
     if (countElement) {
       countElement.textContent = t('bulkDelete.selectedCount', { count: selectedPromptIds.size });
@@ -224,6 +235,8 @@ async function performBulkDelete(callbacks: BulkActionsRefreshCallbacks): Promis
 
     hideBulkDeleteModal();
     clearSelection();
+    const open = getSelection().ref;
+    if (open !== null && promptIdsArray.includes(Number(open))) clearPaneSelection();
     const refresh = async (): Promise<void> => {
       await Promise.all([
         callbacks.loadPrompts(),

@@ -15,7 +15,7 @@ Usa **¿Qué cambiaste? (opcional)** para explicar los cambios. Si dejas el camp
 
 Abre **Opciones avanzadas** para definir una etiqueta de versión semántica como `1.0.0`. La etiqueta actual se muestra aquí al editar el prompt. Al guardar una etiqueta inferior, se muestra un aviso.
 
-En el menú de la tarjeta del prompt, **Copiar con etiqueta de versión** añade la etiqueta de versión semántica al prompt copiado. Define una etiqueta en **Opciones avanzadas** para usar esta acción. Si el prompt empieza con un frontmatter que contiene `name` y `description`, como un `SKILL.md`, la etiqueta se escribe ahí como `metadata.version`. En caso contrario, se añade como comentario en la última línea.
+En el menú **⋯** del panel de lectura, **Copiar con etiqueta de versión** añade la etiqueta de versión semántica al prompt copiado. Define una etiqueta en **Opciones avanzadas** para usar esta acción. Si el prompt empieza con un frontmatter que contiene `name` y `description`, como un `SKILL.md`, la etiqueta se escribe ahí como `metadata.version`. En caso contrario, se añade como comentario en la última línea.
 
 ## Ver el historial de versiones {#viewing-version-history}
 

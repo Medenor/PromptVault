@@ -14,7 +14,6 @@ vi.mock('i18next', () => ({
 }));
 
 import { renderPrompts } from './prompt-list';
-import { setPromptElementHandlers } from './prompt-card';
 import type { PromptResponse } from '@/types/api/responses';
 
 const XSS_PAYLOAD = '<img src=x onerror=alert(1)>';
@@ -22,21 +21,11 @@ const XSS_PAYLOAD = '<img src=x onerror=alert(1)>';
 describe('renderPrompts XSS hardening', () => {
   beforeEach(() => {
     document.body.innerHTML = `
-      <div id="prompts-list"></div>
+      <ul id="prompts-list"></ul>
       <div id="search-results-info"></div>
       <div id="prompts-empty-state"></div>
       <div id="search-empty-state"></div>
     `;
-
-    setPromptElementHandlers({
-      onCopy: () => {},
-      onEdit: () => {},
-      onDelete: () => {},
-      onToggleFavorite: () => {},
-      onShowHistory: () => {},
-      onCopyWithVersion: () => {},
-      onShare: () => {},
-    });
 
     (window as unknown as { alert?: unknown }).alert = vi.fn();
   });
@@ -63,7 +52,7 @@ describe('renderPrompts XSS hardening', () => {
     expect(container).not.toBeNull();
 
     // The payload must never materialize as a real <img> element anywhere
-    // in the rendered card (title or tag chip) — that would mean the
+    // in the rendered row (title or tag chip) — that would mean the
     // onerror handler executes as soon as the browser tries to load "x".
     expect(container?.querySelector('img')).toBeNull();
     expect((window as unknown as { alert: ReturnType<typeof vi.fn> }).alert).not.toHaveBeenCalled();
@@ -72,7 +61,7 @@ describe('renderPrompts XSS hardening', () => {
     // proving the data made it through — just neutered.
     expect(container?.textContent).toContain(XSS_PAYLOAD);
 
-    // No element anywhere in the card carries an onerror/onload handler,
+    // No element anywhere in the row carries an onerror/onload handler,
     // which is what would actually fire the payload.
     expect(container?.querySelector('[onerror], [onload]')).toBeNull();
   });
@@ -98,7 +87,7 @@ describe('renderPrompts XSS hardening', () => {
     const container = document.getElementById('prompts-list');
     expect(container?.querySelector('img')).toBeNull();
     expect(container?.querySelector('[onerror], [onload]')).toBeNull();
-    // The card must remain a single well-formed element tree: the payload
+    // The row must remain a single well-formed element tree: the payload
     // did not close the category <span> early and inject a sibling <img>.
     expect(container?.querySelectorAll('.prompt-item').length).toBe(1);
   });

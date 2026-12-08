@@ -30,7 +30,6 @@ from src.services.version_stamp import stamp_version
 from src.web.dependencies.auth import (
     get_admin_or_bypass,
     get_current_user_or_default,
-    get_current_user_or_none,
     get_user_or_bypass,
 )
 from src.web.dependencies.trash_session import issue_trash_binding
@@ -41,7 +40,6 @@ from src.web.models.requests import (
     PromptUpdateRequest,
 )
 from src.web.models.sharing_requests import PromptVisibilityUpdateRequest
-from src.web.routers.prompts_search_router import _get_prompt_reader
 from src.web.routers.prompts_shared import (
     _log_prompt_action,
     _parse_semver,
@@ -50,6 +48,7 @@ from src.web.routers.prompts_shared import (
     check_prompt_access,
     check_prompt_ownership,
     effective_permission,
+    get_prompt_reader,
     reject_if_skill,
 )
 from src.web.routers.trash_router import UNDO_HEADER, commit_trash_mutation
@@ -81,12 +80,13 @@ router = APIRouter(
     """,
     responses={
         200: {"description": "Prompt retrieved successfully"},
+        401: {"description": "Invalid or expired access token"},
         404: {"description": "Prompt not found or invisible to requester"},
     },
 )
 async def get_prompt(
     prompt_id: int,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_prompt_reader),
     db: Session = Depends(get_db),
 ):
     """Get a specific prompt by ID (read-level access).
@@ -100,7 +100,8 @@ async def get_prompt(
         dict: Prompt data
 
     Raises:
-        HTTPException: 404 if prompt not found or invisible to requester
+        HTTPException: 401 if the credentials are stale, 404 if prompt not found
+            or invisible to requester
     """
     prompt_repo = PromptRepository(db)
 
@@ -118,7 +119,12 @@ async def get_prompt(
             detail=f"Prompt with ID {prompt_id} not found",
         )
 
-    return _prompt_to_dict(prompt, viewer=user, session=db)
+    return _prompt_to_dict(
+        prompt,
+        viewer=user,
+        session=db,
+        include_owner=auth_settings.auth_enabled,
+    )
 
 
 # ============================================================================
@@ -726,7 +732,7 @@ async def toggle_favorite(
 )
 async def copy_prompt_with_version(
     prompt_id: int,
-    user: User | None = Depends(_get_prompt_reader),
+    user: User | None = Depends(get_prompt_reader),
     db: Session = Depends(get_db),
 ):
     """Return prompt content stamped with its semantic version.

@@ -216,7 +216,7 @@ Tailwind v4 flat-design login screen with JWT authentication and password reset 
 #### 2. Main Interface
 
 <img src="docs/images/gallery/promptvault_main_page.jpg" alt="PromptVault Main Interface" width="90%"><br/>
-Modern prompt dashboard with filter sidebar, tag chips, and responsive card grid.
+Prompt library with a filter sidebar and a list of prompts beside a reading pane.
 
 <br><br>
 
@@ -274,7 +274,7 @@ Category and tags management interface with color pickers, hierarchization (for 
 #### 10. Main Page (Mobile)
 
 <img src="docs/images/gallery/mobile/promptvault_main_page_mobile.jpg" alt="PromptVault Main Interface on Mobile" width="40%"><br/>
-Mobile-first prompt dashboard with a floating action button, full-screen search overlay, and touch-optimized cards.
+Mobile-first prompt dashboard with a floating action button, full-screen search overlay, and touch-optimized list rows.
 
 <br><br>
 

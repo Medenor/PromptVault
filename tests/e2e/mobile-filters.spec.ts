@@ -155,7 +155,7 @@ test.describe('Mobile Filters panel', () => {
     // The seeded token narrows the list to exactly the seeded prompt.
     await searchInput.fill(seed.token);
     await expect(page.locator('.prompt-item')).toHaveCount(1);
-    await expect(page.locator('.prompt-item h4')).toContainText(seed.title);
+    await expect(page.locator('.prompt-item .row-title')).toContainText(seed.title);
   });
 
   test('a category filter chosen in the panel narrows the list, and Clear all filters restores it', async ({
@@ -176,7 +176,7 @@ test.describe('Mobile Filters panel', () => {
       /active/
     );
     await expect(page.locator('.prompt-item')).toHaveCount(1);
-    await expect(page.locator('.prompt-item h4')).toContainText(seed.title);
+    await expect(page.locator('.prompt-item .row-title')).toContainText(seed.title);
 
     // Clearing all filters returns to the unfiltered list.
     const clearAll = page.locator('#clear-all-filters-btn-mobile');
@@ -200,7 +200,7 @@ test.describe('Mobile Filters panel', () => {
 
     await expect(tagItem).toHaveClass(/active/);
     await expect(page.locator('.prompt-item')).toHaveCount(1);
-    await expect(page.locator('.prompt-item h4')).toContainText(seed.title);
+    await expect(page.locator('.prompt-item .row-title')).toContainText(seed.title);
   });
 
   test('the full-screen search overlay still opens from the header and searches', async ({

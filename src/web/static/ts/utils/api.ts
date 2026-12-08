@@ -20,6 +20,7 @@ import type {
 } from '@/types';
 import { t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
+import { loginUrl } from './return-path';
 
 /** Cap on how long a single automatic backoff-retry will wait, in seconds. */
 const MAX_RETRY_AFTER_SECONDS = 30;
@@ -128,7 +129,7 @@ function clearTokensAndRedirect(): void {
 
   // Only redirect if not already on auth page
   if (!window.location.pathname.includes('/auth/')) {
-    window.location.href = '/auth/login';
+    window.location.href = loginUrl();
   }
 }
 
@@ -244,6 +245,10 @@ async function fetchWithHeaders<T>(
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
+  // A caller's signal cancels the request too (superseded pane loads).
+  const callerSignal = fetchOptions.signal;
+  if (callerSignal?.aborted) controller.abort();
+  callerSignal?.addEventListener('abort', () => controller.abort(), { once: true });
 
   try {
     const response = await fetch(url, {
