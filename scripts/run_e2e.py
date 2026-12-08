@@ -71,6 +71,8 @@ def _run(probe: socket.socket) -> int:
                 "PROMPTVAULT_DATA_DIR": str(scratch / "data"),
                 "ENVIRONMENT": "production",
                 "AUTH_ENABLED": "true",
+                # Outlive the 75-minute nightly job so saved browser states remain valid.
+                "JWT_ACCESS_TOKEN_EXPIRE_SECONDS": "7200",
                 "DISABLE_RATE_LIMITING": "true",
                 "TEST_ADMIN_USERNAME": "e2e_admin",
                 "TEST_ADMIN_PASSWORD": "E2e-Test-Password123!",
