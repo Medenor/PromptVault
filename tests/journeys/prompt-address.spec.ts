@@ -5,7 +5,15 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { adminCredentials, test } from '../e2e/fixtures/auth';
-import { createPrompt, openPrompt, paneTitle } from '../e2e/helpers/library';
+import {
+  createPrompt,
+  openPrompt,
+  pane,
+  paneTitle,
+  promptAction,
+  row,
+  searchLibrary,
+} from '../e2e/helpers/library';
 
 test('a prompt has an address that survives sign-in and Back', async ({
   page,
@@ -37,4 +45,34 @@ test('a prompt has an address that survives sign-in and Back', async ({
   } finally {
     await guestContext.close();
   }
+});
+
+test('the open prompt survives a filter, and Trash with Undo clears and restores it', async ({
+  page,
+}) => {
+  const title = `Recover ${randomUUID()}`;
+  const id = await createPrompt(page, title, 'Move me to Trash and back.');
+
+  await page.goto('/');
+  await openPrompt(page, title);
+
+  // A search that hides the row leaves the pane alone.
+  await searchLibrary(page, 'nothingmatchesthis');
+  await expect(row(page, title)).toHaveCount(0);
+  await expect(paneTitle(page)).toHaveText(title);
+  await searchLibrary(page, title);
+  await expect(row(page, title).locator('.row-link')).toHaveAttribute('aria-current', 'true');
+  await expect(page).toHaveURL(new RegExp(`/prompts/${id}$`));
+
+  await promptAction(page, title, '.delete-btn');
+  await page
+    .getByRole('dialog', { name: 'Move to Trash', exact: true })
+    .getByRole('button', { name: /move to trash/i })
+    .click();
+  await expect(pane(page)).toHaveAttribute('data-pane-state', 'nothing-selected');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(row(page, title)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(row(page, title)).toBeVisible();
 });

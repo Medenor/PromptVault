@@ -189,6 +189,7 @@ test.describe('US2: addresses and history', () => {
     const reader = await createRegularUser(page);
     const other = await freshPage(browser);
     await login(other, reader);
+    await other.waitForLoadState('networkidle');
     await openLibrary(other, `/prompts/${ids[B]}`);
     await expect(pane(other)).toHaveAttribute('data-pane-state', 'not-found');
     texts.push(await pane(other).innerText());

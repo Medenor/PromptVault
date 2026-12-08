@@ -53,7 +53,7 @@ test('shares a private prompt with read access and revokes it', async ({
     const promptPath = new URL(readerPage.url()).pathname;
     await openPaneMenu(readerPage);
     await expect(pane(readerPage).locator('.history-btn')).toBeVisible();
-    for (const action of ['.edit-btn', '.delete-btn', '.share-btn']) {
+    for (const action of ['.edit-btn', '.delete-btn', '.share-btn', '.favorite-btn']) {
       await expect(pane(readerPage).locator(action)).toHaveCount(0);
     }
 

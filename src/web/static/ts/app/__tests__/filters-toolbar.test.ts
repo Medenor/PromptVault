@@ -84,6 +84,13 @@ describe('disclosures', () => {
     expect(document.activeElement).toBe(el('toolbar-tags-btn'));
   });
 
+  it('focuses its button on click, which Safari does not do itself', () => {
+    initFiltersToolbar();
+    const button = document.getElementById('toolbar-category-btn') as HTMLElement;
+    button.click();
+    expect(document.activeElement).toBe(button);
+  });
+
   it('closes on an outside click', () => {
     el('toolbar-category-btn').click();
     document.body.click();

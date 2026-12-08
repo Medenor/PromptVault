@@ -84,6 +84,8 @@ function wireDisclosure(name: (typeof FILTERS)[number]): void {
     const open = !isOpen();
     closeAll();
     setOpen(name, open);
+    // Safari does not focus a clicked button; Escape needs the focus here.
+    button.focus();
   });
   button.parentElement?.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !isOpen()) return;
