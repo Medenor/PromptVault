@@ -31,7 +31,7 @@ The quickstart scenarios were exercised by automated specs, not walked through b
 | Suite | Result |
 | --- | --- |
 | `make test` | Pass. Backend coverage 89.36%; frontend 938 tests |
-| `make lint` | One Prettier warning on `.impeccable/config.json`, which this branch does not change |
+| `make lint` | Pass |
 | Desktop journeys | 13 of 13 |
 | Smoke | 31 of 31 |
 | Pixel 7 | One failure outside this feature (drawer order, below). The phone test that failed was fixed and its spec rerun |
