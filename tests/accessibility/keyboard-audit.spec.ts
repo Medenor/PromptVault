@@ -592,28 +592,26 @@ authenticatedUserTest.describe('@a11y-keyboard Roving Tabindex Pattern - Categor
   authenticatedUserTest(
     'should update tabindex dynamically on arrow key navigation',
     async ({ authenticatedPage }) => {
-      const categoryItems = authenticatedPage.locator('[role="option"], li, .category-item').all();
-
-      if ((await categoryItems).length < 2) {
-        authenticatedUserTest.skip();
-        return;
-      }
-
-      const items = await categoryItems;
-      await items[0].focus();
-
-      // Get initial tabindex
-      const initialTabindex = await items[0].getAttribute('tabindex');
-
-      // Press Arrow Down
+      await authenticatedPage.route('**/api/categories/manage', (route) =>
+        route.fulfill({ json: { items: [{ name: 'Keyboard category' }] } })
+      );
+      await authenticatedPage.goto(`${baseURL}/`);
+      const all = authenticatedPage.locator('#categories-list [data-category="all"]');
+      const category = authenticatedPage.locator(
+        '#categories-list [data-category="Keyboard category"]'
+      );
+      await expect(category).toBeVisible();
+      await expect(all).toHaveAttribute('tabindex', '0');
+      await expect(category).toHaveAttribute('tabindex', '-1');
+      await all.focus();
       await authenticatedPage.keyboard.press('ArrowDown');
-      await authenticatedPage.waitForLoadState('networkidle').catch(() => {});
-
-      // Check if tabindex updated
-      const finalTabindex = await items[0].getAttribute('tabindex');
-
-      // Tabindex may or may not change (depending on implementation)
-      expect(typeof finalTabindex).toBe('string');
+      await expect(category).toBeFocused();
+      await expect(all).toHaveAttribute('tabindex', '-1');
+      await expect(category).toHaveAttribute('tabindex', '0');
+      await authenticatedPage.keyboard.press('ArrowUp');
+      await expect(all).toBeFocused();
+      await expect(all).toHaveAttribute('tabindex', '0');
+      await expect(category).toHaveAttribute('tabindex', '-1');
     }
   );
 

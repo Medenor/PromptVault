@@ -277,26 +277,25 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
   // ============================================================================
   test.describe('@regression-a11y Main Content - Category/Tag Filters', () => {
     test('filter list should be keyboard navigable', async ({ page }) => {
-      // Find filter/category elements
-      const filterList = page
-        .locator('[role="listbox"], [role="list"] [role="option"], .filters li, .categories li')
-        .first();
-
-      if ((await filterList.count()) > 0) {
-        // Focus on filter list
-        await filterList.focus();
-
-        // Verify we can navigate with arrow keys
-        const initialFocus = await page.evaluate(() => document.activeElement?.id || '');
-
-        // Press arrow key
-        await page.keyboard.press('ArrowDown');
-
-        const newFocus = await page.evaluate(() => document.activeElement?.id || '');
-
-        // Focus should have moved or stayed (depending on implementation)
-        expect(initialFocus || newFocus).toBeTruthy();
-      }
+      // The page was loaded in beforeEach; remove its service worker so the
+      // deterministic API response below is observed after reload.
+      await page.evaluate(async () => {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((registration) => registration.unregister()));
+      });
+      await page.route('**/api/categories/manage', (route) =>
+        route.fulfill({ json: { items: [{ name: 'Keyboard category' }] } })
+      );
+      await page.reload();
+      const all = page.locator('#categories-list [data-category="all"]');
+      const category = page.locator('#categories-list [data-category="Keyboard category"]');
+      await expect(category).toBeVisible();
+      await all.focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(category).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(category).toHaveAttribute('aria-selected', 'true');
+      await expect(all).toHaveAttribute('aria-selected', 'false');
     });
 
     test('filter items should have roving tabindex pattern if applicable', async ({ page }) => {
