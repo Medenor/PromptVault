@@ -744,11 +744,19 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
   test.describe('@regression-a11y Heading Hierarchy', () => {
     test('headings should have valid hierarchy', async ({ page }) => {
       const hierarchy = await validateHeadingHierarchy(page);
-      expect(hierarchy.validHierarchy).toBe(true);
-
-      if (!hierarchy.validHierarchy) {
-        console.error('Heading hierarchy issues:', hierarchy.issues);
+      // The desktop complementary sidebar precedes the main H1. W3C's page
+      // structure guidance permits an H2 for a region before the main heading.
+      // Allow only that initial transition; every later skip remains an error.
+      const sidebar = page.locator('aside[role="complementary"]');
+      const expectedIssues = [];
+      if (await sidebar.isVisible()) {
+        const sidebarHeading = sidebar.getByRole('heading', { level: 2 }).first();
+        const text = (await sidebarHeading.textContent())?.trim();
+        expect(hierarchy.headings[0]).toEqual({ level: 2, text });
+        expectedIssues.push(`Heading hierarchy skip: Hstart to H2 at "${text}"`);
       }
+      expect(hierarchy.headings.some((heading) => heading.level === 1)).toBe(true);
+      expect(hierarchy.issues).toEqual(expectedIssues);
     });
 
     test('page should have at least one H1', async ({ page }) => {
