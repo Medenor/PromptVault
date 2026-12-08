@@ -9,6 +9,14 @@ Points forts des versions récentes de PromptVault. Pour l'historique complet et
 
 Pour les étapes de mise à jour, consultez [Mettre à jour PromptVault](../installation/update.md).
 
+## 1.19.0
+
+- **Correctif de sécurité** : lorsque l'authentification est activée, Copier avec le numéro de version exige désormais l'accès au prompt, et la création de prompts exige une connexion. Seuls les éditeurs et les administrateurs peuvent gérer les catégories et les étiquettes ; les visualiseurs ne le peuvent plus. Les scripts qui appellent ces routes doivent s'authentifier. Mettez à jour dès que possible.
+- **Corbeille** : les prompts et compétences supprimés vont dans la Corbeille, avec annulation. Ils sont purgés après 30 jours.
+- **Recherche** : la nouvelle option **Recherche partielle** trouve le texte n'importe où. **Sensible à la casse** ne concerne plus que les majuscules et les minuscules.
+- **Copier avec le numéro de version** : les prompts au format compétence reçoivent la version dans leur frontmatter.
+- **Mise à jour** : sauvegardez, reconstruisez les images, appliquez la migration de base de données et redémarrez. La restauration d'une sauvegarde PostgreSQL antérieure à cette version exige un rôle de base de données disposant de `CREATEDB`.
+
 ## 1.18.0
 
 - **Correctif de sécurité** : lorsque l'authentification est activée, l'import, l'export et leurs statistiques exigent désormais une connexion. L'export et les statistiques ne couvrent que les prompts que vous pouvez voir, les prompts importés vous appartiennent et seul un administrateur peut utiliser l'import en mode Remplacer. Les scripts qui appellent ces routes doivent s'authentifier.

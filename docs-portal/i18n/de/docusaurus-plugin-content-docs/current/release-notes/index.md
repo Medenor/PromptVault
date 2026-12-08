@@ -9,6 +9,14 @@ Highlights der letzten PromptVault-Releases. Die vollständige, ungekürzte Hist
 
 Die Schritte zum Aktualisieren finden Sie unter [PromptVault aktualisieren](../installation/update.md).
 
+## 1.19.0
+
+- **Sicherheitskorrektur**: Bei aktivierter Authentifizierung erfordert „Mit Versionslabel kopieren“ jetzt Zugriff auf den Prompt, und das Erstellen von Prompts erfordert eine Anmeldung. Nur Bearbeiter und Administratoren können Kategorien und Tags verwalten; Betrachter können das nicht mehr. Skripte, die diese Routen aufrufen, müssen sich authentifizieren. Aktualisieren Sie so bald wie möglich.
+- **Papierkorb**: Gelöschte Prompts und Skills landen im Papierkorb und lassen sich wiederherstellen. Nach 30 Tagen werden sie endgültig entfernt.
+- **Suche**: Die neue Option **Teilwortsuche** findet Text an beliebiger Stelle. **Groß-/Kleinschreibung beachten** steuert nur noch die Schreibweise.
+- **Mit Versionslabel kopieren**: Prompts im Skill-Format erhalten die Version in ihrem Frontmatter.
+- **Aktualisierung**: Sichern, Images neu bauen, Datenbankmigration anwenden und neu starten. Das Wiederherstellen eines vor diesem Release erstellten PostgreSQL-Backups erfordert eine Datenbankrolle mit `CREATEDB`.
+
 ## 1.18.0
 
 - **Sicherheitskorrektur**: Bei aktivierter Authentifizierung erfordern Import, Export und die zugehörige Statistik jetzt eine Anmeldung. Export und Statistik umfassen nur die Prompts, die Sie sehen können, importierte Prompts gehören Ihnen, und nur Administratoren können den Import im Modus „Ersetzen“ nutzen. Skripte, die diese Routen aufrufen, müssen sich authentifizieren.
