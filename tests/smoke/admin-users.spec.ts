@@ -9,17 +9,12 @@
  * admin-users.ts. tests/accessibility/admin-pages.spec.ts only checks a11y
  * structure of the existing (fixture) user table — it never creates a user.
  * These tests create a disposable test-only user, edit it, then delete it,
- * so the seeded ACCESSIBILITY_ADMIN_* / ACCESSIBILITY_USER_* fixture
- * accounts are never touched. Phase 0c safety net for the god-file refactor.
+ * so the shared test accounts are never touched. Phase 0c safety net for the god-file refactor.
  */
 
 import { expect } from '@playwright/test';
-import {
-  authenticatedAdminTest,
-  navigateToProtectedRoute,
-} from '../accessibility/fixtures/auth.js';
-
-const test = authenticatedAdminTest;
+import { test } from '../e2e/fixtures/auth';
+import { navigateToProtectedRoute } from '../accessibility/fixtures/auth.js';
 
 function uniqueSuffix(): string {
   return `${Date.now()}_${Math.floor(Math.random() * 10000)}`;

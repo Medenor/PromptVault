@@ -2,7 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, adminStatePath } from './fixtures/auth';
 
 /**
  * Mobile Filters panel (spec 012, T017): at 390 px the search field, the case
@@ -15,8 +16,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 // Each worker seeds its own pair of uniquely named prompts: one with an own category and tag
 // (the filter target) and one plain companion. Unique names keep the filter assertions exact
 // whatever else is in the database, including what parallel workers seed for themselves; the
-// companion guarantees an unfiltered list holds more than the target. The app runs without
-// authentication for this suite.
+// companion guarantees an unfiltered list holds more than the target.
 const SEED_PREFIX = 'zzfilters';
 const STAMP = Date.now().toString(36);
 
@@ -56,7 +56,7 @@ async function seedPrompt(
 }
 
 test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
-  const request = await playwright.request.newContext({ baseURL });
+  const request = await playwright.request.newContext({ baseURL, storageState: adminStatePath });
   const seed = seedFor(testInfo.workerIndex);
   seededPromptIds = [
     await seedPrompt(request, { title: seed.title, category: seed.category, tags: seed.tag }),
@@ -70,7 +70,7 @@ test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
 });
 
 test.afterAll(async ({ playwright, baseURL }) => {
-  const request = await playwright.request.newContext({ baseURL });
+  const request = await playwright.request.newContext({ baseURL, storageState: adminStatePath });
   for (const id of seededPromptIds) await request.delete(`/api/prompts/${id}`);
   await request.dispose();
 });

@@ -2,9 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './fixtures/auth';
 import AxeBuilder from '@axe-core/playwright';
-import { ensureSignedIn } from './helpers/sign-in';
 
 /**
  * Mobile-specific ARIA audit (FR-020): drawer, FAB, swipe actions, search overlay.
@@ -13,10 +13,6 @@ import { ensureSignedIn } from './helpers/sign-in';
  */
 test.describe('Mobile ARIA audit (FR-020)', () => {
   test.use({ viewport: { width: 375, height: 812 } });
-
-  test.beforeEach(async ({ page }) => {
-    await ensureSignedIn(page);
-  });
 
   test('nav drawer has no automatically-detectable a11y violations when open', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });

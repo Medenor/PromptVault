@@ -2,7 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test, adminStatePath } from './fixtures/auth';
 
 test.describe('Modal layout: full-screen on mobile, centered on desktop (FR-003)', () => {
   test('version history modal is full-screen on mobile', async ({ page }) => {
@@ -25,8 +26,12 @@ test.describe('Modal layout: full-screen on mobile, centered on desktop (FR-003)
     expect(panelBox!.height).toBeCloseTo(viewport!.height, 0);
   });
 
-  test('version history modal is a centered dialog on desktop', async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  test('version history modal is a centered dialog on desktop', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL,
+      storageState: adminStatePath,
+      viewport: { width: 1280, height: 800 },
+    });
     const page = await context.newPage();
     await page.goto('/', { waitUntil: 'networkidle' });
 

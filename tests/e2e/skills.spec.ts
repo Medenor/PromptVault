@@ -4,92 +4,19 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './fixtures/auth';
+import { buildZip } from './helpers/zip';
 
 /**
  * End-to-end smoke test for skill packages (011-skill-packages): import a
  * skill, open it, move through the file tree with the keyboard, view a file,
  * download it, and run an accessibility scan on the detail view.
  *
- * Needs a running dev server with a test admin (see scripts/init_test_admin.py).
  */
-
-const TEST_ADMIN_USERNAME =
-  process.env.TEST_ADMIN_USERNAME ?? process.env.TEST_ADMIN_EMAIL ?? 'test_admin_ui@example.com';
-const TEST_ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD ?? 'TestAdmin@Pass123456';
 
 /** SC-001: from opening the import dialog to the skill in the list, under 30 s. */
 const IMPORT_BUDGET_MS = 30_000;
-
-function crc32(data: Buffer): number {
-  let crc = 0xffffffff;
-  for (const byte of data) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit++) {
-      crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
-    }
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-/** Minimal ZIP writer (stored entries), so no binary fixture is committed. */
-function buildZip(entries: Record<string, string>): Buffer {
-  const locals: Buffer[] = [];
-  const centrals: Buffer[] = [];
-  let offset = 0;
-  for (const [name, text] of Object.entries(entries)) {
-    const nameBytes = Buffer.from(name, 'utf-8');
-    const data = Buffer.from(text, 'utf-8');
-    const crc = crc32(data);
-
-    const local = Buffer.alloc(30 + nameBytes.length);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0x0800, 6); // UTF-8 names
-    local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(nameBytes.length, 26);
-    nameBytes.copy(local, 30);
-    locals.push(local, data);
-
-    const central = Buffer.alloc(46 + nameBytes.length);
-    central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(20, 4);
-    central.writeUInt16LE(20, 6);
-    central.writeUInt16LE(0x0800, 8);
-    central.writeUInt32LE(crc, 16);
-    central.writeUInt32LE(data.length, 20);
-    central.writeUInt32LE(data.length, 24);
-    central.writeUInt16LE(nameBytes.length, 28);
-    central.writeUInt32LE(offset, 42);
-    nameBytes.copy(central, 46);
-    centrals.push(central);
-
-    offset += local.length + data.length;
-  }
-  const centralSize = centrals.reduce((sum, c) => sum + c.length, 0);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(centrals.length, 8);
-  end.writeUInt16LE(centrals.length, 10);
-  end.writeUInt32LE(centralSize, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, ...centrals, end]);
-}
-
-async function login(page: Page): Promise<void> {
-  await page.goto('/auth/login', { waitUntil: 'networkidle' });
-  await page.locator('#username-or-email').fill(TEST_ADMIN_USERNAME);
-  await page.locator('#password').fill(TEST_ADMIN_PASSWORD);
-  await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        response.url().includes('/api/auth/login') && response.request().method() === 'POST'
-    ),
-    page.locator('button[type="submit"]').first().click(),
-  ]);
-}
 
 test.describe('skill packages', () => {
   test('import, browse by keyboard, view, download and pass axe', async ({ page }) => {
@@ -100,7 +27,6 @@ test.describe('skill packages', () => {
       [`${name}/references/guide.md`]: '# Guide\n<script>window.__pwned = true</script>\n',
     });
 
-    await login(page);
     await page.goto('/', { waitUntil: 'networkidle' });
 
     const newMenu = page.locator('#new-menu-btn');
@@ -181,7 +107,6 @@ test.describe('skill packages', () => {
   });
 
   test('a rejected archive shows a translated reason and stores nothing', async ({ page }) => {
-    await login(page);
     await page.goto('/', { waitUntil: 'networkidle' });
     const newMenu = page.locator('#new-menu-btn');
     test.skip(!(await newMenu.isVisible()), 'The desktop "New" menu needs a wide viewport');
@@ -208,7 +133,6 @@ test.describe('skill packages', () => {
     test.skip(!zipPath, 'Set E2E_SKILL_ZIP to run the real-archive check');
     const buffer = readFileSync(zipPath as string);
 
-    await login(page);
     await page.goto('/', { waitUntil: 'networkidle' });
     const newMenu = page.locator('#new-menu-btn');
     test.skip(!(await newMenu.isVisible()), 'The desktop "New" menu needs a wide viewport');

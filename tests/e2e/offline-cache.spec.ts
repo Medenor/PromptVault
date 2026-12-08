@@ -2,24 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect, type Page } from '@playwright/test';
-
-const TEST_ADMIN_USERNAME = process.env.TEST_ADMIN_USERNAME ?? 'test_admin_ui';
-const TEST_ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD ?? 'TestAdmin@Pass123456';
-
-/** Logs in via the real login form (the prompt list requires an authenticated user). */
-async function login(page: Page): Promise<void> {
-  await page.goto('/auth/login', { waitUntil: 'networkidle' });
-  await page.locator('#username-or-email').fill(TEST_ADMIN_USERNAME);
-  await page.locator('#password').fill(TEST_ADMIN_PASSWORD);
-  await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        response.url().includes('/api/auth/login') && response.request().method() === 'POST'
-    ),
-    page.locator('#login-form button[type="submit"]').click(),
-  ]);
-}
+import { expect, type Page } from '@playwright/test';
+import { test } from './fixtures/auth';
 
 // Playwright's WebKit driver has a known limitation combining Service Worker
 // control with context.setOffline() + reload (surfaces as a WebKit-internal
@@ -36,7 +20,6 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
     page,
     context,
   }) => {
-    await login(page);
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.locator('.prompt-item').first()).toBeVisible();
 
@@ -82,7 +65,6 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
     page,
     context,
   }) => {
-    await login(page);
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.locator('.prompt-item').first()).toBeVisible();
     await page.waitForFunction(async () => {
@@ -115,7 +97,6 @@ test.describe('Offline cache and indicator (FR-009, FR-010)', () => {
 
   for (const view of ['favorites', 'shared', 'skills'] as const) {
     test(`the ${view} view reloads offline from the warmed shell`, async ({ page, context }) => {
-      await login(page);
       await page.goto(`/${view}`, { waitUntil: 'networkidle' });
       await expect(page.locator('main#main-content')).toHaveAttribute('data-library-view', view);
 
@@ -147,7 +128,6 @@ test.describe('Online-only shell links offline and online (spec 012)', () => {
     page,
     context,
   }) => {
-    await login(page);
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.locator('.prompt-item').first()).toBeVisible();
 
@@ -181,7 +161,6 @@ test.describe('Online-only shell links offline and online (spec 012)', () => {
     page,
     context,
   }) => {
-    await login(page);
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.locator('#settings-menu-btn').click();
 

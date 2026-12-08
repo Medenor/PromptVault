@@ -739,3 +739,28 @@ python3 -m pytest -x                 # Stop on first failure
 python3 -m pytest -v                 # Verbose output
 python3 -m pytest tests/test_*.py    # Run specific test file
 ```
+
+## Disposable end-to-end browser tests
+
+After `make install`, run `make e2e`. The command builds the frontend, installs
+Playwright Chromium if needed, migrates and seeds a temporary SQLite database,
+and starts a loopback-only server on port 18770. It fails if the port is in use.
+The server and temporary data (including backups and authentication state) are
+removed when the run finishes, including on failure. The synthetic administrator
+is used only for the disposable database; local `.env` settings are ignored.
+
+Pass Playwright options with `E2E_ARGS`, for example
+`make e2e E2E_ARGS='--project=e2e --grep "sign in"'`. The default project is
+`e2e` (desktop Chromium). Reports are written to `playwright-report/` and
+`test-results/`.
+
+Code-changing pull requests run the desktop journeys as the advisory `e2e`
+check and retain HTML reports and traces on failure. The **Nightly browser
+tests** workflow runs iPhone and Pixel projects and the accessibility suite on
+desktop Chromium, Firefox and WebKit and mobile Chrome and Safari. It can also
+be run manually from GitHub Actions. Each job uses a separate disposable
+environment and uploads its report. Diagnostic accessibility specs are excluded.
+
+To run the smoke project locally, use `make e2e E2E_ARGS=--project=smoke`. The
+other projects use the same command with their Playwright project name and the
+corresponding browser installed.

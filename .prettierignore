@@ -11,6 +11,8 @@ specs/
 .specify/
 docs-portal/
 tests/fixtures/
+playwright-report/
+test-results/
 
 # Local cache written by the Impeccable design hook. It is hidden from git through
 # .git/info/exclude, which Prettier does not read, so `make lint` (and therefore

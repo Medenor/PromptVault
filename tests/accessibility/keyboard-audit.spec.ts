@@ -22,10 +22,11 @@
  * - Manage categories (/manage-categories)
  * - Manage tags (/manage-tags)
  * - Admin users (/admin/users)
- * - Profile page (/profile)
+ * - Profile page (/auth/profile)
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, test as baseTest } from '@playwright/test';
+
 import {
   extractTabOrder,
   validateSkipLinks,
@@ -38,7 +39,13 @@ import {
 import { checkAccessibleName } from './utils/aria.js';
 import { authenticatedUserTest, authenticatedAdminTest, getBaseURL } from './fixtures/auth.js';
 
+const test = baseTest;
 const baseURL = getBaseURL();
+const homeTest = authenticatedUserTest.extend({
+  page: async ({ authenticatedPage }, use) => {
+    await use(authenticatedPage);
+  },
+});
 
 // ============================================================================
 // 1. TAB ORDER TESTS - PUBLIC ROUTES
@@ -50,6 +57,7 @@ const publicRoutes = [
 ];
 
 publicRoutes.forEach(({ path, name }) => {
+  const test = path === '/' ? homeTest : baseTest;
   test.describe(`@a11y-keyboard Tab Order - ${name} Page (${path})`, () => {
     test.beforeEach(async ({ page }) => {
       await page.goto(`${baseURL}${path}`, { waitUntil: 'networkidle' });
@@ -114,11 +122,11 @@ publicRoutes.forEach(({ path, name }) => {
 // ============================================================================
 
 const protectedRoutes = [
-  { path: '/backup-management', name: 'Backup Management', roles: ['user'] },
+  { path: '/backup-management', name: 'Backup Management', roles: ['admin'] },
   { path: '/import-export', name: 'Import/Export', roles: ['user'] },
   { path: '/manage-categories', name: 'Manage Categories', roles: ['user'] },
   { path: '/manage-tags', name: 'Manage Tags', roles: ['user'] },
-  { path: '/profile', name: 'Profile', roles: ['user'] },
+  { path: '/auth/profile', name: 'Profile', roles: ['user'] },
   { path: '/admin/users', name: 'Admin Users', roles: ['admin'] },
 ];
 
@@ -172,13 +180,14 @@ protectedRoutes.forEach(({ path, name, roles }) => {
 // 3. FOCUS VISIBILITY TESTS - PUBLIC ROUTES
 // ============================================================================
 
-test.describe('@a11y-keyboard Focus Visibility - Home and Login', () => {
+test.describe('@regression-a11y @a11y-keyboard Focus Visibility - Home and Login', () => {
   const publicFocusRoutes = [
     { path: '/', name: 'Home' },
     { path: '/auth/login', name: 'Login' },
   ];
 
   publicFocusRoutes.forEach(({ path, name }) => {
+    const test = path === '/' ? homeTest : baseTest;
     test.describe(`${name} (${path})`, () => {
       test.beforeEach(async ({ page }) => {
         await page.goto(`${baseURL}${path}`, { waitUntil: 'networkidle' });
@@ -257,7 +266,7 @@ authenticatedUserTest.describe('@a11y-keyboard Focus Visibility - Authenticated 
   const protectedFocusRoutes = [
     { path: '/manage-categories', name: 'Categories' },
     { path: '/manage-tags', name: 'Tags' },
-    { path: '/profile', name: 'Profile' },
+    { path: '/auth/profile', name: 'Profile' },
   ];
 
   protectedFocusRoutes.forEach(({ path, name }) => {
@@ -812,20 +821,20 @@ authenticatedUserTest.describe('@a11y-keyboard Workflow - Import/Export (Keyboar
   );
 });
 
-authenticatedUserTest.describe(
+authenticatedAdminTest.describe(
   '@a11y-keyboard Workflow - Backup Management (Keyboard Only)',
   () => {
-    authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
+    authenticatedAdminTest.beforeEach(async ({ authenticatedPage }) => {
       await authenticatedPage.goto(`${baseURL}/backup-management`, { waitUntil: 'networkidle' });
     });
 
-    authenticatedUserTest(
+    authenticatedAdminTest(
       'should navigate backup management with keyboard',
       async ({ authenticatedPage }) => {
         const buttons = authenticatedPage.locator('button').all();
 
         if ((await buttons).length === 0) {
-          authenticatedUserTest.skip();
+          authenticatedAdminTest.skip();
           return;
         }
 
@@ -851,7 +860,7 @@ authenticatedUserTest.describe('@a11y-keyboard Tab Order Consistency Cross-Page'
   authenticatedUserTest(
     'should maintain tab order consistency across authenticated routes',
     async ({ authenticatedPage }) => {
-      const routes = ['/manage-categories', '/manage-tags', '/profile'];
+      const routes = ['/manage-categories', '/manage-tags', '/auth/profile'];
 
       for (const route of routes) {
         await authenticatedPage.goto(`${baseURL}${route}`, { waitUntil: 'networkidle' });

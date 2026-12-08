@@ -14,13 +14,10 @@
  */
 
 import { expect } from '@playwright/test';
-import {
-  authenticatedAdminTest,
-  navigateToProtectedRoute,
-} from '../accessibility/fixtures/auth.js';
+import { test } from '../e2e/fixtures/auth';
+import { navigateToProtectedRoute } from '../accessibility/fixtures/auth.js';
 
 // Backup creation requires the admin role.
-const test = authenticatedAdminTest;
 
 test.describe('Backup management functional smoke tests', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {

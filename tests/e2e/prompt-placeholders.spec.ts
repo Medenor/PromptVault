@@ -2,25 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect, type Page, type Locator } from '@playwright/test';
-
-const TEST_ADMIN_USERNAME =
-  process.env.TEST_ADMIN_USERNAME ?? process.env.TEST_ADMIN_EMAIL ?? 'test_admin_ui@example.com';
-const TEST_ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD ?? 'TestAdmin@Pass123456';
-
-/** Logs in via the real login form (the prompt list requires an authenticated user). */
-async function login(page: Page): Promise<void> {
-  await page.goto('/auth/login', { waitUntil: 'networkidle' });
-  await page.locator('#username-or-email').fill(TEST_ADMIN_USERNAME);
-  await page.locator('#password').fill(TEST_ADMIN_PASSWORD);
-  await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        response.url().includes('/api/auth/login') && response.request().method() === 'POST'
-    ),
-    page.locator('button[type="submit"]').first().click(),
-  ]);
-}
+import { expect, type Page, type Locator } from '@playwright/test';
+import { test } from './fixtures/auth';
 
 async function openNewPromptForm(page: Page): Promise<void> {
   // The shell's New menu is visible at every width.
@@ -71,7 +54,6 @@ test.describe('Dynamic prompt placeholders', () => {
 
   test.beforeEach(async ({ context, page }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await login(page);
   });
 
   test('filling in all placeholder fields produces fully substituted clipboard text', async ({

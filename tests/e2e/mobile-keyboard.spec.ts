@@ -2,7 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './fixtures/auth';
 
 test.describe('Keyboard-safe prompt editor input (FR-005)', () => {
   test('viewport meta tag opts into interactive-widget=resizes-content', async ({ page }) => {

@@ -11,15 +11,9 @@ if (!baseURL) {
   throw new Error('ACCESSIBILITY_BASE_URL must be set for accessibility focus tests.');
 }
 
-const PUBLIC_ROUTES = ['/', '/auth/login', '/auth/register'];
-const USER_ROUTES = [
-  '/auth/profile',
-  '/import-export',
-  '/backup-management',
-  '/manage-categories',
-  '/manage-tags',
-];
-const ADMIN_ROUTES = ['/admin/users', '/admin/sessions'];
+const PUBLIC_ROUTES = ['/auth/login', '/auth/register'];
+const USER_ROUTES = ['/auth/profile', '/import-export', '/manage-categories', '/manage-tags'];
+const ADMIN_ROUTES = ['/backup-management', '/admin/users', '/admin/sessions'];
 
 async function assertVisibleFocusIndicator(page) {
   const focusState = await page.evaluate(() => {

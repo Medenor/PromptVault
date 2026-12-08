@@ -1,8 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './fixtures/auth';
 
 test.describe('Landmark Regions & ARIA Labels Verification', () => {
-  const baseURL = 'http://localhost:8003';
-
   const testPages = [
     { url: '/', name: 'Home Page' },
     { url: '/manage-categories', name: 'Manage Categories' },
@@ -16,7 +15,7 @@ test.describe('Landmark Regions & ARIA Labels Verification', () => {
 
   testPages.forEach(({ url, name }) => {
     test(`${name} has proper landmark regions`, async ({ page }) => {
-      await page.goto(`${baseURL}${url}`, { waitUntil: 'networkidle' });
+      await page.goto(url, { waitUntil: 'networkidle' });
 
       // Test header landmark
       const header = page.locator('header[role="banner"]');
@@ -37,7 +36,7 @@ test.describe('Landmark Regions & ARIA Labels Verification', () => {
     });
 
     test(`${name} has proper navigation aria-labels`, async ({ page }) => {
-      await page.goto(`${baseURL}${url}`, { waitUntil: 'networkidle' });
+      await page.goto(url, { waitUntil: 'networkidle' });
 
       // Find all nav elements
       const navs = page.locator('nav[aria-label]');

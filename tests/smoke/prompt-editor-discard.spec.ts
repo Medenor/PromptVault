@@ -3,10 +3,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, type Page } from '@playwright/test';
-import {
-  authenticatedUserTest as test,
-  navigateToProtectedRoute,
-} from '../accessibility/fixtures/auth.js';
+import { test } from '../e2e/fixtures/auth';
+import { navigateToProtectedRoute } from '../accessibility/fixtures/auth.js';
 
 const discardDialogName = 'Discard unsaved changes?';
 

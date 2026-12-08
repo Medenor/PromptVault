@@ -5,11 +5,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-dotenv.config();
+const disposable = process.env.E2E_DISPOSABLE === '1';
+if (!disposable) dotenv.config();
+const accessibilitySetup = disposable ? { dependencies: ['auth-setup'] } : {};
 
 /**
  * Playwright configuration for PromptVault accessibility and UI tests
@@ -28,15 +26,15 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
 
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
+  /* Surface failures on their first occurrence in the disposable suite. */
+  retries: !disposable && process.env.CI ? 2 : 0,
 
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  /* Keep database replacement and restore serial in the shared environment. */
+  workers: disposable || process.env.CI ? 1 : undefined,
 
   /* Reporter to use */
   reporter: [
-    ['html', { outputFolder: 'playwright-report' }],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['json', { outputFile: 'test-results/results.json' }],
     ['junit', { outputFile: 'test-results/junit.xml' }],
     ['list'],
@@ -47,8 +45,7 @@ export default defineConfig({
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: process.env.ACCESSIBILITY_BASE_URL ?? 'http://127.0.0.1:8003',
 
-    /* Collect trace when retrying the failed test. */
-    trace: 'on-first-retry',
+    trace: disposable ? 'retain-on-failure' : 'on-first-retry',
 
     /* Screenshot on failure */
     screenshot: 'only-on-failure',
@@ -62,8 +59,20 @@ export default defineConfig({
 
   /* Configure projects for major browsers */
   projects: [
+    { name: 'auth-setup', testDir: './tests/e2e/fixtures', testMatch: '**/auth.setup.ts' },
+    ...(disposable
+      ? [
+          {
+            name: 'e2e',
+            dependencies: ['auth-setup'],
+            testDir: './tests/journeys',
+            use: { ...devices['Desktop Chrome'] },
+          },
+        ]
+      : []),
     {
       name: 'chromium',
+      ...accessibilitySetup,
       testDir: './tests/accessibility',
       use: { ...devices['Desktop Chrome'] },
     },
@@ -71,18 +80,21 @@ export default defineConfig({
     /* Functional smoke tests (Phase 0c characterization safety net) */
     {
       name: 'smoke',
+      dependencies: ['auth-setup'],
       testDir: './tests/smoke',
       use: { ...devices['Desktop Chrome'] },
     },
 
     {
       name: 'firefox',
+      ...accessibilitySetup,
       testDir: './tests/accessibility',
       use: { ...devices['Desktop Firefox'] },
     },
 
     {
       name: 'webkit',
+      ...accessibilitySetup,
       testDir: './tests/accessibility',
       use: { ...devices['Desktop Safari'] },
     },
@@ -90,12 +102,14 @@ export default defineConfig({
     /* Test against mobile viewports */
     {
       name: 'Mobile Chrome',
+      ...accessibilitySetup,
       testDir: './tests/accessibility',
       use: { ...devices['Pixel 5'] },
     },
 
     {
       name: 'Mobile Safari',
+      ...accessibilitySetup,
       testDir: './tests/accessibility',
       use: { ...devices['iPhone 12'] },
     },
@@ -103,18 +117,21 @@ export default defineConfig({
     /* Mobile-responsive UI feature (004-mobile-responsive-ui) E2E suites */
     {
       name: 'mobile',
+      dependencies: ['auth-setup'],
       testDir: './tests/e2e',
       use: { ...devices['iPhone 14'] },
     },
 
     {
       name: 'iPhone 14',
+      dependencies: ['auth-setup'],
       testDir: './tests/e2e',
       use: { ...devices['iPhone 14'] },
     },
 
     {
       name: 'Pixel 7',
+      dependencies: ['auth-setup'],
       testDir: './tests/e2e',
       use: { ...devices['Pixel 7'] },
     },

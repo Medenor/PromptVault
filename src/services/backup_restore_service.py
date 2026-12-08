@@ -183,11 +183,17 @@ class BackupRestoreService:
                     resource_type="backup",
                     resource_id=backup_id,
                 )
+                # A snapshot predates the row for the backup itself. Restoring
+                # it can therefore remove the referenced row. Preserve the ID
+                # in the audit detail rather than violating the foreign key.
+                with get_db_session() as session:
+                    backup_exists = session.get(Backup, backup_id) is not None
                 audit_service.log(
                     operation="backup.restore",
                     outcome="success",
-                    backup_id=backup_id,
+                    backup_id=backup_id if backup_exists else None,
                     performed_by=created_by or get_current_user(),
+                    detail=None if backup_exists else {"backup_id": backup_id},
                 )
             else:
                 audit_service.log(

@@ -33,15 +33,19 @@ import {
   captureNormalState,
   captureFocusState,
 } from './utils/index.js';
-import { authenticatedUserTest } from './fixtures/auth.js';
+import { authenticatedUserTest, navigateToProtectedRoute } from './fixtures/auth.js';
 
-const test = authenticatedUserTest;
+const test = authenticatedUserTest.extend({
+  page: async ({ authenticatedPage }, use) => {
+    await use(authenticatedPage);
+  },
+});
 
 // Define test suites organized by feature
 test.describe('@regression-a11y Main Page Accessibility Tests', () => {
   test.beforeEach(async ({ page }) => {
     // Navigate to the main page
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await navigateToProtectedRoute(page, '/');
   });
 
   // ============================================================================
@@ -842,7 +846,7 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
       await page.setViewportSize({ width: 375, height: 667 });
 
       // Navigate to main page
-      await page.goto('/', { waitUntil: 'networkidle' });
+      await navigateToProtectedRoute(page, '/');
 
       // Test essential accessibility features
       const skipLinks = await validateSkipLinks(page);
@@ -980,7 +984,7 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
 test.describe('@regression-a11y Main Page Accessibility - Authenticated User', () => {
   test.beforeEach(async ({ page }) => {
     // Navigate to main page (user should already be authenticated via fixture)
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await navigateToProtectedRoute(page, '/');
   });
 
   test('authenticated user menu should be accessible', async ({ page }) => {
