@@ -8,7 +8,7 @@
  * Functional smoke tests for the admin users page (/admin/users), backed by
  * admin-users.ts. tests/accessibility/admin-pages.spec.ts only checks a11y
  * structure of the existing (fixture) user table — it never creates a user.
- * These tests create a disposable test-only user, edit it, then delete it,
+ * These tests create a disposable test-only user, edit it, then deactivate it,
  * so the shared test accounts are never touched. Phase 0c safety net for the god-file refactor.
  */
 
@@ -29,14 +29,22 @@ async function createUser(page, { username, email, password = 'SmokeTest@Pass123
   await page.locator('#create-password').fill(password);
   await page.locator('#create-confirm-password').fill(password);
 
-  await Promise.all([
+  const [response] = await Promise.all([
     page.waitForResponse(
       (res) => res.url().includes('/api/admin/users') && res.request().method() === 'POST',
       { timeout: 15000 }
     ),
     page.locator('#create-user-submit-btn').click(),
   ]);
+  expect(response.status()).toBe(201);
+  const user = await response.json();
   await expect(page.locator('#create-user-modal')).toBeHidden({ timeout: 15000 });
+  return user.id;
+}
+
+async function deactivateUser(page, userId) {
+  const response = await page.request.delete(`/api/admin/users/${userId}`);
+  expect(response.ok()).toBe(true);
 }
 
 test.describe('Admin users functional smoke tests', () => {
@@ -57,17 +65,13 @@ test.describe('Admin users functional smoke tests', () => {
     const username = `smoke_user_${suffix}`;
     const email = `smoke_${suffix}@example.com`;
 
-    await createUser(page, { username, email });
-
-    const row = page.locator('#users-table-body tr', { hasText: username });
-    await expect(row).toHaveCount(1, { timeout: 10000 });
-
-    // Cleanup: delete the user we just created.
-    const deleteBtn = row.locator('button[data-action="delete-user"]');
-    await deleteBtn.click();
-    await expect(page.locator('#confirm-delete-modal')).toBeVisible();
-    await page.locator('#confirm-delete-btn').click();
-    await expect(row).toHaveCount(0, { timeout: 10000 });
+    const userId = await createUser(page, { username, email });
+    try {
+      const row = page.locator('#users-table-body tr', { hasText: username });
+      await expect(row).toHaveCount(1, { timeout: 10000 });
+    } finally {
+      await deactivateUser(page, userId);
+    }
   });
 
   test('editing a user role persists after reload', async ({ authenticatedPage: page }) => {
@@ -75,29 +79,26 @@ test.describe('Admin users functional smoke tests', () => {
     const username = `smoke_edit_${suffix}`;
     const email = `smoke_edit_${suffix}@example.com`;
 
-    await createUser(page, { username, email });
+    const userId = await createUser(page, { username, email });
+    try {
+      const row = page.locator('#users-table-body tr', { hasText: username });
+      await expect(row).toHaveCount(1, { timeout: 10000 });
 
-    const row = page.locator('#users-table-body tr', { hasText: username });
-    await expect(row).toHaveCount(1, { timeout: 10000 });
+      await row.locator('button[data-action="edit-user"]').click();
+      await expect(page.locator('#edit-user-modal')).toBeVisible();
 
-    await row.locator('button[data-action="edit-user"]').click();
-    await expect(page.locator('#edit-user-modal')).toBeVisible();
+      await page.locator('#edit-role').selectOption('editor');
+      await page.locator('#save-user-btn').click();
+      await expect(page.locator('#edit-user-modal')).toBeHidden({ timeout: 10000 });
 
-    await page.locator('#edit-role').selectOption('editor');
-    await page.locator('#save-user-btn').click();
-    await expect(page.locator('#edit-user-modal')).toBeHidden({ timeout: 10000 });
+      await navigateToProtectedRoute(page, '/admin/users');
+      await page.waitForLoadState('networkidle');
 
-    await navigateToProtectedRoute(page, '/admin/users');
-    await page.waitForLoadState('networkidle');
-
-    const reloadedRow = page.locator('#users-table-body tr', { hasText: username });
-    await expect(reloadedRow).toContainText(/editor/i, { timeout: 10000 });
-
-    // Cleanup: delete the user we just created.
-    await reloadedRow.locator('button[data-action="delete-user"]').click();
-    await expect(page.locator('#confirm-delete-modal')).toBeVisible();
-    await page.locator('#confirm-delete-btn').click();
-    await expect(reloadedRow).toHaveCount(0, { timeout: 10000 });
+      const reloadedRow = page.locator('#users-table-body tr', { hasText: username });
+      await expect(reloadedRow).toContainText(/editor/i, { timeout: 10000 });
+    } finally {
+      await deactivateUser(page, userId);
+    }
   });
 
   test('creating a user with an invalid email shows a validation error', async ({

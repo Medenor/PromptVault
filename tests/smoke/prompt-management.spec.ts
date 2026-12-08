@@ -82,7 +82,7 @@ test.describe('Prompt management functional smoke tests', () => {
     await page.locator('#search-input').clear();
   });
 
-  test('deleting a prompt removes it from the list', async ({ authenticatedPage: page }) => {
+  test('moving a prompt to trash removes it from the list', async ({ authenticatedPage: page }) => {
     const title = uniqueTitle('Smoke Delete Prompt');
 
     await page.locator('#new-menu-btn').click();
@@ -104,7 +104,7 @@ test.describe('Prompt management functional smoke tests', () => {
     const dialog = page.locator('[role="dialog"]:visible').last();
     await expect(dialog).toBeVisible({ timeout: 5000 });
     await dialog
-      .getByRole('button', { name: /delete/i })
+      .getByRole('button', { name: /move to trash/i })
       .last()
       .click();
 
