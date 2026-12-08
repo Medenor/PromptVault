@@ -7,6 +7,8 @@ sidebar_position: 2
 
 PromptVault inclut des fonctions de sauvegarde et de restauration pour les copies planifiées, la vérification d'intégrité, le chiffrement et le stockage cloud optionnel. Une sauvegarde aide à récupérer des données ; un export ne la remplace pas lorsque vous devez préserver les droits de partage.
 
+Les nouvelles sauvegardes de l’application excluent la corbeille ainsi que ses versions, fichiers et autorisations de partage. Cela vaut pour les sauvegardes manuelles, planifiées et préalables à une opération. Les anciennes archives et les instantanés externes gardent leur contenu d’origine.
+
 ## Sauvegardes planifiées {#scheduled-backups}
 
 Les administrateurs configurent les sauvegardes automatiques depuis la page Sauvegardes (**Paramètres**, puis **Sauvegardes**). Choisissez une fréquence quotidienne, hebdomadaire ou mensuelle, ainsi qu'une heure, puis activez la planification. Si une sauvegarde planifiée doit démarrer alors qu'une autre est déjà en cours, PromptVault ignore la nouvelle exécution et enregistre cette décision.
@@ -30,6 +32,8 @@ Les identifiants du fournisseur cloud (clé d'accès / clé secrète) sont chiff
 ## Aperçu de restauration et restauration sélective {#restore-preview-and-selective-restore}
 
 Avant d'appliquer une restauration, consultez l'aperçu : il liste les prompts qui seront ajoutés, modifiés ou supprimés. Sélectionnez uniquement les prompts à restaurer, ou restaurez la sauvegarde complète. N'appliquez pas la restauration avant de comprendre les changements listés.
+
+Avec PostgreSQL, la restauration d'une sauvegarde antérieure à la corbeille la met d'abord à niveau dans une base temporaire. Le rôle de base de données doit disposer du privilège `CREATEDB` ; sans lui, la restauration s'arrête et vos données actuelles restent inchangées.
 
 ## Rétention {#retention}
 

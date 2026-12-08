@@ -25,13 +25,15 @@ from src.db.repositories.tag_repository import TagRepository
 from src.db.repositories.version_repository import VersionRepository
 from src.db.session import get_db
 from src.services.exceptions import ShareGrantError
-from src.services.skills.skill_service import prepare_skill_deleted_audit
+from src.services.trash_service import InvalidTrashTargets, TrashService
 from src.web.dependencies.auth import (
     get_admin_or_bypass,
     get_current_user_or_default,
     get_current_user_or_none,
     get_optional_user,
+    get_user_or_bypass,
 )
+from src.web.dependencies.trash_session import issue_trash_binding
 from src.web.middleware.rate_limit import bulk_limit, limiter, write_limit
 from src.web.models.requests import (
     BulkDeleteRequest,
@@ -49,6 +51,7 @@ from src.web.routers.prompts_shared import (
     effective_permission,
     reject_if_skill,
 )
+from src.web.routers.trash_router import UNDO_HEADER, commit_trash_mutation
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -527,20 +530,10 @@ async def bulk_delete_prompts(
     response: Response,
     body: BulkDeleteRequest,
     admin: User | None = Depends(get_admin_or_bypass),
+    binding: str | None = Depends(issue_trash_binding),
     db: Session = Depends(get_db),
 ):
-    """Bulk delete prompts (admin only).
-
-    Args:
-        body: Request body with prompt IDs
-        admin: Authenticated admin user (None in anonymous mode)
-        db: Database session
-
-    Returns:
-        dict: Statistics on deletion results
-    """
-    prompt_repo = PromptRepository(db)
-
+    """Move a complete selection to Trash in one transaction."""
     backup_id = None
     try:
         from src.web import app as web_app
@@ -552,53 +545,25 @@ async def bulk_delete_prompts(
                 created_by=admin.username if admin else "anonymous",
             )
     except Exception:
-        backup_id = None
+        logger.exception("Backup before moving a selection to Trash failed")
 
-    deleted_count = 0
-    failed_count = 0
-    failed_ids = []
-    pending_audits = []
-
-    for prompt_id in body.prompt_ids:
-        try:
-            # Check if prompt exists
-            prompt = prompt_repo.get_by_id(prompt_id)
-            if prompt:
-                emit_audit = prepare_skill_deleted_audit(
-                    prompt, actor=admin.username if admin else None
-                )
-                prompt_repo.delete(prompt_id)
-                pending_audits.append(emit_audit)
-                deleted_count += 1
-            else:
-                failed_count += 1
-                failed_ids.append(prompt_id)
-        except Exception as e:
-            logger.error(f"Failed to delete prompt {prompt_id}: {str(e)}")
-            failed_count += 1
-            failed_ids.append(prompt_id)
-
-    db.commit()
-
-    # Skill audit events are written only after the commit (FR-025a).
-    for emit_audit in pending_audits:
-        emit_audit()
-
-    # Log action
-    _log_prompt_action(
-        "BULK_DELETE_PROMPTS",
-        0,  # No specific prompt ID
-        admin.id if admin else None,
-        admin.username if admin else "anonymous",
-        f"deleted={deleted_count}, failed={failed_count}",
-    )
-
+    try:
+        operation_id = TrashService(db).move(body.prompt_ids, admin, binding)
+    except InvalidTrashTargets as exc:
+        db.rollback()
+        return JSONResponse(
+            status_code=422,
+            content={"error": "Validation failed", "invalid_ids": exc.invalid_ids},
+        )
+    commit_trash_mutation(db)
+    response.headers[UNDO_HEADER] = operation_id
     return {
         "success": True,
-        "deleted_count": deleted_count,
-        "failed_count": failed_count,
-        "failed_ids": failed_ids,
+        "deleted_count": len(body.prompt_ids),
+        "failed_count": 0,
+        "failed_ids": [],
         "backup_id": backup_id,
+        "operation_id": operation_id,
     }
 
 
@@ -633,51 +598,24 @@ async def delete_prompt(
     prompt_id: int,
     request: Request,
     response: Response,
-    user: User = Depends(get_current_user_or_default),
+    user: User | None = Depends(get_user_or_bypass),
+    binding: str | None = Depends(issue_trash_binding),
     db: Session = Depends(get_db),
 ):
-    """Delete a prompt (owner or admin).
-
-    Args:
-        prompt_id: Prompt ID
-        user: Authenticated user
-        db: Database session
-
-    Returns:
-        dict: Success response
-
-    Raises:
-        HTTPException: 404 if not found, 403 if not authorized
-    """
-    prompt_repo = PromptRepository(db)
-
-    # Get prompt
-    existing_prompt = prompt_repo.get_by_id(prompt_id)
-    if not existing_prompt:
+    """Move a prompt to Trash as its owner or an administrator."""
+    service = TrashService(db)
+    service.prompts.lock_for_trash_write()
+    items = service.prompts.lock_trash_targets([prompt_id], in_trash=False)
+    if not items:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Prompt with ID {prompt_id} not found",
         )
-
-    check_prompt_ownership(existing_prompt, user)
-
-    # A skill is audited as skill.delete (FR-025a); prompts are unaffected.
-    emit_audit = prepare_skill_deleted_audit(existing_prompt, actor=user.username)
-
-    # Delete prompt (cascade deletes versions, tags associations)
-    prompt_repo.delete(prompt_id)
-    db.commit()
-    emit_audit()
-
-    # Log action
-    _log_prompt_action(
-        "DELETE_PROMPT",
-        prompt_id,
-        user.id,
-        user.username,
-        f"title='{existing_prompt.title}'",
-    )
-
+    if user is not None:
+        check_prompt_ownership(items[0], user)
+    operation_id = service.stage_move(items, user, binding)
+    commit_trash_mutation(db)
+    response.headers[UNDO_HEADER] = operation_id
     return {"success": True}
 
 

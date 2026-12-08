@@ -15,6 +15,7 @@
 
 import { createModal } from '@components';
 import { t } from '@/utils/i18n';
+import { notifyTrashMove } from '@/app/trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
 import { createFocusTrap } from '@/utils/keyboard-nav';
 import { showNotification } from '@/utils/notifications';
@@ -253,16 +254,15 @@ export function openSkillDetail(
 
   async function confirmAndDelete(skill: SkillDetail): Promise<void> {
     const confirmed = await confirmAsync({
-      title: t('skills.delete.confirmTitle'),
-      message: t('skills.delete.confirmPermanent'),
-      confirmLabel: t('skills.delete.confirmButton'),
+      title: t('trash.move'),
+      message: t('trash.moveConfirmation'),
+      confirmLabel: t('trash.move'),
       cancelLabel: t('skills.edit.cancel'),
     });
     if (!confirmed) return;
     try {
-      await deleteSkill(skill.id);
-      // Deleting a skill is permanent: no undo toast is offered (FR-023).
-      showNotification(t('skills.delete.success'), 'success');
+      const operationId = await deleteSkill(skill.id);
+      notifyTrashMove(operationId, changed);
       close();
       changed();
     } catch {

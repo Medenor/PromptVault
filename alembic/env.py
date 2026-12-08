@@ -4,33 +4,12 @@
 
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import engine_from_config, pool
 
+import src.db.models  # noqa: F401 -- register ORM models for autogenerate
 from alembic import context
-
-# Import PromptVault database configuration and models
-from src.db.config import db_settings
 from src.db.base import Base
-
-# Import all models to ensure they're registered with Base.metadata
-# This is critical for autogenerate to detect all tables
-from src.db.models.user import User
-from src.db.models.user_session import UserSession
-from src.db.models.password_reset_token import PasswordResetToken
-from src.db.models.category import Category
-from src.db.models.tag import Tag
-from src.db.models.prompt import Prompt
-from src.db.models.prompt_share import PromptShare
-from src.db.models.prompt_version import PromptVersion
-from src.db.models.prompt_branch import PromptBranch
-from src.db.models.backup import Backup
-from src.db.models.backup_schedule import BackupSchedule
-from src.db.models.backup_storage_provider import BackupStorageProvider
-from src.db.models.backup_audit_log import AuditLogEntry
-from src.db.models.encryption_key_config import EncryptionKeyConfig
-from src.db.models.undo_operation import UndoOperation
-from src.db.models.associations import prompt_tags
+from src.db.config import db_settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -41,8 +20,9 @@ config = context.config
 config.set_main_option("sqlalchemy.url", db_settings.sqlalchemy_url)
 
 # Interpret the config file for Python logging.
-# This line sets up loggers basically.
-if config.config_file_name is not None:
+# This line sets up loggers basically. Skip it when the running app supplies a
+# connection: fileConfig would replace its handlers and disable its loggers.
+if config.config_file_name is not None and "connection" not in config.attributes:
     fileConfig(config.config_file_name)
 
 # Set target_metadata for autogenerate support
@@ -86,6 +66,15 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
+    supplied_connection = config.attributes.get("connection")
+    if supplied_connection is not None:
+        context.configure(
+            connection=supplied_connection, target_metadata=target_metadata
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+        return
+
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
@@ -93,9 +82,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

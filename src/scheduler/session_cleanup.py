@@ -23,7 +23,7 @@ Example:
 
 import logging
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 
 from apscheduler.job import Job
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -70,6 +70,7 @@ class SessionCleanupScheduler:
         config: AuthConfig | None = None,
         cleanup_interval_hours: int = DEFAULT_CLEANUP_INTERVAL_HOURS,
         batch_size: int = DEFAULT_BATCH_SIZE,
+        trash_cleanup: Callable[[], int] | None = None,
     ):
         """Initialize the session cleanup scheduler.
 
@@ -83,6 +84,7 @@ class SessionCleanupScheduler:
         self.config = config or AuthConfig()
         self.cleanup_interval_hours = cleanup_interval_hours
         self.batch_size = batch_size
+        self.trash_cleanup = trash_cleanup
         self.is_running = False
         self.current_job: Job | None = None
 
@@ -119,6 +121,14 @@ class SessionCleanupScheduler:
                 name="Clean up expired sessions",
                 replace_existing=True,
             )
+            if self.trash_cleanup is not None:
+                self.scheduler.add_job(
+                    self.trash_cleanup,
+                    IntervalTrigger(days=1, timezone=UTC),
+                    id="trash-cleanup",
+                    replace_existing=True,
+                    next_run_time=datetime.now(UTC),
+                )
             self.is_running = True
 
             logger.info(

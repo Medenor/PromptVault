@@ -27,7 +27,9 @@ Chaque modification enregistre automatiquement la version numérotée suivante. 
 
 ## Supprimer un prompt {#deleting-a-prompt}
 
-Supprimer un prompt effectue une suppression douce : le prompt disparaît de la grille, mais ses données et l'intégralité de son historique de versions sont conservées plutôt que détruites, ce qui rend une récupération toujours possible. Seul le propriétaire du prompt ou un administrateur peut le supprimer.
+Mettre un prompt ou un skill à la corbeille le masque dans les vues actives et conserve son historique, ses fichiers et ses autorisations de partage. Utilisez **Annuler** après l’action ou ouvrez **Paramètres → Corbeille** pour le restaurer.
+
+La suppression automatique peut intervenir après 30 jours. **Supprimer définitivement** efface immédiatement l’élément, ses versions, ses fichiers et ses autorisations de partage après confirmation. Chaque propriétaire gère ses éléments, les administrateurs les gèrent tous et, lorsque l’authentification est désactivée, tout utilisateur peut gérer la corbeille.
 
 ## Mise en favori {#favoriting}
 

@@ -325,6 +325,7 @@ class TestSettingsMenu:
         assert [a.get("href") for a in menu.find_all("a")] == [
             "/manage-categories",
             "/manage-tags",
+            "/?open=trash",
             "/import-export",
             "/backup-management",
             "/auth/profile",

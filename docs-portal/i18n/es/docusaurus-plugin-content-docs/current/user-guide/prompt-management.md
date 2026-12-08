@@ -27,7 +27,9 @@ Cada edición guarda la siguiente versión numerada automáticamente. Usa **¿Qu
 
 ## Eliminar un prompt {#deleting-a-prompt}
 
-Eliminar un prompt es un borrado suave: el prompt se oculta de la cuadrícula, pero sus datos y todo su historial de versiones se conservan en lugar de destruirse por completo, de modo que la recuperación sigue siendo posible. Solo el propietario del prompt o un administrador pueden eliminarlo.
+Mover un prompt o un skill a la papelera lo oculta de las vistas activas y conserva su historial, archivos y permisos de uso compartido. Usa **Deshacer** después de moverlo o abre **Configuración → Papelera** para restaurarlo.
+
+Los elementos pueden eliminarse automáticamente después de 30 días. **Eliminar definitivamente** borra el elemento, sus versiones, archivos y permisos en cuanto confirmas. Los propietarios pueden gestionar sus elementos, los administradores pueden gestionarlos todos y, si la autenticación está desactivada, cualquier usuario puede gestionar la papelera.
 
 ## Marcar como favorito {#favoriting}
 

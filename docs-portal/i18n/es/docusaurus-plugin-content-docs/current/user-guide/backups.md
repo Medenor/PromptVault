@@ -7,6 +7,8 @@ sidebar_position: 2
 
 PromptVault incluye funciones de copia de seguridad y restauración para copias programadas, verificación de integridad, cifrado y almacenamiento opcional en la nube. Una copia de seguridad ayuda a recuperar datos; una exportación no la sustituye cuando se deben conservar los permisos de compartición.
 
+Las nuevas copias de seguridad de la aplicación excluyen la papelera y sus versiones, archivos y permisos. Esto se aplica a las copias manuales, programadas y previas a una operación. Los archivos antiguos y las instantáneas externas conservan su contenido original.
+
 ## Copias de seguridad programadas {#scheduled-backups}
 
 Los administradores configuran las copias de seguridad automáticas desde la página Copias de seguridad (**Ajustes**, luego **Copias de seguridad**). Elija una programación diaria, semanal o mensual y una hora; después active la programación. Si una copia programada se iniciara mientras otra sigue en ejecución, PromptVault omite la nueva ejecución y registra esa decisión.
@@ -30,6 +32,8 @@ Las credenciales del proveedor de la nube (clave de acceso/clave secreta) se cif
 ## Vista previa de restauración y restauración selectiva {#restore-preview-and-selective-restore}
 
 Antes de aplicar una restauración, revise la vista previa: enumera los prompts que se añadirán, actualizarán o eliminarán. Seleccione solo los prompts que pretende restaurar, o restaure la copia de seguridad completa. No aplique la restauración hasta entender los cambios indicados.
+
+En PostgreSQL, la restauración de una copia de seguridad anterior a la papelera primero la actualiza en una base de datos temporal. El rol de la base de datos necesita el privilegio `CREATEDB`; sin él, la restauración se detiene y sus datos actuales no cambian.
 
 ## Retención {#retention}
 

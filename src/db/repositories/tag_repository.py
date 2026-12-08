@@ -115,12 +115,14 @@ class TagRepository(BaseRepository[Tag]):
         from src.db.models.associations import prompt_tags
 
         results = (
-            self.session.query(
-                Tag, func.count(prompt_tags.c.prompt_id).label("usage_count")
-            )
+            self.session.query(Tag, func.count(Prompt.id).label("usage_count"))
             .outerjoin(prompt_tags, prompt_tags.c.tag_id == Tag.id)
+            .outerjoin(
+                Prompt,
+                (Prompt.id == prompt_tags.c.prompt_id) & Prompt.trashed_at.is_(None),
+            )
             .group_by(Tag.id)
-            .order_by(func.count(prompt_tags.c.prompt_id).desc(), Tag.name)
+            .order_by(func.count(Prompt.id).desc(), Tag.name)
             .all()
         )
 
@@ -165,8 +167,9 @@ class TagRepository(BaseRepository[Tag]):
         from src.db.models.associations import prompt_tags
 
         return (
-            self.session.query(prompt_tags)
-            .filter(prompt_tags.c.tag_id == tag_id)
+            self.session.query(Prompt.id)
+            .join(prompt_tags, prompt_tags.c.prompt_id == Prompt.id)
+            .filter(prompt_tags.c.tag_id == tag_id, Prompt.trashed_at.is_(None))
             .count()
         )
 
@@ -200,7 +203,7 @@ class TagRepository(BaseRepository[Tag]):
         results = (
             self.session.query(Prompt.id)
             .outerjoin(prompt_tags, Prompt.id == prompt_tags.c.prompt_id)
-            .filter(prompt_tags.c.tag_id.is_(None))
+            .filter(prompt_tags.c.tag_id.is_(None), Prompt.trashed_at.is_(None))
             .all()
         )
         return [row[0] for row in results]
@@ -212,7 +215,7 @@ class TagRepository(BaseRepository[Tag]):
         return (
             self.session.query(Prompt.id, Prompt.title)
             .outerjoin(prompt_tags, Prompt.id == prompt_tags.c.prompt_id)
-            .filter(prompt_tags.c.tag_id.is_(None))
+            .filter(prompt_tags.c.tag_id.is_(None), Prompt.trashed_at.is_(None))
             .all()
         )
 
@@ -292,3 +295,26 @@ class TagRepository(BaseRepository[Tag]):
                 merged += 1
 
         return merged
+
+    def co_occurrence(self, limit: int = 50) -> list[dict[str, str | int]]:
+        """Most frequent pairs of tags used together by active items."""
+        from collections import Counter
+        from itertools import combinations
+
+        from sqlalchemy.orm import joinedload
+
+        prompts = (
+            self.session.query(Prompt)
+            .filter(Prompt.trashed_at.is_(None))
+            .options(joinedload(Prompt.tags))
+            .all()
+        )
+        counts = Counter(
+            pair
+            for prompt in prompts
+            for pair in combinations(sorted({tag.name for tag in prompt.tags}), 2)
+        )
+        return [
+            {"tag_a": left, "tag_b": right, "count": count}
+            for (left, right), count in counts.most_common(limit)
+        ]

@@ -27,7 +27,9 @@ Jede Bearbeitung speichert automatisch die nächste nummerierte Version. Unter *
 
 ## Einen Prompt löschen {#deleting-a-prompt}
 
-Das Löschen eines Prompts ist ein weiches Löschen: Der Prompt wird aus dem Raster ausgeblendet, aber seine Daten und der vollständige Versionsverlauf bleiben erhalten, statt endgültig zerstört zu werden, sodass eine Wiederherstellung weiterhin möglich bleibt. Nur der Eigentümer des Prompts oder ein Administrator kann ihn löschen.
+Wenn du einen Prompt oder Skill in den Papierkorb verschiebst, verschwindet er aus den aktiven Ansichten. Verlauf, Dateien und Freigaben bleiben erhalten. Wähle **Rückgängig** oder öffne **Einstellungen → Papierkorb**, um ihn wiederherzustellen.
+
+Nach 30 Tagen können Einträge automatisch gelöscht werden. **Endgültig löschen** entfernt den Eintrag, seine Versionen, Dateien und Freigaben sofort nach der Bestätigung. Eigentümer verwalten ihre eigenen Einträge, Administratoren alle Einträge. Ohne Authentifizierung kann jeder den Papierkorb verwalten.
 
 ## Favorisieren {#favoriting}
 

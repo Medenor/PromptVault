@@ -50,7 +50,7 @@ Text files are shown as read-only text. Binary files show their size and a downl
 
 - **Edit details** changes the title, category, tags, note and favorite. The files are not touched, and no version history is created.
 - **Replace files** uploads a new archive. The title, note, tags, category and favorite are kept; the description and identifier come from the new `SKILL.md`. If the new archive is rejected, the skill stays exactly as it was.
-- **Delete skill** removes the skill and all of its files for good. This cannot be undone, so you are asked to confirm first.
+- **Delete skill** moves the skill and all of its files to Trash. Choose **Undo** in the notification or restore it from **Settings → Trash**.
 
 ## Search, backups and what skills do not do {#search-backups-and-what-skills-do-not-do}
 

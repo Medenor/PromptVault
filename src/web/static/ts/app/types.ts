@@ -68,13 +68,7 @@ export interface VersionSortItem {
   number: number;
 }
 
-export interface BulkDeleteResponse {
-  success: boolean;
-  deleted_count: number;
-  failed_count: number;
-  failed_ids: number[];
-  detail?: string;
-}
+export type { BulkDeleteResponse } from '@/types/api/responses';
 
 export type PromptId = string;
 

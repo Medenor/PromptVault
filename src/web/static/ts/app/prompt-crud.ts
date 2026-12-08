@@ -7,8 +7,9 @@
 import type { PromptResponse } from '@/types';
 import { deleteSkill, isSkillItem, updateSkill } from '@/skills/skill-api';
 import { t, tUnsafe } from '@/utils/i18n';
-import { apiFetch, apiGet } from '@/utils/api';
+import { apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
+import { notifyTrashMove } from './trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
 import {
   detectPlaceholders,
@@ -511,40 +512,26 @@ export async function editPrompt(id: PromptId): Promise<void> {
 export async function deletePrompt(id: PromptId): Promise<void> {
   if (!guardOnlineOnly()) return;
 
-  // A skill is deleted permanently (no undo), so it gets its own wording
-  // (FR-023) and goes through the skills endpoint.
   const cached = promptCache[id];
   const isSkill = cached !== undefined && isSkillItem(cached);
-
-  const confirmed = await confirmAsync(
-    isSkill
-      ? {
-          title: t('skills.delete.confirmTitle'),
-          message: t('skills.delete.confirmPermanent'),
-          confirmLabel: t('skills.delete.confirmButton'),
-          cancelLabel: t('actions.cancel') || 'Cancel',
-        }
-      : {
-          title: t('actions.confirmDelete') || 'Confirm',
-          message: t('messages.confirmDelete') || 'Are you sure?',
-          confirmLabel: t('actions.delete') || 'Delete',
-          cancelLabel: t('actions.cancel') || 'Cancel',
-        }
-  );
+  const confirmed = await confirmAsync({
+    title: t('trash.move'),
+    message: t('trash.moveConfirmation'),
+    confirmLabel: t('trash.move'),
+    cancelLabel: t('actions.cancel'),
+  });
   if (!confirmed) return;
 
   try {
-    if (isSkill) {
-      await deleteSkill(parseInt(id, 10));
-    } else {
-      await apiFetch<void>(`/api/prompts/${id}`, { method: 'DELETE' });
-    }
-    // If we get here, delete succeeded (apiFetch throws on error)
+    const operationId = isSkill
+      ? await deleteSkill(parseInt(id, 10))
+      : (await apiDeleteWithHeaders(`/api/prompts/${id}`)).get('X-Undo-Operation-Id');
     const callbacks = requireCallbacks();
-    // Preserve filter state when refreshing the list
-    void callbacks.loadPrompts();
-    void loadAvailableTags(); // Refresh tag counts for autocomplete
-    void callbacks.loadTags(); // Refresh sidebar tag list
+    const refresh = async (): Promise<void> => {
+      await Promise.all([callbacks.loadPrompts(), loadAvailableTags(), callbacks.loadTags()]);
+    };
+    notifyTrashMove(operationId, refresh);
+    await refresh();
   } catch (error) {
     reportAppIssue('deletePrompt', error, { promptId: id });
     showNotification(t('messages.error'), 'error');

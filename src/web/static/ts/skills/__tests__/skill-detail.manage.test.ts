@@ -185,9 +185,9 @@ describe('replace files', () => {
 });
 
 describe('delete', () => {
-  it('asks for a permanent-deletion confirmation, deletes, and offers no undo', async () => {
+  it('moves a skill to Trash and offers one Undo', async () => {
     confirmMock.mockResolvedValue(true);
-    deleteSkillMock.mockResolvedValue(undefined);
+    deleteSkillMock.mockResolvedValue('undo-7');
     const onChanged = vi.fn();
     openSkillDetail(7, { initial: skill(), onChanged });
     q('.skill-delete-btn').click();
@@ -195,16 +195,17 @@ describe('delete', () => {
 
     expect(confirmMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'skills.delete.confirmTitle',
-        message: 'skills.delete.confirmPermanent',
-        confirmLabel: 'skills.delete.confirmButton',
+        title: 'trash.move',
+        message: 'trash.moveConfirmation',
+        confirmLabel: 'trash.move',
       })
     );
     expect(deleteSkillMock).toHaveBeenCalledWith(7);
     expect(notifyMock).toHaveBeenCalledTimes(1);
-    expect(notifyMock).toHaveBeenCalledWith('skills.delete.success', 'success');
-    // No undo action is passed to the notification (FR-023).
-    expect(notifyMock.mock.calls[0]).toHaveLength(2);
+    expect(notifyMock).toHaveBeenCalledWith('trash.moved', 'success', 12_000, {
+      label: 'trash.undo',
+      run: expect.any(Function),
+    });
     expect(document.querySelector('.skill-detail-overlay')).toBeNull();
     expect(onChanged).toHaveBeenCalledTimes(1);
   });

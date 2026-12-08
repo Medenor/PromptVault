@@ -44,6 +44,7 @@ import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, searchState } from './prompt-filters';
 import { applyLibraryView, initLibraryViewTitle } from './library-view';
+import { openTrashView } from './trash-view';
 import { setPromptElementHandlers } from './prompt-card';
 import {
   clearAllFilters,
@@ -584,19 +585,6 @@ function setupEventListeners(): void {
     showKeyboardShortcutsHelpModal();
   });
 
-  // Button keyboard activation (Enter and Space keys)
-  // Enables keyboard accessibility for all buttons across the application
-  document.addEventListener('keydown', (e) => {
-    if (document.activeElement instanceof HTMLButtonElement) {
-      const button = document.activeElement;
-      // Enter and Space keys should activate buttons (standard keyboard behavior)
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        button.click();
-      }
-    }
-  });
-
   // Add tooltips
   addTooltips();
 
@@ -738,6 +726,14 @@ initI18n(() => {
     updateStaticTranslations();
     initLibraryViewTitle();
     void initializeApp();
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('open') === 'trash') {
+      url.searchParams.delete('open');
+      window.history.replaceState(window.history.state, '', url);
+      openTrashView(async () => {
+        await Promise.all([loadPrompts(), loadCategories(), loadAvailableTags(), loadTags()]);
+      });
+    }
   } catch (error) {
     reportAppIssue('initialize', error);
   }

@@ -13,7 +13,6 @@ file contents go straight into the database inside one transaction.
 """
 
 import re
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import IO, Any
@@ -35,6 +34,7 @@ from src.services.skills.errors import SkillArchiveError
 from src.services.skills.frontmatter import SkillMetadata, parse_skill_md
 from src.services.skills.markdown_renderer import render_instructions
 from src.services.skills.serializers import skill_file_entry, skill_summary_dict
+from src.services.trash_service import TrashService, publish_trash_audits
 from src.web.validators import (
     MAX_CATEGORY_LENGTH,
     MAX_NOTE_LENGTH,
@@ -107,39 +107,17 @@ def split_tags(tags: str | list[str] | None) -> list[str]:
     )
 
 
-def prepare_skill_deleted_audit(
-    prompt: Prompt, actor: str | None = None
-) -> Callable[[], None]:
-    """Capture the ``skill.delete`` audit event for a skill row about to be removed.
-
-    Used by every delete path (skill endpoint, ``DELETE /api/prompts/{id}`` and
-    bulk delete) so a skill is audited once however it is deleted (FR-025a).
-    The details are read now, while the row still exists, but nothing is logged
-    until the returned callable runs. Call it only after the transaction has
-    committed, so a failed commit never leaves a success event (FR-025a).
-
-    Returns a no-op for a prompt. File contents and names are never logged.
-    """
-    if prompt.item_type != "skill":
-        return lambda: None
+def skill_deletion_audit_fields(
+    prompt: Prompt, lifecycle_action: str
+) -> dict[str, Any]:
+    """Capture existing skill.delete metadata without file names or contents."""
     package = prompt.skill_package
-    resource_id = str(prompt.id)
-    identifier = package.skill_identifier if package else None
-    file_count = package.file_count if package else None
-    total_bytes = package.total_bytes if package else None
-
-    def emit() -> None:
-        logging_service.log_audit_event(
-            action="skill.delete",
-            resource_type="skill",
-            resource_id=resource_id,
-            actor=actor,
-            skill_identifier=identifier,
-            file_count=file_count,
-            total_bytes=total_bytes,
-        )
-
-    return emit
+    return {
+        "lifecycle_action": lifecycle_action,
+        "skill_identifier": package.skill_identifier if package else None,
+        "file_count": package.file_count if package else None,
+        "total_bytes": package.total_bytes if package else None,
+    }
 
 
 class SkillService:
@@ -511,14 +489,16 @@ class SkillService:
         )
         return detail
 
-    def delete_skill(self, skill_id: int, user: User | None) -> None:
-        """Delete a skill and, by cascade, its package and files (FR-023)."""
+    def delete_skill(
+        self, skill_id: int, user: User | None, binding: str | None = None
+    ) -> str:
+        """Move a skill to Trash with its package and files intact."""
         with get_db_session() as session:
+            service = TrashService(session)
+            service.prompts.lock_for_trash_write()
+            service.prompts.lock_trash_targets([skill_id], in_trash=False)
             prompt = self._load_skill(session, skill_id, user, "delete")
-            emit_audit = prepare_skill_deleted_audit(
-                prompt, actor=user.username if user else None
-            )
-            session.delete(prompt)
-
-        # Audit only once the transaction has committed (FR-025a).
-        emit_audit()
+            operation_id = service.stage_move([prompt], user, binding)
+        with get_db_session() as session:
+            publish_trash_audits(session)
+        return operation_id

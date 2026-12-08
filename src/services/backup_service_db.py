@@ -458,7 +458,3 @@ class BackupService:
     def _update_backup_record(self, backup_id: str, metadata: dict[str, Any]) -> None:
         """Update an existing backup record with refreshed metadata."""
         self._metadata_store.update_backup_record(backup_id, metadata)
-
-    def _get_prompt_count(self) -> int:
-        """Return the current count of prompts for backup metadata."""
-        return self._creation_service._get_prompt_count()

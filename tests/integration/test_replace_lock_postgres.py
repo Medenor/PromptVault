@@ -16,6 +16,7 @@ from src.db.models import Category, Prompt
 from src.db.repositories import prompt_repository
 from src.db.repositories.category_repository import CategoryRepository
 from src.db.repositories.prompt_repository import PromptRepository
+from src.services.trash_service import TrashService
 
 
 def _seed(db):
@@ -44,7 +45,18 @@ def _edit_with_new_category(db, category_id, prompt_id):
     CategoryRepository(db).get_or_create("new")
 
 
-@pytest.mark.parametrize("writer", [_delete_category, _edit_with_new_category])
+def _trash_prompt(db, category_id, prompt_id):
+    """Lock prompts before staging a reversible delete."""
+    service = TrashService(db)
+    service.prompts.lock_for_trash_write()
+    targets = service.prompts.lock_trash_targets([prompt_id], in_trash=False)
+    yield
+    service.stage_move(targets, None)
+
+
+@pytest.mark.parametrize(
+    "writer", [_delete_category, _edit_with_new_category, _trash_prompt]
+)
 def test_replacement_lock_does_not_deadlock_with_writers(postgres_db, writer):
     category_id, prompt_id = _seed(postgres_db)
     sessions = sessionmaker(bind=postgres_db.get_bind())

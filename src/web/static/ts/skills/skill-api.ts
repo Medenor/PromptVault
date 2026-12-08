@@ -12,7 +12,14 @@
  */
 
 import type { ItemResponse, SkillSummary } from '@/types';
-import { APIRequestError, apiDelete, apiGet, apiPatch, apiPostForm, apiPutForm } from '@/utils/api';
+import {
+  APIRequestError,
+  apiDeleteWithHeaders,
+  apiGet,
+  apiPatch,
+  apiPostForm,
+  apiPutForm,
+} from '@/utils/api';
 
 export type { SkillSummary };
 
@@ -152,6 +159,7 @@ export function replaceSkillArchive(id: number, file: File): Promise<SkillImport
 }
 
 /** Permanently delete a skill and its files. */
-export function deleteSkill(id: number): Promise<void> {
-  return apiDelete<void>(`/api/skills/${id}`);
+export async function deleteSkill(id: number): Promise<string | null> {
+  const headers = await apiDeleteWithHeaders(`/api/skills/${id}`);
+  return headers.get('X-Undo-Operation-Id');
 }

@@ -17,7 +17,7 @@ Before importing, identify the mode that matches your intended result. Choose **
 
 - **Append** — every prompt in the file is added, even if a prompt with the same title already exists (can create duplicates).
 - **Merge** — a prompt in the file is only added if no existing prompt already has that exact title; otherwise it's skipped.
-- **Replace** — your entire existing prompt library is cleared first, then every prompt in the file is added. PromptVault creates a backup before the import. Confirm that the backup completed before relying on it to recover the prior library.
+- **Replace** — active prompts move to Trash and every prompt in the file is added in the same operation. Skills and items already in Trash stay in place. PromptVault creates a backup before the import.
 
 ## Sharing State Is Not Portable {#sharing-state-is-not-portable}
 

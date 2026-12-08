@@ -106,6 +106,8 @@ class SharingRepository(BaseRepository[PromptShare]):
         """
         return (
             self.session.query(PromptShare)
+            .join(PromptShare.prompt)
+            .filter(Prompt.trashed_at.is_(None))
             .filter(PromptShare.prompt_id == prompt_id)
             .all()
         )
@@ -121,15 +123,21 @@ class SharingRepository(BaseRepository[PromptShare]):
         """
         return (
             self.session.query(PromptShare)
+            .join(PromptShare.prompt)
+            .filter(Prompt.trashed_at.is_(None))
             .filter(PromptShare.grantee_user_id == user_id)
             .all()
         )
 
     def count_all(self, *, item_type: str | None = None) -> int:
         """Count sharing grants, optionally restricted to one item type."""
-        query = self.session.query(PromptShare)
+        query = (
+            self.session.query(PromptShare)
+            .join(PromptShare.prompt)
+            .filter(Prompt.trashed_at.is_(None))
+        )
         if item_type is not None:
-            query = query.join(PromptShare.prompt).filter(Prompt.item_type == item_type)
+            query = query.filter(Prompt.item_type == item_type)
         return query.count()
 
     def permission_for(self, prompt_id: int, user_id: str) -> str | None:
@@ -146,6 +154,8 @@ class SharingRepository(BaseRepository[PromptShare]):
         """
         share = (
             self.session.query(PromptShare)
+            .join(PromptShare.prompt)
+            .filter(Prompt.trashed_at.is_(None))
             .filter(
                 PromptShare.prompt_id == prompt_id,
                 PromptShare.grantee_user_id == user_id,

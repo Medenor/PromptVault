@@ -76,6 +76,11 @@ class Prompt(Base):
         String(16), nullable=False, default="prompt", server_default="prompt"
     )
     user_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id"))
+    trashed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    trash_operation_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("trash_operations.id", name="fk_prompts_trash_operation_id"),
+    )
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
@@ -120,6 +125,7 @@ class Prompt(Base):
 
     # Composite indices for common query patterns
     __table_args__ = (
+        Index("idx_prompts_trash_purge", "trashed_at", "id"),
         Index("idx_prompts_title", "title"),
         Index("idx_prompts_category", "category_id"),
         Index("idx_prompts_user", "user_id"),

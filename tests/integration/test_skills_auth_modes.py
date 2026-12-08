@@ -81,7 +81,7 @@ class TestAuthEnabled:
         assert statuses["patch"] == 404
         assert statuses["replace"] == 404
         assert statuses["delete"] == 204  # administrators may delete any skill
-        assert skill_api.count_rows("skill_packages") == 0
+        assert skill_api.count_rows("skill_packages") == 1
 
     def test_admin_listing_includes_other_users_skills(
         self, skill_api, skill_admin, skill_other, owned_skill

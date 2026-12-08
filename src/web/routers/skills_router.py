@@ -34,8 +34,10 @@ from src.services.skills.skill_service import SkillLookupError, SkillService
 from src.web.dependencies.auth import (
     get_current_user_or_default,
     get_current_user_or_none,
+    get_user_or_bypass,
 )
 from src.web.dependencies.skill_upload import enforce_skill_upload_size
+from src.web.dependencies.trash_session import issue_trash_binding
 from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models.skill_requests import SkillUpdateRequest
 from src.web.models.skill_responses import (
@@ -43,6 +45,7 @@ from src.web.models.skill_responses import (
     SkillFileContentResponse,
     SkillImportResponse,
 )
+from src.web.routers.trash_router import UNDO_HEADER, invalidate_trash_views
 
 logger = logging.getLogger(__name__)
 
@@ -256,11 +259,16 @@ async def replace_skill_archive(
 )
 async def delete_skill(
     skill_id: int,
-    user: User = Depends(get_current_user_or_default),
+    response: Response,
+    user: User | None = Depends(get_user_or_bypass),
+    binding: str | None = Depends(issue_trash_binding),
 ):
-    """Permanently delete a skill and its files (not undoable)."""
+    """Move a skill and its files to Trash."""
     try:
-        _service().delete_skill(skill_id, user)
+        operation_id = _service().delete_skill(skill_id, user, binding)
     except SkillLookupError as exc:
         raise _not_found(exc) from exc
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    invalidate_trash_views()
+    response.status_code = status.HTTP_204_NO_CONTENT
+    response.headers[UNDO_HEADER] = operation_id
+    return response

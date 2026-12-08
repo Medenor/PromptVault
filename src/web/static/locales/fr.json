@@ -330,9 +330,9 @@
   },
   "bulkDelete": {
     "confirmTitle": "Confirmer la suppression groupée",
-    "confirmMessage": "Vous êtes sur le point de supprimer",
+    "confirmMessage": "Éléments sélectionnés",
     "prompts": "prompts",
-    "warningMessage": "Cette action créera une sauvegarde automatique, mais la suppression ne peut pas être annulée sans restaurer depuis la sauvegarde.",
+    "warningMessage": "Vous pouvez annuler cette action ou restaurer ces éléments depuis la corbeille dans les 30 jours.",
     "selectedCount": "{{count}} sélectionné(s)",
     "successMessage": "{{deleted}} prompt(s) supprimé(s) avec succès. {{failed}} échec(s).",
     "errorMessage": "Échec de la suppression des prompts. Veuillez réessayer."
@@ -1097,5 +1097,41 @@
       "title": "Aucun tag ajouté",
       "description": "Commencez à saisir un tag ou choisissez une suggestion"
     }
+  },
+  "trash": {
+    "title": "Corbeille",
+    "move": "Mettre à la corbeille",
+    "moveConfirmation": "Mettre cet élément à la corbeille ? Vous pouvez le restaurer pendant 30 jours.",
+    "moved": "Mis à la corbeille",
+    "undo": "Annuler",
+    "undoUnavailable": "Cette suppression ne peut plus être annulée.",
+    "restored": "Restauré depuis la corbeille",
+    "invalidSelection": "La sélection a changé. Actualisez la liste et réessayez.",
+    "close": "Fermer",
+    "empty": "La corbeille est vide.",
+    "loadError": "Impossible de charger la corbeille.",
+    "retry": "Réessayer",
+    "prompt": "Prompt",
+    "skill": "Skill",
+    "daysRemaining_one": "{{count}} jour restant",
+    "daysRemaining_other": "{{count}} jours restants",
+    "versions_one": "{{count}} version",
+    "versions_other": "{{count}} versions",
+    "restore": "Restaurer",
+    "deletePermanently": "Supprimer définitivement",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "permanentConfirmation": "Supprimer définitivement « {{title}} » et ses {{count}} versions enregistrées ? Cette action est irréversible.",
+    "deleted": "Supprimé définitivement",
+    "stale": "Cet élément a changé. Consultez la liste actualisée et confirmez à nouveau.",
+    "actionError": "Impossible de modifier cet élément de la corbeille.",
+    "auditMove": "Mis à la corbeille",
+    "auditUndo": "Suppression annulée",
+    "auditRestore": "Restauré depuis la corbeille",
+    "auditDelete": "Supprimé définitivement",
+    "auditPurge": "Purgé après 30 jours",
+    "auditGrants": "Autorisations de partage supprimées",
+    "daysRemaining": "{{count}} jours restants",
+    "versions": "{{count}} versions"
   }
 }

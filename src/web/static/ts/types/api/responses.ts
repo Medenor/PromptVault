@@ -251,6 +251,7 @@ export interface BulkDeleteResponse {
   deleted_count: number;
   failed_count: number;
   failed_ids: number[];
+  operation_id: string;
 }
 
 // ============================================

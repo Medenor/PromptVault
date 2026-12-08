@@ -450,9 +450,9 @@
   },
   "bulkDelete": {
     "confirmTitle": "Confirm Bulk Deletion",
-    "confirmMessage": "You are about to delete",
+    "confirmMessage": "Selected items",
     "prompts": "prompt(s)",
-    "warningMessage": "This action will create an automatic backup, but deletion cannot be undone without restoring from backup.",
+    "warningMessage": "You can undo this action or restore these items from Trash within 30 days.",
     "selectedCount": "{{count}} selected",
     "successMessage": "Successfully deleted {{deleted}} prompt(s). {{failed}} failed.",
     "errorMessage": "Failed to delete prompts. Please try again."
@@ -1094,5 +1094,41 @@
   },
   "footer": {
     "sourceCode": "Source code on GitHub"
+  },
+  "trash": {
+    "title": "Trash",
+    "move": "Move to Trash",
+    "moveConfirmation": "Move this item to Trash? You can restore it for 30 days.",
+    "moved": "Moved to Trash",
+    "undo": "Undo",
+    "undoUnavailable": "This deletion can no longer be undone.",
+    "restored": "Restored from Trash",
+    "invalidSelection": "The selection changed. Refresh the list and try again.",
+    "close": "Close",
+    "empty": "Trash is empty.",
+    "loadError": "Could not load Trash.",
+    "retry": "Retry",
+    "prompt": "Prompt",
+    "skill": "Skill",
+    "daysRemaining_one": "{{count}} day remaining",
+    "daysRemaining_other": "{{count}} days remaining",
+    "versions_one": "{{count}} version",
+    "versions_other": "{{count}} versions",
+    "restore": "Restore",
+    "deletePermanently": "Delete permanently",
+    "previous": "Previous",
+    "next": "Next",
+    "permanentConfirmation": "Permanently delete “{{title}}” and its {{count}} stored versions? This cannot be undone.",
+    "deleted": "Permanently deleted",
+    "stale": "This entry changed. Review the refreshed list and confirm again.",
+    "actionError": "Could not change the Trash entry.",
+    "auditMove": "Moved to Trash",
+    "auditUndo": "Deletion undone",
+    "auditRestore": "Restored from Trash",
+    "auditDelete": "Permanently deleted",
+    "auditPurge": "Purged after 30 days",
+    "auditGrants": "Sharing grants removed",
+    "daysRemaining": "{{count}} days remaining",
+    "versions": "{{count}} versions"
   }
 }

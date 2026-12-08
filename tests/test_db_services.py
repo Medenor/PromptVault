@@ -185,9 +185,9 @@ class TestPromptDataService:
 
         result = populated_db_service.delete_prompts_bulk(ids_to_delete)
 
-        assert result["deleted_count"] == 1
+        assert result["deleted_count"] == 0
         assert result["failed_count"] == 2
-        assert existing_id in result["deleted_ids"]
+        assert existing_id in populated_db_service.load_prompts()
         assert 99998 in result["failed_ids"]
         assert 99999 in result["failed_ids"]
 
@@ -718,18 +718,12 @@ class TestBackupService:
         monkeypatch.setattr(
             backup_service_module, "get_db_session", mock_get_db_session
         )
-        from src.services import (
-            backup_creation_service as backup_creation_service_module,
-        )
         from src.services import backup_diff_service as backup_diff_service_module
         from src.services import backup_metadata_store as backup_metadata_store_module
         from src.services import backup_restore_service as backup_restore_service_module
 
         monkeypatch.setattr(
             backup_metadata_store_module, "get_db_session", mock_get_db_session
-        )
-        monkeypatch.setattr(
-            backup_creation_service_module, "get_db_session", mock_get_db_session
         )
         monkeypatch.setattr(
             backup_restore_service_module, "get_db_session", mock_get_db_session
@@ -976,18 +970,12 @@ class TestBackupService:
         monkeypatch.setattr(
             backup_service_module, "get_db_session", mock_get_db_session
         )
-        from src.services import (
-            backup_creation_service as backup_creation_service_module,
-        )
         from src.services import backup_diff_service as backup_diff_service_module
         from src.services import backup_metadata_store as backup_metadata_store_module
         from src.services import backup_restore_service as backup_restore_service_module
 
         monkeypatch.setattr(
             backup_metadata_store_module, "get_db_session", mock_get_db_session
-        )
-        monkeypatch.setattr(
-            backup_creation_service_module, "get_db_session", mock_get_db_session
         )
         monkeypatch.setattr(
             backup_restore_service_module, "get_db_session", mock_get_db_session

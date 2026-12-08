@@ -27,7 +27,9 @@ Each edit saves the next numbered version automatically. Use **What did you chan
 
 ## Deleting a Prompt {#deleting-a-prompt}
 
-Deleting a prompt is a soft delete: the prompt is hidden from the grid, but its data and full version history are preserved rather than destroyed outright, so recovery stays possible. Only the prompt's owner or an admin can delete it.
+Moving a prompt or skill to Trash hides it from active views and preserves its history, files, and sharing grants. Use **Undo** after moving it, or open **Settings → Trash** to restore it.
+
+Trash entries are eligible for automatic deletion after 30 days. **Delete permanently** removes the item, its stored versions, files, and sharing grants immediately after confirmation. Owners can manage their own entries, administrators can manage all entries, and all callers can manage Trash when authentication is disabled.
 
 ## Favoriting {#favoriting}
 

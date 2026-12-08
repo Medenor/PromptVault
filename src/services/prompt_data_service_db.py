@@ -35,7 +35,11 @@ from src.services.exceptions import (
     ShareGrantError,
 )
 from src.services.logging_service import logging_service
-from src.services.skills.skill_service import prepare_skill_deleted_audit
+from src.services.trash_service import (
+    InvalidTrashTargets,
+    TrashService,
+    publish_trash_audits,
+)
 
 # Import sanitization utilities from validators
 from src.web.validators import (
@@ -598,113 +602,28 @@ class PromptDataService:
             return False
 
     def delete_prompt(self, prompt_id: int) -> bool:
-        """Delete a prompt.
-
-        Args:
-            prompt_id (int): The ID of the prompt to delete
-
-        Returns:
-            bool: True if successful, False otherwise
-        """
-        try:
-            with get_db_session() as session:
-                prompt_repo = PromptRepository(session)
-                existing = prompt_repo.get_by_id(prompt_id)
-                is_skill = existing is not None and existing.item_type == "skill"
-                emit_skill_audit = (
-                    prepare_skill_deleted_audit(existing)
-                    if existing is not None
-                    else None
-                )
-                success = prompt_repo.delete(prompt_id)
-
-                if success and not is_skill:
-                    logging_service.log_audit_event(
-                        action="prompt.delete",
-                        resource_type="prompt",
-                        resource_id=str(prompt_id),
-                    )
-                    # Invalidate cache
-                    self._prompts_cache = None
-
-            # Skill audit events are written only after the commit (FR-025a).
-            if success and emit_skill_audit is not None:
-                emit_skill_audit()
-            return success
-
-        except Exception as exc:
-            logger.error(
-                "Failed to delete prompt",
-                extra={"event": "prompt.delete.failure", "resource_id": str(prompt_id)},
-                exc_info=exc,
-            )
-            return False
+        """Move one item to Trash through the legacy data service entry point."""
+        return self.delete_prompts_bulk([prompt_id])["deleted_count"] == 1
 
     def delete_prompts_bulk(self, prompt_ids: list[int]) -> dict[str, Any]:
-        """Delete multiple prompts in a single operation.
-
-        Args:
-            prompt_ids (List[int]): List of prompt IDs to delete
-
-        Returns:
-            Dict[str, Any]: Dictionary containing:
-                - deleted_ids: List of successfully deleted IDs
-                - failed_ids: List of IDs that failed (non-existent)
-                - deleted_count: Number of successful deletions
-                - failed_count: Number of failures
-        """
-        deleted_ids = []
-        failed_ids = []
-        pending_audits = []
-
-        try:
-            with get_db_session() as session:
-                prompt_repo = PromptRepository(session)
-
-                for prompt_id in prompt_ids:
-                    existing = prompt_repo.get_by_id(prompt_id)
-                    is_skill = existing is not None and existing.item_type == "skill"
-                    emit_skill_audit = (
-                        prepare_skill_deleted_audit(existing)
-                        if existing is not None
-                        else None
+        """Move a complete selection to Trash in one transaction."""
+        deleted_ids: list[int] = []
+        failed_ids: list[int] = []
+        if prompt_ids:
+            try:
+                with get_db_session() as session:
+                    TrashService(session).move(
+                        list(dict.fromkeys(prompt_ids)), None, None
                     )
-                    success = prompt_repo.delete(prompt_id)
-
-                    if success:
-                        if emit_skill_audit is not None:
-                            pending_audits.append(emit_skill_audit)
-                        deleted_ids.append(prompt_id)
-                        if not is_skill:
-                            logging_service.log_audit_event(
-                                action="prompt.delete",
-                                resource_type="prompt",
-                                resource_id=str(prompt_id),
-                                status="success",
-                            )
-                    else:
-                        failed_ids.append(prompt_id)
-                        logging_service.log_audit_event(
-                            action="prompt.delete",
-                            resource_type="prompt",
-                            resource_id=str(prompt_id),
-                            status="failure",
-                            error="Prompt not found",
-                        )
-
-                # Invalidate cache
-                self._prompts_cache = None
-
-            # Skill audit events are written only after the commit (FR-025a).
-            for emit_skill_audit in pending_audits:
-                emit_skill_audit()
-
-        except Exception as exc:
-            logger.error(
-                "Failed to delete prompts in bulk",
-                extra={"event": "prompt.delete_bulk.failure"},
-                exc_info=exc,
-            )
+                deleted_ids = list(dict.fromkeys(prompt_ids))
+                self._reset_state()
+                with get_db_session() as session:
+                    publish_trash_audits(session)
+            except InvalidTrashTargets as exc:
+                failed_ids = exc.invalid_ids
+            except Exception:
+                logger.exception("Failed to move prompts to Trash")
+                failed_ids = prompt_ids
 
         return {
             "deleted_ids": deleted_ids,
@@ -713,45 +632,33 @@ class PromptDataService:
             "failed_count": len(failed_ids),
         }
 
-    def stage_clear_prompts(self, session: Session) -> int:
-        """Delete prompts in the caller's transaction and count their share grants."""
-        prompt_repo = PromptRepository(session)
-        removed_shares = 0
-        for prompt in prompt_repo.get_all():
-            if prompt.item_type == "skill":
-                continue
-            share_count = len(prompt.shares)
-            if prompt_repo.delete(prompt.id):
-                removed_shares += share_count
-        return removed_shares
+    def stage_replace_to_trash(self, session: Session, actor_id: str | None) -> None:
+        """Retain the displaced active prompts under the caller's Replace lock."""
+        service = TrashService(session)
+        actor = UserRepository(session).get_by_id(actor_id) if actor_id else None
+        items = (
+            service.prompts.active_query().filter(Prompt.item_type == "prompt").all()
+        )
+        if items:
+            service.stage_move(items, actor)
 
     def clear_all_prompts(self) -> bool:
-        """Clear all prompts and reset the data service to initial state."""
+        """Move all active prompts to Trash and reset the data service cache."""
         try:
             with get_db_session() as session:
-                self.stage_clear_prompts(session)
-
+                PromptRepository(session).lock_for_replacement()
+                self.stage_replace_to_trash(session, None)
             self._reset_state()
-            self.audit_prompts_cleared()
+            with get_db_session() as session:
+                publish_trash_audits(session)
             return True
-
         except Exception as exc:
-            logger.error(
-                "Failed to clear all prompts",
-                extra={"event": "prompts.clear.failure"},
-                exc_info=exc,
+            logger.exception(
+                "Failed to clear prompts", extra={"event": "prompts.clear.failure"}
             )
             raise DataPersistenceError(
                 "Unable to clear prompt storage.", context={}
             ) from exc
-
-    @staticmethod
-    def audit_prompts_cleared() -> None:
-        logging_service.log_audit_event(
-            action="prompt.clear_all",
-            resource_type="prompt",
-            resource_id="all",
-        )
 
     def get_prompt_data(self, prompt_id: int) -> dict[str, Any]:
         """Get the current data for a prompt.

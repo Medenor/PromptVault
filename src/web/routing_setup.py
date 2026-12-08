@@ -29,6 +29,7 @@ from src.web.routers import (
 )
 from src.web.routers.backup import router as backup_router
 from src.web.routers.scheduler import router as scheduler_router
+from src.web.routers.trash_router import router as trash_router
 
 logger = logging_service.get_logger(__name__)
 
@@ -62,6 +63,7 @@ def configure_routing(app: FastAPI) -> None:
     app.include_router(prompts_router, prefix="/api")
     app.include_router(prompts_versions_router, prefix="/api")
     app.include_router(skills_router, prefix="/api")
+    app.include_router(trash_router, prefix="/api")
     app.include_router(import_export_router, prefix="/api")
     app.include_router(tag_category_router, prefix="/api")
     app.include_router(scheduler_router, prefix="/api")

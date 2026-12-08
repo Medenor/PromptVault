@@ -294,7 +294,11 @@ class BackupRestoreService:
                     bp = backup_map[pid]
                     existing = session.query(Prompt).filter_by(id=pid).first()
                     if bp.get("item_type") == "skill" or (
-                        existing is not None and existing.item_type == "skill"
+                        existing is not None
+                        and (
+                            existing.item_type == "skill"
+                            or existing.trashed_at is not None
+                        )
                     ):
                         # A skill's text must stay in step with its stored files,
                         # so a selective prompt restore never overwrites it.

@@ -39,7 +39,10 @@ PG_TEST_FILES    := tests/test_fts_search.py tests/test_fts_snippet.py tests/tes
                     tests/test_backup_full_roundtrip.py tests/integration/test_skill_search.py \
                     tests/integration/test_skill_migration.py tests/integration/test_skill_backup_roundtrip.py \
                     tests/integration/test_prompt_versioning_postgres.py \
-                    tests/integration/test_replace_lock_postgres.py
+                    tests/integration/test_replace_lock_postgres.py \
+                    tests/integration/test_trash_migration.py tests/integration/test_trash_purge.py \
+                    tests/integration/test_trash_visibility.py tests/integration/test_trash_backup_roundtrip.py \
+                    tests/integration/test_trash_management.py
 FRONTEND_TEST_CMD = npm run test:unit:coverage
 COMPOSE          := docker compose
 
@@ -204,7 +207,7 @@ lint-backend: ## Check backend formatting (black --check) + lint (ruff) + typech
 	$(PYTHON) -m black --check src tests
 	$(PYTHON) -m ruff check src tests
 	$(PYTHON) -m mypy src
-	$(PYTEST) --collect-only -q
+	$(PYTEST) --collect-only --no-cov -q
 	@if rg -n "print\(" src run_web.py; then \
 		echo "Error: print() calls are not allowed in src/ or run_web.py — use the structured logger instead."; \
 		exit 1; \

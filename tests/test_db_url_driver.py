@@ -91,14 +91,23 @@ class TestDumpStrategyUsesLibpqUrl:
             method(PostgresDumpStrategy(), *args)
         return run.call_args.args[0]
 
-    def test_dump_passes_plain_uri_to_pg_dump(self):
-        cmd = self._run(PostgresDumpStrategy.dump, "/tmp/out.sql")
+    def test_dump_opens_snapshot_with_plain_uri(self):
+        settings = _settings("postgresql+psycopg://u:p@db/pv")
+        with (
+            patch("src.services.backup_dump_strategy.db_settings", settings),
+            patch("src.services.backup_dump_strategy.psycopg.connect") as connect,
+        ):
+            connect.side_effect = RuntimeError("Probe stopped before connecting")
+            with pytest.raises(RuntimeError, match="Probe stopped"):
+                PostgresDumpStrategy().dump("/tmp/out.sql")
+        connect.assert_called_once_with(
+            "postgresql://u:p@db/pv", client_encoding="UTF8"
+        )
 
-        assert cmd[0] == "pg_dump"
-        assert cmd[-1] == "postgresql://u:p@db/pv"
-
-    def test_restore_passes_plain_uri_to_psql(self):
-        cmd = self._run(PostgresDumpStrategy.restore, "bk1", "/tmp/in.sql")
+    def test_restore_passes_plain_uri_to_psql(self, tmp_path):
+        source = tmp_path / "input.sql"
+        source.write_text("-- Backup\n")
+        cmd = self._run(PostgresDumpStrategy.restore, "bk1", str(source))
 
         assert cmd[0] == "psql"
         assert cmd[-1] == "postgresql://u:p@db/pv"

@@ -10,7 +10,7 @@ vi.mock('i18next', () => ({ default: { t: vi.fn((key: string) => key), language:
 
 const apiGetMock = vi.fn();
 const apiPatchMock = vi.fn();
-const apiDeleteMock = vi.fn();
+const apiDeleteWithHeadersMock = vi.fn();
 const apiPostFormMock = vi.fn();
 const apiPutFormMock = vi.fn();
 
@@ -20,7 +20,7 @@ vi.mock('@/utils/api', async (importOriginal) => {
     ...actual,
     apiGet: (...args: unknown[]) => apiGetMock(...args),
     apiPatch: (...args: unknown[]) => apiPatchMock(...args),
-    apiDelete: (...args: unknown[]) => apiDeleteMock(...args),
+    apiDeleteWithHeaders: (...args: unknown[]) => apiDeleteWithHeadersMock(...args),
     apiPostForm: (...args: unknown[]) => apiPostFormMock(...args),
     apiPutForm: (...args: unknown[]) => apiPutFormMock(...args),
   };
@@ -42,7 +42,13 @@ import {
 import type { PromptResponse, SkillSummary } from '@/types';
 
 beforeEach(() => {
-  for (const mock of [apiGetMock, apiPatchMock, apiDeleteMock, apiPostFormMock, apiPutFormMock]) {
+  for (const mock of [
+    apiGetMock,
+    apiPatchMock,
+    apiDeleteWithHeadersMock,
+    apiPostFormMock,
+    apiPutFormMock,
+  ]) {
     mock.mockReset();
   }
 });
@@ -95,15 +101,15 @@ describe('endpoint helpers', () => {
   it('patches, replaces and deletes', async () => {
     apiPatchMock.mockResolvedValue({});
     apiPutFormMock.mockResolvedValue({});
-    apiDeleteMock.mockResolvedValue(undefined);
+    apiDeleteWithHeadersMock.mockResolvedValue(new Headers({ 'X-Undo-Operation-Id': 'undo-4' }));
     await updateSkill(4, { title: 'T', category: null });
     await replaceSkillArchive(4, file());
-    await deleteSkill(4);
+    await expect(deleteSkill(4)).resolves.toBe('undo-4');
     expect(apiPatchMock).toHaveBeenCalledWith('/api/skills/4', { title: 'T', category: null });
     const [url, form] = apiPutFormMock.mock.calls[0] as [string, FormData];
     expect(url).toBe('/api/skills/4/archive');
     expect(form.get('archive')).toBeInstanceOf(File);
-    expect(apiDeleteMock).toHaveBeenCalledWith('/api/skills/4');
+    expect(apiDeleteWithHeadersMock).toHaveBeenCalledWith('/api/skills/4');
   });
 });
 

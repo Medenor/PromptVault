@@ -330,9 +330,9 @@
   },
   "bulkDelete": {
     "confirmTitle": "Confirmar eliminación masiva",
-    "confirmMessage": "Está a punto de eliminar",
+    "confirmMessage": "Elementos seleccionados",
     "prompts": "prompts",
-    "warningMessage": "Esta acción creará una copia de seguridad automática, pero la eliminación no se puede deshacer sin restaurar desde la copia de seguridad.",
+    "warningMessage": "Puedes deshacer esta acción o restaurar estos elementos desde la papelera durante 30 días.",
     "selectedCount": "{{count}} seleccionado(s)",
     "successMessage": "{{deleted}} prompt(s) eliminado(s) correctamente. {{failed}} fallido(s).",
     "errorMessage": "Error al eliminar prompts. Por favor, inténtelo de nuevo."
@@ -1097,5 +1097,41 @@
       "title": "No se han añadido etiquetas",
       "description": "Empieza a escribir o elige una sugerencia"
     }
+  },
+  "trash": {
+    "title": "Papelera",
+    "move": "Mover a la papelera",
+    "moveConfirmation": "¿Mover este elemento a la papelera? Puedes restaurarlo durante 30 días.",
+    "moved": "Movido a la papelera",
+    "undo": "Deshacer",
+    "undoUnavailable": "Esta eliminación ya no se puede deshacer.",
+    "restored": "Restaurado desde la papelera",
+    "invalidSelection": "La selección ha cambiado. Actualiza la lista e inténtalo de nuevo.",
+    "close": "Cerrar",
+    "empty": "La papelera está vacía.",
+    "loadError": "No se pudo cargar la papelera.",
+    "retry": "Reintentar",
+    "prompt": "Prompt",
+    "skill": "Skill",
+    "daysRemaining_one": "Queda {{count}} día",
+    "daysRemaining_other": "Quedan {{count}} días",
+    "versions_one": "{{count}} versión",
+    "versions_other": "{{count}} versiones",
+    "restore": "Restaurar",
+    "deletePermanently": "Eliminar definitivamente",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "permanentConfirmation": "¿Eliminar definitivamente «{{title}}» y sus {{count}} versiones guardadas? Esta acción no se puede deshacer.",
+    "deleted": "Eliminado definitivamente",
+    "stale": "Este elemento ha cambiado. Revisa la lista actualizada y vuelve a confirmar.",
+    "actionError": "No se pudo modificar el elemento de la papelera.",
+    "auditMove": "Movido a la papelera",
+    "auditUndo": "Eliminación deshecha",
+    "auditRestore": "Restaurado desde la papelera",
+    "auditDelete": "Eliminado definitivamente",
+    "auditPurge": "Purgado después de 30 días",
+    "auditGrants": "Permisos de uso compartido eliminados",
+    "daysRemaining": "Quedan {{count}} días",
+    "versions": "{{count}} versiones"
   }
 }
