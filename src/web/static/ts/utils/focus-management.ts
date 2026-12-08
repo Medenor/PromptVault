@@ -217,8 +217,13 @@ const FOCUS_TRAP_SELECTORS = [
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUS_TRAP_SELECTORS)).filter((el) => {
-    const style = window.getComputedStyle(el);
-    return style.display !== 'none' && style.visibility !== 'hidden';
+    if (el.tabIndex < 0 || el.matches(':disabled, input[type="hidden"]') || el.closest('[inert]'))
+      return false;
+    for (let node: HTMLElement | null = el; node && node !== container; node = node.parentElement) {
+      const style = window.getComputedStyle(node);
+      if (node.hidden || style.display === 'none' || style.visibility === 'hidden') return false;
+    }
+    return true;
   });
 }
 
@@ -239,21 +244,18 @@ export function createFocusTrap(container: HTMLElement): () => void {
       return;
     }
 
-    const first = focusable[0] as HTMLElement;
-    const last = focusable[focusable.length - 1] as HTMLElement;
-    const active = document.activeElement;
-
-    if (event.shiftKey) {
-      if (active === first || !container.contains(active)) {
-        event.preventDefault();
-        last.focus();
-      }
-    } else {
-      if (active === last || !container.contains(active)) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+    // WebKit can skip links during native Tab navigation, so its actual last
+    // stop need not match our last candidate. Move explicitly through the
+    // available controls to keep every stop reachable and focus inside.
+    const index = focusable.indexOf(document.activeElement as HTMLElement);
+    const nextIndex =
+      index === -1
+        ? event.shiftKey
+          ? focusable.length - 1
+          : 0
+        : (index + (event.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
+    event.preventDefault();
+    focusable[nextIndex]?.focus();
   };
 
   container.addEventListener('keydown', handleKeydown);

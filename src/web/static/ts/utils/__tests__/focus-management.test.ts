@@ -333,16 +333,26 @@ describe('createFocusTrap', () => {
     expect(focusSpy).toHaveBeenCalled();
   });
 
-  it('does not interfere with Tab between inner elements', () => {
+  it('moves through intermediate controls in both directions', () => {
     const middle = document.getElementById('middle') as HTMLElement;
-    middle.focus();
+    first.focus();
     createFocusTrap(container);
-    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    const preventDefaultSpy = vi.spyOn(event, 'preventDefault');
 
-    container.dispatchEvent(event);
+    fireTab(false);
+    expect(document.activeElement).toBe(middle);
+    fireTab(true);
+    expect(document.activeElement).toBe(first);
+  });
 
-    expect(preventDefaultSpy).not.toHaveBeenCalled();
+  it('skips controls hidden by an ancestor or removed from the tab order', () => {
+    const middle = document.getElementById('middle') as HTMLElement;
+    middle.outerHTML =
+      '<div hidden><button>Hidden</button></div><button tabindex="-1">Skipped</button>';
+    first.focus();
+    createFocusTrap(container);
+
+    fireTab(false);
+    expect(document.activeElement).toBe(last);
   });
 
   it('treats a link as the last element even when it contains an SVG <use href> icon', () => {

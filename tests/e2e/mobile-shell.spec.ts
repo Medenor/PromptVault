@@ -222,6 +222,24 @@ test.describe('Drawer keyboard, focus and scroll lock', () => {
     }
   });
 
+  test('Tab reaches the final link and wraps in both directions', async ({ page }) => {
+    await openPage(page, '/');
+    await openDrawer(page);
+
+    const logout = page.locator('#logout-btn-mobile');
+    const docs = page.locator('#mobile-sidebar [data-docs-portal-link]');
+    const close = page.locator('#sidebar-close');
+    await logout.focus();
+    await page.keyboard.press('Tab');
+    await expect(docs).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(docs).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(logout).toBeFocused();
+  });
+
   test('Escape closes the drawer and returns focus to the trigger', async ({ page }) => {
     await openPage(page, '/');
     await openDrawer(page);
