@@ -1,0 +1,522 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+     License, v. 2.0. If a copy of the MPL was not distributed with this
+     file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<!-- Design mockup for spec 014 (issue #151), FR-041 design gate. Static, synthetic data, not the implementation. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Library Reading Pane</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Outfit', 'sans-serif'] } } } };
+</script>
+<style>
+  :focus-visible { outline: 3px solid #4a90e2; outline-offset: 2px; }
+  ::selection { background: #bfdbfe; color: #111827; }
+  .dark ::selection { background: #1e3a8a; color: #f9fafb; }
+  .frame { box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px rgb(0 0 0 / .08); }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+  .dark .scroll-thin { scrollbar-color: #4b5563 transparent; }
+  .ph { border-radius: 4px; padding: 0 3px; background: #fef3c7; color: #78350f; font-weight: 500; }
+  .dark .ph { background: rgb(146 64 14 / .45); color: #fde68a; }
+  .ph-filled { border-radius: 4px; padding: 0 3px; background: #dbeafe; color: #1e3a8a; font-weight: 500; }
+  .dark .ph-filled { background: rgb(30 58 138 / .6); color: #dbeafe; }
+  .focus-demo { outline: 3px solid #4a90e2; outline-offset: -3px; }
+</style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-950 font-sans text-gray-900 dark:text-gray-100 antialiased">
+
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8 1-3.4 13.2-3.8-1z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-7h12l2 7v5H4zM4 13h5l1 2h4l1-2h5"/></symbol>
+    <symbol id="i-skill" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12L4 7.5M12 12v9"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7"/></symbol>
+    <symbol id="i-version" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-4 3.5-9.5 5.5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 4M12 17h.01"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  </defs>
+</svg>
+
+<!-- ===================== Board header ===================== -->
+<header class="mx-auto max-w-[1520px] px-6 pt-10 pb-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight">Library as a list with a reading pane</h1>
+      <p class="mt-2 max-w-3xl text-base text-gray-600 dark:text-gray-400">Mockup for spec 014 (issue #151), the FR-041 design gate. Built on the Quiet Archive system: Outfit, hairlines, flat surfaces, one blue for action. All data is synthetic.</p>
+    </div>
+    <div class="flex items-center gap-2" role="group" aria-label="Theme">
+      <button type="button" data-theme-btn="light" class="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium aria-pressed:border-gray-900 aria-pressed:font-semibold dark:border-gray-600 dark:bg-gray-800 dark:aria-pressed:border-gray-100" aria-pressed="true">Light</button>
+      <button type="button" data-theme-btn="dark" class="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium aria-pressed:border-gray-900 aria-pressed:font-semibold dark:border-gray-600 dark:bg-gray-800 dark:aria-pressed:border-gray-100" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+  <nav aria-label="Frames" class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-blue-900 dark:text-blue-300">
+    <a href="#f1" class="underline-offset-4 hover:underline">1 · Desktop, prompt selected</a>
+    <a href="#f2" class="underline-offset-4 hover:underline">2 · Desktop states</a>
+    <a href="#f3" class="underline-offset-4 hover:underline">3 · 1024 px, filters in a toolbar</a>
+    <a href="#f4" class="underline-offset-4 hover:underline">4 · 390 px flow</a>
+    <a href="#f5" class="underline-offset-4 hover:underline">5 · Decisions to agree</a>
+  </nav>
+</header>
+
+<main class="mx-auto max-w-[1520px] space-y-16 px-6 pb-24">
+
+<!-- ===================== Frame 1 ===================== -->
+<section id="f1" aria-labelledby="f1-h">
+  <h2 id="f1-h" class="text-xl font-semibold">1 · Desktop 1440 px: a prompt selected, "…" menu open</h2>
+  <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Address: <code class="rounded bg-gray-200 px-1.5 py-0.5 text-[13px] dark:bg-gray-800">/prompts/42</code>. Filter sidebar from 1280 px, list column 400 px, pane takes the rest. Three placeholders, two filled: the text shows filled values in blue and the open one in amber.</p>
+
+  <div class="frame mt-4 max-w-full overflow-x-auto rounded-lg bg-gray-50 dark:bg-gray-900" style="width:1440px">
+    <div style="width:1440px">
+      <!-- Shell bar (spec 012) -->
+      <div class="flex h-16 items-stretch gap-6 border-b border-gray-200 bg-white px-6 dark:border-gray-700 dark:bg-gray-800">
+        <div class="flex items-center gap-3"><div class="h-10 w-10 rounded-lg border-2 border-gray-400 bg-[radial-gradient(circle,#1e3a8a_35%,#e5e7eb_36%)]"></div><span class="text-xl font-bold">PromptVault</span></div>
+        <ul class="flex items-stretch gap-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+          <li class="flex"><span class="-mb-px flex items-center gap-2 border-b-2 border-blue-700 px-3 font-semibold text-gray-900 dark:border-blue-300 dark:text-gray-100" aria-current="page"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-library"/></svg>Library</span></li>
+          <li class="flex"><span class="flex items-center gap-2 px-3"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-star"/></svg>Favorites</span></li>
+          <li class="flex"><span class="flex items-center gap-2 px-3"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-inbox"/></svg>Shared with me</span></li>
+          <li class="flex"><span class="flex items-center gap-2 px-3"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-skill"/></svg>Skills</span></li>
+        </ul>
+        <div class="ml-auto flex items-center gap-4 text-sm font-medium">
+          <span class="inline-flex h-10 items-center gap-2 rounded-md bg-blue-700 px-3 font-semibold text-white dark:bg-blue-600"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-plus"/></svg>New<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-down"/></svg></span>
+          <span class="inline-flex items-center gap-2 text-gray-700 dark:text-gray-300"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-sliders"/></svg>Settings<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-down"/></svg></span>
+          <span class="inline-flex items-center gap-2 text-gray-700 dark:text-gray-300"><span class="grid h-7 w-7 place-items-center rounded-full border border-gray-400 bg-gray-100 dark:bg-gray-700"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-user"/></svg></span>Account<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-down"/></svg></span>
+        </div>
+      </div>
+
+      <div class="flex" style="height:836px">
+        <!-- Filter sidebar (unchanged) -->
+        <aside class="w-64 shrink-0 border-r border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+          <p class="mb-4 text-lg font-bold">Filters</p>
+          <div class="flex h-11 items-center justify-between rounded-md border-2 border-gray-200 bg-gray-100 px-3 text-base text-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-400">Search prompts…<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-search"/></svg></div>
+          <p class="mb-2 mt-6 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-folder"/></svg>Categories</p>
+          <ul class="space-y-1 text-sm text-gray-700 dark:text-gray-300">
+            <li class="rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 font-medium text-blue-800 dark:border-blue-500 dark:bg-blue-900 dark:text-blue-100">All categories</li>
+            <li class="px-4 py-2">Engineering</li><li class="px-4 py-2">HR</li><li class="px-4 py-2">Marketing</li><li class="px-4 py-2">Operations</li><li class="px-4 py-2">Product</li>
+          </ul>
+          <p class="mb-2 mt-6 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-tag"/></svg>Tags</p>
+          <ul class="space-y-1 text-sm text-gray-700 dark:text-gray-300">
+            <li class="rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 font-medium text-blue-800 dark:border-blue-500 dark:bg-blue-900 dark:text-blue-100">All tags</li>
+            <li class="flex justify-between px-4 py-2">email<span class="text-xs text-gray-500">3</span></li><li class="flex justify-between px-4 py-2">writing<span class="text-xs text-gray-500">3</span></li><li class="flex justify-between px-4 py-2">draft<span class="text-xs text-gray-500">2</span></li>
+          </ul>
+        </aside>
+
+        <!-- LIST -->
+        <section class="flex w-[400px] shrink-0 flex-col border-r border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800" aria-label="Library list">
+          <div class="border-b border-gray-200 px-4 pb-3 pt-4 dark:border-gray-700">
+            <div class="flex items-baseline justify-between">
+              <p class="text-2xl font-bold">Library</p>
+              <p class="text-sm text-gray-700 dark:text-gray-300">27 items</p>
+            </div>
+            <div class="mt-3 flex items-center gap-3 text-sm">
+              <label class="flex items-center gap-2 text-gray-700 dark:text-gray-300"><span class="h-5 w-5 rounded border-2 border-gray-400 bg-white dark:border-gray-500 dark:bg-gray-800"></span>Select all</label>
+              <span class="ml-auto text-gray-700 dark:text-gray-300">Type</span>
+              <span class="inline-flex h-9 items-center gap-6 rounded-md border border-gray-300 px-2.5 dark:border-gray-600">All<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-down"/></svg></span>
+            </div>
+          </div>
+          <ul role="listbox" aria-label="Prompts and skills" class="scroll-thin flex-1 overflow-y-auto">
+            <!-- row template: checkbox | title + star + date / chips -->
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 dark:border-gray-500"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Accessibility review of a page</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">Today</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Product</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">a11y</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">review</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">wcag</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 dark:border-gray-500"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Bug report triage</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">Today</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Support</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">triage</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">bugs</span></div>
+                </div>
+              </div>
+            </li>
+            <!-- SELECTED -->
+            <li aria-selected="true" class="border-b border-blue-200 bg-blue-50 px-4 py-3 ring-1 ring-inset ring-blue-300 dark:border-blue-800 dark:bg-blue-900/40 dark:ring-blue-500/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 bg-white dark:border-gray-500 dark:bg-gray-800"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Blog post outline</p><svg class="h-4 w-4 shrink-0 fill-amber-500 text-amber-600" stroke="currentColor" stroke-width="1.5" role="img" aria-label="Favorite"><use href="#i-star"/></svg><span class="ml-auto shrink-0 text-xs text-gray-700 dark:text-gray-300">2 Dec</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="rounded-full bg-white px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Marketing</span><span class="rounded-full border border-gray-300 bg-white px-2 py-px text-gray-700 dark:border-gray-600 dark:bg-transparent dark:text-gray-300">seo</span><span class="rounded-full border border-gray-300 bg-white px-2 py-px text-gray-700 dark:border-gray-600 dark:bg-transparent dark:text-gray-300">draft</span><span class="rounded-full border border-gray-300 bg-white px-2 py-px text-gray-700 dark:border-gray-600 dark:bg-transparent dark:text-gray-300">blog</span><span class="font-medium text-gray-600 dark:text-gray-400">+2</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 dark:border-gray-500"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Brand voice guide</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">1 Dec</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 font-semibold text-purple-800 dark:bg-purple-900 dark:text-purple-100"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-skill"/></svg>Skill</span><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Marketing</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">voice</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border-2 border-blue-700 bg-blue-700 text-white"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3"><use href="#i-check"/></svg></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Code review checklist</p><svg class="h-4 w-4 shrink-0 fill-amber-500 text-amber-600" stroke="currentColor" stroke-width="1.5" role="img" aria-label="Favorite"><use href="#i-star"/></svg><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">28 Nov</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Engineering</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">review</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">quality</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 dark:border-gray-500"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Cold email, first touch to a prospect who downloaded the pricing guide</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">27 Nov</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Sales</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">outreach</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">email</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 dark:border-gray-500"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Customer reply, refund request</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">25 Nov</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Support</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">support</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">email</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">refunds</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 dark:border-gray-500"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Interview questions, senior backend</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">22 Nov</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">HR</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">hiring</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">interview</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">backend</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 dark:border-gray-500"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">PDF report builder</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">20 Nov</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 font-semibold text-purple-800 dark:bg-purple-900 dark:text-purple-100"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-skill"/></svg>Skill</span><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Operations</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">pdf</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">reports</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
+              <div class="flex items-start gap-3">
+                <span class="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-gray-400 dark:border-gray-500"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Release notes from commits</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">18 Nov</span></div>
+                  <div class="mt-1 flex items-center gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Engineering</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">release</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">changelog</span><span class="rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300">writing</span></div>
+                </div>
+              </div>
+            </li>
+            <li class="px-4 py-4"><span class="flex h-10 w-full items-center justify-center rounded-md bg-gray-200 text-sm font-medium text-gray-900 dark:bg-gray-700 dark:text-gray-100">Load more (17 left)</span></li>
+          </ul>
+          <div class="flex items-center gap-2 border-t border-gray-200 px-4 py-2 text-xs text-gray-600 dark:border-gray-700 dark:text-gray-400"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-keyboard"/></svg>↑ ↓ to move · Enter to read · Esc back to list</div>
+        </section>
+
+        <!-- PANE -->
+        <section class="relative flex min-w-0 flex-1 flex-col bg-gray-50 dark:bg-gray-900" aria-label="Reading pane">
+          <div class="scroll-thin flex-1 overflow-y-auto px-10 py-8">
+            <article class="mx-auto max-w-[760px]">
+              <!-- header -->
+              <div class="flex items-start gap-4">
+                <h3 class="min-w-0 flex-1 text-2xl font-semibold leading-tight" tabindex="-1">Blog post outline</h3>
+                <div class="flex shrink-0 items-center gap-2">
+                  <span class="grid h-10 w-10 place-items-center rounded-md text-amber-600 hover:bg-gray-200 dark:text-amber-400" role="button" aria-pressed="true" aria-label="Remove from favorites"><svg class="h-5 w-5 fill-amber-500" stroke="currentColor" stroke-width="1.5"><use href="#i-star"/></svg></span>
+                  <span class="inline-flex h-10 items-center gap-2 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white dark:bg-blue-600"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-copy"/></svg>Copy</span>
+                  <span class="focus-demo relative grid h-10 w-10 place-items-center rounded-md bg-gray-200 text-gray-900 dark:bg-gray-700 dark:text-gray-100" aria-expanded="true" aria-label="More actions"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-more"/></svg></span>
+                </div>
+              </div>
+              <!-- meta -->
+              <dl class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
+                <div class="flex items-center gap-1.5"><dt class="sr-only">Category</dt><dd class="rounded-full bg-gray-200 px-2.5 py-0.5 font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-100">Marketing</dd></div>
+                <div class="flex flex-wrap items-center gap-1.5"><dt class="sr-only">Tags</dt><dd class="flex flex-wrap gap-1.5"><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">seo</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">draft</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">blog</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">longform</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">b2b</span></dd></div>
+              </dl>
+              <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Version 3 · Updated 2 Dec 2026, 14:05 · Owner admin</p>
+
+              <!-- fill in -->
+              <form class="mt-6 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800" aria-labelledby="fill-h">
+                <div class="flex items-baseline justify-between gap-4">
+                  <p id="fill-h" class="text-sm font-semibold">Fill in placeholders</p>
+                  <p class="text-xs text-gray-600 dark:text-gray-400">Empty fields stay as written. Nothing is saved.</p>
+                </div>
+                <div class="mt-3 grid grid-cols-3 gap-3">
+                  <label class="block"><span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">AUDIENCE</span><span class="flex h-11 items-center rounded-md border-2 border-blue-500 bg-white px-3 text-base ring-2 ring-blue-200 dark:bg-gray-900 dark:ring-blue-900"><span class="truncate">heads of marketing at SaaS start-ups</span></span></label>
+                  <label class="block"><span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">TOPIC</span><span class="flex h-11 items-center rounded-md border-2 border-gray-100 bg-gray-100 px-3 text-base text-gray-900 dark:border-gray-700 dark:bg-gray-700 dark:text-gray-100">first-party data</span></label>
+                  <label class="block"><span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">TONE</span><span class="flex h-11 items-center rounded-md border-2 border-gray-100 bg-gray-100 px-3 text-base text-gray-500 dark:border-gray-700 dark:bg-gray-700 dark:text-gray-400"></span></label>
+                </div>
+              </form>
+
+              <!-- content -->
+              <div class="mt-6 rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
+                <p class="mb-3 text-xs font-medium text-gray-600 dark:text-gray-400">Prompt · 412 characters</p>
+                <div class="max-w-[68ch] space-y-4 text-base leading-relaxed">
+                  <p>Write a blog post outline for <span class="ph-filled">heads of marketing at SaaS start-ups</span> about <span class="ph-filled">first-party data</span>. Use a <span class="ph">[TONE]</span> voice.</p>
+                  <p>Give five H2 sections. Under each, write two bullet points and one supporting fact to research, with the kind of source that would back it up.</p>
+                  <p>End with a two-sentence conclusion and one call to action that fits <span class="ph-filled">heads of marketing at SaaS start-ups</span>.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- open … menu -->
+          <div class="absolute right-[calc((100%-760px)/2+0px)] top-[84px] z-10 w-64 rounded-lg border border-gray-200 bg-white p-1.5 text-sm font-medium shadow-lg dark:border-gray-700 dark:bg-gray-800" role="menu" style="right:max(40px, calc((100% - 760px)/2))">
+            <span class="flex h-10 items-center gap-3 rounded-md bg-gray-100 px-3 dark:bg-gray-700" role="menuitem"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-edit"/></svg>Edit</span>
+            <span class="flex h-10 items-center gap-3 rounded-md px-3" role="menuitem"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-version"/></svg>Copy+Version</span>
+            <span class="flex h-10 items-center gap-3 rounded-md px-3" role="menuitem"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-history"/></svg>History<span class="ml-auto text-xs font-normal text-gray-500 dark:text-gray-400">3 versions</span></span>
+            <span class="flex h-10 items-center gap-3 rounded-md px-3" role="menuitem"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-share"/></svg>Share</span>
+            <div class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></div>
+            <span class="flex h-10 items-center gap-3 rounded-md px-3 text-red-700 dark:text-red-300" role="menuitem"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-trash"/></svg>Move to Trash</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <ul class="mt-4 grid max-w-[1440px] gap-x-8 gap-y-2 text-sm text-gray-700 dark:text-gray-300 md:grid-cols-2">
+    <li><b class="font-semibold">Row, line 1:</b> bulk checkbox, title (one line, ellipsis), favourite star when set, updated date (Today, then day and month, then year once older than this year).</li>
+    <li><b class="font-semibold">Row, line 2:</b> Skill badge first when it is a skill, category chip, up to three tags, then <i>+N</i>. No body text.</li>
+    <li><b class="font-semibold">Selected row:</b> Tint Blue fill plus a full 1px blue outline and <code>aria-selected</code>; never a side bar. Ticked bulk rows keep a white row with a filled checkbox, so the two selections never look alike.</li>
+    <li><b class="font-semibold">Pane header:</b> favourite toggle, Copy (the single blue action), "…" menu. Edit, History and Share open today's dialogs until #152, #153, #154.</li>
+    <li><b class="font-semibold">Fill in:</b> one 16 px field per distinct placeholder, three across at this width, wrapping. The text below updates live: filled values in blue, open ones in amber.</li>
+    <li><b class="font-semibold">Scrolling:</b> list and pane scroll separately; the pane header stays pinned so Copy never leaves the screen.</li>
+  </ul>
+</section>
+
+<!-- ===================== Frame 2: states ===================== -->
+<section id="f2" aria-labelledby="f2-h">
+  <h2 id="f2-h" class="text-xl font-semibold">2 · Desktop pane and list states</h2>
+  <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Each tile is the pane (or the list column) cropped from the 1440 px layout.</p>
+  <div class="mt-4 grid gap-6 lg:grid-cols-2">
+
+    <!-- nothing selected -->
+    <figure>
+      <div class="frame grid h-[360px] place-items-center rounded-lg bg-gray-50 p-8 text-center dark:bg-gray-900">
+        <div class="max-w-sm">
+          <svg class="mx-auto h-10 w-10 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-doc"/></svg>
+          <p class="mt-4 text-lg font-semibold">Pick a prompt to read it</p>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Its full text, placeholders and actions show here. Use ↑ and ↓ in the list, then Enter.</p>
+        </div>
+      </div>
+      <figcaption class="mt-2 text-sm text-gray-700 dark:text-gray-300"><b class="font-semibold">Nothing selected.</b> Default on <code>/</code> at desktop width; no auto-selection.</figcaption>
+    </figure>
+
+    <!-- not found -->
+    <figure>
+      <div class="frame grid h-[360px] place-items-center rounded-lg bg-gray-50 p-8 text-center dark:bg-gray-900">
+        <div class="max-w-sm">
+          <svg class="mx-auto h-10 w-10 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-question"/></svg>
+          <p class="mt-4 text-lg font-semibold">This prompt isn't available</p>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">It may have been moved to Trash, or you may not have access. Check the link with whoever shared it.</p>
+          <span class="mt-5 inline-flex h-10 items-center rounded-md bg-gray-200 px-4 text-sm font-medium text-gray-900 dark:bg-gray-700 dark:text-gray-100">Back to the library</span>
+        </div>
+      </div>
+      <figcaption class="mt-2 text-sm text-gray-700 dark:text-gray-300"><b class="font-semibold">Not found.</b> Same words for unknown, forbidden, trashed and malformed ids (FR-020), so nothing leaks.</figcaption>
+    </figure>
+
+    <!-- skill summary -->
+    <figure>
+      <div class="frame h-[360px] rounded-lg bg-gray-50 p-8 dark:bg-gray-900">
+        <div class="flex items-start gap-4">
+          <div class="min-w-0 flex-1">
+            <span class="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-semibold text-purple-800 dark:bg-purple-900 dark:text-purple-100"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-skill"/></svg>Skill</span>
+            <p class="mt-2 text-2xl font-semibold">PDF report builder</p>
+          </div>
+          <span class="inline-flex h-10 items-center rounded-md bg-blue-700 px-4 text-sm font-semibold text-white dark:bg-blue-600">Open skill</span>
+        </div>
+        <p class="mt-3 max-w-[60ch] text-base text-gray-700 dark:text-gray-300">Builds a formatted PDF report from a CSV and a short brief. Includes a template, two scripts and a style reference.</p>
+        <p class="mt-3 text-sm text-gray-600 dark:text-gray-400">Operations · pdf · reports · 4 files · Updated 20 Nov</p>
+        <p class="mt-8 rounded-md border border-dashed border-gray-300 p-3 text-sm text-gray-600 dark:border-gray-600 dark:text-gray-400">Skills open in their own view for now. They move into this pane with #155.</p>
+      </div>
+      <figcaption class="mt-2 text-sm text-gray-700 dark:text-gray-300"><b class="font-semibold">Skill reached with ↑ ↓.</b> A short summary; nothing opens until Open skill or Enter (FR-038). A click or tap on a skill row opens today's view directly.</figcaption>
+    </figure>
+
+    <!-- list states -->
+    <figure>
+      <div class="frame grid h-[360px] grid-cols-2 overflow-hidden rounded-lg">
+        <div class="flex flex-col border-r border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+          <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-700"><p class="text-lg font-bold">Library</p><p class="text-sm text-gray-700 dark:text-gray-300">0 items</p></div>
+          <div class="grid flex-1 place-items-center p-5 text-center">
+            <div>
+              <p class="font-semibold">Your library is empty</p>
+              <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Write your first prompt or import a skill.</p>
+              <span class="mt-4 inline-flex h-10 items-center gap-2 rounded-md bg-gray-200 px-3 text-sm font-medium dark:bg-gray-700"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-plus"/></svg>New prompt</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-col bg-white dark:bg-gray-800">
+          <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-700"><p class="text-lg font-bold">Library</p><p class="text-sm text-gray-700 dark:text-gray-300">0 of 27 items</p></div>
+          <div class="grid flex-1 place-items-center p-5 text-center">
+            <div>
+              <p class="font-semibold">No prompts match</p>
+              <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Search "onboarding" in <b class="font-medium text-gray-800 dark:text-gray-200">HR</b>, tag <b class="font-medium text-gray-800 dark:text-gray-200">draft</b>.</p>
+              <span class="mt-4 inline-flex h-10 items-center rounded-md bg-gray-200 px-3 text-sm font-medium dark:bg-gray-700">Clear filters</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="mt-2 text-sm text-gray-700 dark:text-gray-300"><b class="font-semibold">List: empty library, no results.</b> New prompt stays gray here: New in the shell is the one filled blue control. The no-results state names the filters it cleared.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ===================== Frame 3: 1024 ===================== -->
+<section id="f3" aria-labelledby="f3-h">
+  <h2 id="f3-h" class="text-xl font-semibold">3 · 1024 to 1279 px: filters fold into a toolbar above the list</h2>
+  <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Three columns do not fit at 1024 px. The sidebar becomes a search field and two filter buttons that open the same lists as popovers. From 1280 px the sidebar returns (frame 1).</p>
+  <div class="frame mt-4 max-w-full overflow-x-auto rounded-lg bg-gray-50 dark:bg-gray-900" style="width:1024px">
+    <div class="flex" style="width:1024px;height:420px">
+      <section class="flex w-[380px] shrink-0 flex-col border-r border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+        <div class="space-y-3 border-b border-gray-200 p-4 dark:border-gray-700">
+          <div class="flex items-baseline justify-between"><p class="text-2xl font-bold">Library</p><p class="text-sm text-gray-700 dark:text-gray-300">27 items</p></div>
+          <div class="flex h-11 items-center justify-between rounded-md border-2 border-gray-200 bg-gray-100 px-3 text-base text-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-400">Search prompts…<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-search"/></svg></div>
+          <div class="flex gap-2 text-sm font-medium">
+            <span class="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-gray-300 px-3 dark:border-gray-600"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-folder"/></svg>Category<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-down"/></svg></span>
+            <span class="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-blue-300 bg-blue-50 px-3 text-blue-900 dark:border-blue-500 dark:bg-blue-900/40 dark:text-blue-100"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-tag"/></svg>Tags · 1<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-down"/></svg></span>
+            <span class="ml-auto inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-gray-300 px-3 dark:border-gray-600">Type<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-down"/></svg></span>
+          </div>
+        </div>
+        <ul class="flex-1 overflow-hidden">
+          <li aria-selected="true" class="border-b border-blue-200 bg-blue-50 px-4 py-3 ring-1 ring-inset ring-blue-300 dark:border-blue-800 dark:bg-blue-900/40 dark:ring-blue-500/60"><div class="flex items-center gap-3"><span class="h-5 w-5 shrink-0 rounded border-2 border-gray-400 bg-white dark:bg-gray-800"></span><p class="truncate text-[15px] font-semibold">Blog post outline</p><svg class="h-4 w-4 shrink-0 fill-amber-500 text-amber-600" stroke="currentColor" stroke-width="1.5"><use href="#i-star"/></svg><span class="ml-auto text-xs text-gray-700 dark:text-gray-300">2 Dec</span></div><div class="mt-1 pl-8 text-xs"><span class="rounded-full bg-white px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Marketing</span> <span class="rounded-full border border-gray-300 bg-white px-2 py-px dark:border-gray-600 dark:bg-transparent">draft</span></div></li>
+          <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60"><div class="flex items-center gap-3"><span class="h-5 w-5 shrink-0 rounded border-2 border-gray-400"></span><p class="truncate text-[15px] font-semibold">Newsletter intro</p><span class="ml-auto text-xs text-gray-600 dark:text-gray-400">30 Nov</span></div><div class="mt-1 pl-8 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Marketing</span> <span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">newsletter</span> <span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">draft</span></div></li>
+        </ul>
+      </section>
+      <div class="flex-1 p-8">
+        <div class="flex items-start gap-3"><p class="flex-1 text-2xl font-semibold">Blog post outline</p><span class="grid h-10 w-10 place-items-center text-amber-600"><svg class="h-5 w-5 fill-amber-500" stroke="currentColor" stroke-width="1.5"><use href="#i-star"/></svg></span><span class="inline-flex h-10 items-center gap-2 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white dark:bg-blue-600"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-copy"/></svg>Copy</span><span class="grid h-10 w-10 place-items-center rounded-md bg-gray-200 dark:bg-gray-700"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-more"/></svg></span></div>
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Marketing · seo, draft, blog +2 · Version 3 · Updated 2 Dec</p>
+        <div class="mt-5 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"><p class="text-sm font-semibold">Fill in placeholders</p><div class="mt-3 grid grid-cols-2 gap-3"><span class="h-11 rounded-md bg-gray-100 dark:bg-gray-700"></span><span class="h-11 rounded-md bg-gray-100 dark:bg-gray-700"></span><span class="h-11 rounded-md bg-gray-100 dark:bg-gray-700"></span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Frame 4: 390 ===================== -->
+<section id="f4" aria-labelledby="f4-h">
+  <h2 id="f4-h" class="text-xl font-semibold">4 · 390 px: list, then full-screen prompt, then Back</h2>
+  <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Below 1024 px the list fills the width. A tap pushes <code class="rounded bg-gray-200 px-1.5 py-0.5 text-[13px] dark:bg-gray-800">/prompts/42</code>; the on-screen Back and the browser Back both return to the same scroll position.</p>
+  <div class="mt-4 flex max-w-full flex-wrap items-start gap-10 overflow-x-auto">
+
+    <!-- phone: list -->
+    <figure>
+      <div class="frame overflow-hidden rounded-[28px] border-[6px] border-gray-900 bg-gray-50 dark:border-gray-700 dark:bg-gray-900" style="width:402px;height:856px">
+        <div class="flex h-[60px] items-center gap-2 border-b border-gray-200 bg-white px-4 dark:border-gray-700 dark:bg-gray-800">
+          <div class="h-10 w-10 rounded-lg border-2 border-gray-400 bg-[radial-gradient(circle,#1e3a8a_35%,#e5e7eb_36%)]"></div>
+          <span class="ml-auto grid h-11 w-11 place-items-center rounded-md bg-gray-100 dark:bg-gray-700"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-search"/></svg></span>
+          <span class="inline-flex h-11 items-center gap-1.5 rounded-md bg-blue-700 px-3 text-sm font-semibold text-white dark:bg-blue-600"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-plus"/></svg>New</span>
+          <span class="grid h-11 w-11 place-items-center rounded-md bg-gray-100 dark:bg-gray-700"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-menu"/></svg></span>
+        </div>
+        <div class="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+          <div><p class="text-2xl font-bold">Library</p><p class="text-sm text-gray-700 dark:text-gray-300">27 items</p></div>
+          <span class="inline-flex h-11 items-center gap-2 rounded-md border border-gray-300 px-3 text-sm font-medium dark:border-gray-600"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-sliders"/></svg>Filters</span>
+        </div>
+        <ul class="bg-white dark:bg-gray-800">
+          <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60"><div class="flex items-center gap-3"><span class="grid h-11 w-6 shrink-0 place-items-center"><span class="h-5 w-5 rounded border-2 border-gray-400"></span></span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Accessibility review of a page</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">Today</span></div><div class="mt-1 flex gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Product</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">a11y</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">review</span><span class="text-gray-600 dark:text-gray-400">+1</span></div></div></div></li>
+          <li class="border-b border-gray-200 bg-gray-100 px-4 py-3 dark:border-gray-700 dark:bg-gray-700/60"><div class="flex items-center gap-3"><span class="grid h-11 w-6 shrink-0 place-items-center"><span class="h-5 w-5 rounded border-2 border-gray-400 bg-white dark:bg-gray-800"></span></span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Blog post outline</p><svg class="h-4 w-4 shrink-0 fill-amber-500 text-amber-600" stroke="currentColor" stroke-width="1.5"><use href="#i-star"/></svg><span class="ml-auto shrink-0 text-xs text-gray-700 dark:text-gray-300">2 Dec</span></div><div class="mt-1 flex gap-1.5 text-xs"><span class="rounded-full bg-white px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200">Marketing</span><span class="rounded-full border border-gray-300 bg-white px-2 py-px dark:border-gray-600 dark:bg-transparent">seo</span><span class="rounded-full border border-gray-300 bg-white px-2 py-px dark:border-gray-600 dark:bg-transparent">draft</span><span class="text-gray-600 dark:text-gray-400">+3</span></div></div></div></li>
+          <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60"><div class="flex items-center gap-3"><span class="grid h-11 w-6 shrink-0 place-items-center"><span class="h-5 w-5 rounded border-2 border-gray-400"></span></span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Brand voice guide</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">1 Dec</span></div><div class="mt-1 flex gap-1.5 text-xs"><span class="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 font-semibold text-purple-800 dark:bg-purple-900 dark:text-purple-100"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-skill"/></svg>Skill</span><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Marketing</span></div></div></div></li>
+          <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60"><div class="flex items-center gap-3"><span class="grid h-11 w-6 shrink-0 place-items-center"><span class="h-5 w-5 rounded border-2 border-gray-400"></span></span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Cold email, first touch to a prospect who downloaded the pricing guide</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">27 Nov</span></div><div class="mt-1 flex gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Sales</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">outreach</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">email</span></div></div></div></li>
+          <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60"><div class="flex items-center gap-3"><span class="grid h-11 w-6 shrink-0 place-items-center"><span class="h-5 w-5 rounded border-2 border-gray-400"></span></span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Customer reply, refund request</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">25 Nov</span></div><div class="mt-1 flex gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Support</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">support</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">email</span><span class="text-gray-600 dark:text-gray-400">+1</span></div></div></div></li>
+          <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60"><div class="flex items-center gap-3"><span class="grid h-11 w-6 shrink-0 place-items-center"><span class="h-5 w-5 rounded border-2 border-gray-400"></span></span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Interview questions, senior backend</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">22 Nov</span></div><div class="mt-1 flex gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">HR</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">hiring</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">interview</span><span class="text-gray-600 dark:text-gray-400">+1</span></div></div></div></li>
+          <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60"><div class="flex items-center gap-3"><span class="grid h-11 w-6 shrink-0 place-items-center"><span class="h-5 w-5 rounded border-2 border-gray-400"></span></span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">Release notes from commits</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">18 Nov</span></div><div class="mt-1 flex gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Engineering</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">release</span><span class="text-gray-600 dark:text-gray-400">+2</span></div></div></div></li>
+          <li class="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60"><div class="flex items-center gap-3"><span class="grid h-11 w-6 shrink-0 place-items-center"><span class="h-5 w-5 rounded border-2 border-gray-400"></span></span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate text-[15px] font-semibold">SQL query explainer</p><span class="ml-auto shrink-0 text-xs text-gray-600 dark:text-gray-400">15 Nov</span></div><div class="mt-1 flex gap-1.5 text-xs"><span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Engineering</span><span class="rounded-full border border-gray-300 px-2 py-px dark:border-gray-600">sql</span><span class="text-gray-600 dark:text-gray-400">+2</span></div></div></div></li>
+        </ul>
+      </div>
+      <figcaption class="mt-3 max-w-[402px] text-sm text-gray-700 dark:text-gray-300"><b class="font-semibold">A · List.</b> Same two-line rows; the checkbox has a 44 px hit area. "Blog post outline" shows the pressed state at the moment of the tap. No pane, no persistent selection.</figcaption>
+    </figure>
+
+    <!-- phone: full screen prompt -->
+    <figure>
+      <div class="frame relative overflow-hidden rounded-[28px] border-[6px] border-gray-900 bg-gray-50 dark:border-gray-700 dark:bg-gray-900" style="width:402px;height:856px">
+        <div class="flex h-[60px] items-center gap-1 border-b border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800">
+          <span class="focus-demo inline-flex h-11 items-center gap-1 rounded-md pl-1 pr-3 text-[15px] font-medium"><svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-back"/></svg>Library</span>
+          <span class="ml-auto grid h-11 w-11 place-items-center rounded-md text-amber-600"><svg class="h-5 w-5 fill-amber-500" stroke="currentColor" stroke-width="1.5"><use href="#i-star"/></svg></span>
+          <span class="grid h-11 w-11 place-items-center rounded-md bg-gray-100 dark:bg-gray-700"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-more"/></svg></span>
+        </div>
+        <div class="h-[calc(100%-60px-76px)] overflow-hidden px-4 pt-4">
+          <h3 class="text-2xl font-semibold leading-tight">Blog post outline</h3>
+          <div class="mt-2 flex flex-wrap gap-1.5 text-xs"><span class="rounded-full bg-gray-200 px-2.5 py-0.5 font-medium dark:bg-gray-700">Marketing</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">seo</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">draft</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">blog</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">longform</span><span class="rounded-full border border-gray-300 px-2.5 py-px dark:border-gray-600">b2b</span></div>
+          <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Version 3 · Updated 2 Dec · Owner admin</p>
+          <div class="mt-4 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+            <p class="text-sm font-semibold">Fill in placeholders</p>
+            <label class="mt-2 block"><span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">AUDIENCE</span><span class="flex h-11 items-center rounded-md bg-gray-100 px-3 text-base dark:bg-gray-700">heads of marketing</span></label>
+            <label class="mt-2 block"><span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">TOPIC</span><span class="flex h-11 items-center rounded-md bg-gray-100 px-3 text-base dark:bg-gray-700">first-party data</span></label>
+            <label class="mt-2 block"><span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">TONE</span><span class="flex h-11 items-center rounded-md bg-gray-100 px-3 dark:bg-gray-700"></span></label>
+          </div>
+          <div class="mt-4 rounded-lg border border-gray-200 bg-white p-4 text-base leading-relaxed dark:border-gray-700 dark:bg-gray-800">
+            <p>Write a blog post outline for <span class="ph-filled">heads of marketing</span> about <span class="ph-filled">first-party data</span>. Use a <span class="ph">[TONE]</span> voice.</p>
+            <p class="mt-3">Give five H2 sections. Under each, write two bullet points and one supporting fact to research…</p>
+          </div>
+        </div>
+        <div class="absolute inset-x-0 bottom-0 border-t border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+          <span class="flex h-11 items-center justify-center gap-2 rounded-md bg-blue-700 text-base font-semibold text-white dark:bg-blue-600"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-copy"/></svg>Copy</span>
+        </div>
+      </div>
+      <figcaption class="mt-3 max-w-[402px] text-sm text-gray-700 dark:text-gray-300"><b class="font-semibold">B · Full-screen prompt.</b> The shell bar gives way to a Back bar (Back to "Library", favourite, "…"). Copy is pinned to the bottom, in thumb reach. Fields stack one per row. Long titles wrap; long unbroken text breaks, so nothing scrolls sideways.</figcaption>
+    </figure>
+
+    <!-- phone: not found -->
+    <figure>
+      <div class="frame overflow-hidden rounded-[28px] border-[6px] border-gray-900 bg-gray-50 dark:border-gray-700 dark:bg-gray-900" style="width:402px;height:520px">
+        <div class="flex h-[60px] items-center border-b border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800"><span class="inline-flex h-11 items-center gap-1 pl-1 pr-3 text-[15px] font-medium"><svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#i-back"/></svg>Library</span></div>
+        <div class="grid h-[calc(100%-60px)] place-items-center p-8 text-center">
+          <div>
+            <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-question"/></svg>
+            <p class="mt-4 text-lg font-semibold">This prompt isn't available</p>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">It may have been moved to Trash, or you may not have access.</p>
+          </div>
+        </div>
+      </div>
+      <figcaption class="mt-3 max-w-[402px] text-sm text-gray-700 dark:text-gray-300"><b class="font-semibold">C · Not found, opened from a link.</b> Back leads to the list even when there is no history to go back to.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ===================== Decisions ===================== -->
+<section id="f5" aria-labelledby="f5-h" class="max-w-4xl">
+  <h2 id="f5-h" class="text-xl font-semibold">5 · Decisions to agree</h2>
+  <ol class="mt-3 list-decimal space-y-2 pl-5 text-base text-gray-800 dark:text-gray-200">
+    <li><b class="font-semibold">Favourite toggle lives in the pane;</b> rows only show a filled star when set (spec assumption). Unset rows show nothing, to keep rows quiet.</li>
+    <li><b class="font-semibold">Filters:</b> sidebar from 1280 px, toolbar with popovers from 1024 to 1279 px, the existing Filters sheet below 1024 px.</li>
+    <li><b class="font-semibold">Selected versus ticked:</b> selection is a blue tint and outline; bulk ticks are a filled checkbox only. The bulk toolbar replaces the list header while anything is ticked.</li>
+    <li><b class="font-semibold">Placeholder colours:</b> amber marks a placeholder still to fill, blue marks a filled value. Both carry text too, never colour alone.</li>
+    <li><b class="font-semibold">"Move to Trash"</b> replaces "Delete" as the menu label, matching feature 013's Undo flow.</li>
+    <li><b class="font-semibold">Pane width:</b> text column capped at 760 px and centred, so long lines stay readable on wide screens.</li>
+  </ol>
+</section>
+</main>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll('[data-theme-btn]');
+    function apply(mode) {
+      root.classList.toggle('dark', mode === 'dark');
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.themeBtn === mode)); });
+      try { localStorage.setItem('mock-theme', mode); } catch (e) {}
+    }
+    var start = 'light';
+    try { start = localStorage.getItem('mock-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+    apply(start);
+    buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.themeBtn); }); });
+  })();
+</script>
+</body>
+</html>
