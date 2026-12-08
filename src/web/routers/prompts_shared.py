@@ -11,13 +11,14 @@ is unchanged.
 
 import logging
 
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from src.config.auth_config import auth_settings
 from src.db.models.prompt import Prompt
 from src.db.models.user import User
 from src.services.exceptions import ItemIsSkillError
+from src.web.dependencies.auth import get_current_user_or_none
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -33,6 +34,26 @@ def _parse_semver(v: str) -> tuple:
 
 
 _PERMISSION_RANK = {"read": 0, "edit": 1, "owner": 2}
+
+
+async def get_prompt_reader(
+    request: Request,
+    user: User | None = Depends(get_current_user_or_none),
+) -> User | None:
+    """Allow anonymous reads, but let clients recover from stale credentials."""
+    if (
+        auth_settings.auth_enabled
+        and user is None
+        and (
+            request.headers.get("authorization") or request.cookies.get("access_token")
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token",
+            headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
+        )
+    return user
 
 
 def effective_permission(

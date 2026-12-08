@@ -11,42 +11,20 @@ invalid credentials return HTTP 401 so clients can refresh and retry.
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.session import get_db
-from src.web.dependencies.auth import (
-    get_current_user_or_none,
-)
 from src.web.routers.prompts_shared import (
     DEFAULT_PAGE_SIZE,
     _build_pagination_envelope,
     _prompt_to_dict,
+    get_prompt_reader,
     normalize_pagination,
 )
-
-
-async def _get_prompt_reader(
-    request: Request,
-    user: User | None = Depends(get_current_user_or_none),
-) -> User | None:
-    """Allow anonymous reads, but let clients recover from stale credentials."""
-    if (
-        auth_settings.auth_enabled
-        and user is None
-        and (
-            request.headers.get("authorization") or request.cookies.get("access_token")
-        )
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired access token",
-            headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
-        )
-    return user
 
 
 def _visibility_scope(user: User | None) -> str | None:
@@ -125,7 +103,7 @@ async def list_prompts(
     limit: int = DEFAULT_PAGE_SIZE,
     filter: str | None = None,
     item_type: ItemTypeFilter = "all",
-    user: User | None = Depends(_get_prompt_reader),
+    user: User | None = Depends(get_prompt_reader),
     db: Session = Depends(get_db),
 ):
     """List prompts with offset pagination (public access with optional personalization).
@@ -234,7 +212,7 @@ async def search_prompts(
     filter: str | None = None,
     item_type: ItemTypeFilter = "all",
     partial: bool = False,
-    user: User | None = Depends(_get_prompt_reader),
+    user: User | None = Depends(get_prompt_reader),
     db: Session = Depends(get_db),
 ):
     """Search and filter prompts with offset pagination.

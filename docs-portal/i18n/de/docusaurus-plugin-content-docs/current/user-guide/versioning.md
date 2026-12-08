@@ -15,7 +15,7 @@ Beschreiben Sie Ihre Änderungen unter **Was haben Sie geändert? (optional)**. 
 
 Unter **Erweitert** können Sie eine semantische Version wie `1.0.0` vergeben. Beim Bearbeiten steht dort das aktuelle Label. Beim Speichern eines niedrigeren Labels erscheint eine Warnung.
 
-Im Menü der Prompt-Karte fügt **Mit Versionslabel kopieren** dem kopierten Prompt das semantische Versionslabel hinzu. Legen Sie dafür unter **Erweitert** ein Label fest. Beginnt der Prompt mit einem Frontmatter, das `name` und `description` enthält, wie bei einer `SKILL.md`, wird das Label dort als `metadata.version` eingetragen. Andernfalls wird es als Kommentar in der letzten Zeile angehängt.
+Im Menü **⋯** des Lesebereichs fügt **Mit Versionslabel kopieren** dem kopierten Prompt das semantische Versionslabel hinzu. Legen Sie dafür unter **Erweitert** ein Label fest. Beginnt der Prompt mit einem Frontmatter, das `name` und `description` enthält, wie bei einer `SKILL.md`, wird das Label dort als `metadata.version` eingetragen. Andernfalls wird es als Kommentar in der letzten Zeile angehängt.
 
 ## Versionsverlauf anzeigen {#viewing-version-history}
 

@@ -211,7 +211,7 @@ async function load(selection: SelectionState): Promise<void> {
   } catch (error) {
     if (token !== paneToken) return;
     if (error instanceof APIRequestError) {
-      if (error.status === 404 || error.status === 403) handleItemGone(ref);
+      if (error.status === 404) handleItemGone(ref);
       else showLoadError();
       return;
     }

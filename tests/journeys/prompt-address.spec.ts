@@ -4,7 +4,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
-import { adminCredentials, test } from '../e2e/fixtures/auth';
+import { adminCredentials, login, test } from '../e2e/fixtures/auth';
 import {
   createPrompt,
   openPrompt,
@@ -75,4 +75,31 @@ test('the open prompt survives a filter, and Trash with Undo clears and restores
 
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(row(page, title)).toBeVisible();
+});
+
+test('a prompt still opens after the access token has expired', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const title = `Expired ${randomUUID()}`;
+  await createPrompt(page, title, 'Still readable after the session renews.');
+
+  // The saved sign-in has no refresh token (it lives in sessionStorage), so sign in here.
+  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  try {
+    const session = await context.newPage();
+    await login(session, adminCredentials);
+    await expect(row(session, title)).toBeVisible();
+
+    // The server treats an unreadable token like an expired one.
+    const access = (await context.cookies()).find((cookie) => cookie.name === 'access_token');
+    expect(access).toBeDefined();
+    await context.addCookies([{ ...access!, value: 'expired' }]);
+
+    await openPrompt(session, title);
+    await expect(row(session, title)).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });

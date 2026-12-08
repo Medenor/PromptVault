@@ -50,6 +50,7 @@ from src.web.routers.prompts_shared import (
     check_prompt_access,
     check_prompt_ownership,
     effective_permission,
+    get_prompt_reader,
     reject_if_skill,
 )
 from src.web.routers.trash_router import UNDO_HEADER, commit_trash_mutation
@@ -81,12 +82,13 @@ router = APIRouter(
     """,
     responses={
         200: {"description": "Prompt retrieved successfully"},
+        401: {"description": "Invalid or expired access token"},
         404: {"description": "Prompt not found or invisible to requester"},
     },
 )
 async def get_prompt(
     prompt_id: int,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_prompt_reader),
     db: Session = Depends(get_db),
 ):
     """Get a specific prompt by ID (read-level access).
@@ -100,7 +102,8 @@ async def get_prompt(
         dict: Prompt data
 
     Raises:
-        HTTPException: 404 if prompt not found or invisible to requester
+        HTTPException: 401 if the credentials are stale, 404 if prompt not found
+            or invisible to requester
     """
     prompt_repo = PromptRepository(db)
 

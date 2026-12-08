@@ -364,8 +364,8 @@ class TestCreatePromptAnonymous:
 
 @pytest.mark.parametrize(
     "url",
-    ["/api/prompts/search?search=API&ranked=false", "/api/prompts"],
-    ids=["search", "list"],
+    ["/api/prompts/search?search=API&ranked=false", "/api/prompts", None],
+    ids=["search", "list", "single"],
 )
 def test_prompt_reads_resume_after_access_token_expires(api_client, url):
     from src.config import auth_config
@@ -376,9 +376,17 @@ def test_prompt_reads_resume_after_access_token_expires(api_client, url):
         json={"username_or_email": "apiuser", "password": "ApiUserP@ssw0rd123"},
     )
     assert login.status_code == 200
+
+    def visible_ids(response):
+        body = response.json()
+        return set(body["prompts"]) if "prompts" in body else {body["id"]}
+
+    if url is None:
+        listed = api_client.get("/api/prompts").json()["prompts"]
+        url = f"/api/prompts/{next(iter(listed))}"
     initial_response = api_client.get(url)
     assert initial_response.status_code == 200
-    expected_ids = set(initial_response.json()["prompts"])
+    expected_ids = visible_ids(initial_response)
     assert expected_ids
 
     expired_config = auth_config.auth_settings.model_copy(
@@ -395,10 +403,9 @@ def test_prompt_reads_resume_after_access_token_expires(api_client, url):
     )
 
     response = api_client.get(url)
-    assert response.status_code == 401, (
-        f"Expected an authentication challenge, got HTTP {response.status_code} "
-        f"with total_count={response.json().get('total_count')}"
-    )
+    assert (
+        response.status_code == 401
+    ), f"Expected an authentication challenge, got HTTP {response.status_code}"
 
     refresh = api_client.post(
         "/api/auth/refresh", json={"refresh_token": login.json()["refresh_token"]}
@@ -406,4 +413,4 @@ def test_prompt_reads_resume_after_access_token_expires(api_client, url):
     assert refresh.status_code == 200
     response = api_client.get(url)
     assert response.status_code == 200
-    assert set(response.json()["prompts"]) == expected_ids
+    assert visible_ids(response) == expected_ids

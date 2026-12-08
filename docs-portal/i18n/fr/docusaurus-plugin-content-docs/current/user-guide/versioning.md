@@ -15,7 +15,7 @@ Remplissez **Qu’avez-vous modifié ? (facultatif)** pour expliquer vos changem
 
 Ouvrez **Options avancées** pour définir une version sémantique comme `1.0.0`. Le numéro existant apparaît ici lorsque vous modifiez le prompt. Un avertissement s’affiche si vous enregistrez un numéro inférieur.
 
-Dans le menu de la carte du prompt, **Copier avec le numéro de version** ajoute la version sémantique au prompt copié. Définissez-la dans **Options avancées** pour utiliser cette action. Si le prompt commence par un frontmatter contenant `name` et `description`, comme un `SKILL.md`, la version y est écrite dans `metadata.version`. Sinon, elle est ajoutée en commentaire sur la dernière ligne.
+Dans le menu **⋯** du volet de lecture, **Copier avec le numéro de version** ajoute la version sémantique au prompt copié. Définissez-la dans **Options avancées** pour utiliser cette action. Si le prompt commence par un frontmatter contenant `name` et `description`, comme un `SKILL.md`, la version y est écrite dans `metadata.version`. Sinon, elle est ajoutée en commentaire sur la dernière ligne.
 
 ## Consulter l'historique des versions {#viewing-version-history}
 
