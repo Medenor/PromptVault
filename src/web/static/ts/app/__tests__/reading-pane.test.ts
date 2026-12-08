@@ -557,3 +557,73 @@ describe('full screen below lg', () => {
     back.mockRestore();
   });
 });
+
+describe('recovering from offline and failed loads', () => {
+  const goOffline = (offline: boolean): void => {
+    Object.defineProperty(navigator, 'onLine', { value: !offline, configurable: true });
+  };
+
+  async function openUnavailable(): Promise<void> {
+    goOffline(true);
+    apiGet.mockRejectedValueOnce(new TypeError('offline'));
+    selectByPointer('1');
+    await flush();
+    expect(getPaneState()).toBe('offline-not-found');
+    goOffline(false);
+  }
+
+  it('loads again when the same row is picked', async () => {
+    await openUnavailable();
+    apiGet.mockResolvedValueOnce(prompt());
+    selectByPointer('1');
+    await flush();
+    expect(getPaneState()).toBe('ready');
+  });
+
+  it('loads again when the connection returns', async () => {
+    await openUnavailable();
+    apiGet.mockResolvedValueOnce(prompt());
+    window.dispatchEvent(new Event('online'));
+    await flush();
+    expect(getPaneState()).toBe('ready');
+  });
+
+  it('shows the prompt once the cached list delivers it', async () => {
+    await openUnavailable();
+    goOffline(true);
+    promptCache['1'] = prompt();
+    setPaneListEmpty(false);
+    expect(getPaneState()).toBe('ready');
+  });
+
+  it('offers Retry when a refresh that replaced a load fails', async () => {
+    apiGet.mockReturnValueOnce(new Promise(() => {}));
+    selectByPointer('1');
+    apiGet.mockRejectedValueOnce(new APIRequestError(500, { detail: 'boom' }));
+    await refreshPane();
+    expect(getPaneState()).toBe('load-error');
+  });
+});
+
+describe('focus when the pane is redrawn', () => {
+  it('stays in the pane through Retry', async () => {
+    apiGet.mockRejectedValueOnce(new APIRequestError(500, { detail: 'boom' }));
+    selectByPointer('1');
+    await flush();
+    apiGet.mockResolvedValueOnce(prompt());
+    find('.pane-action').focus();
+    find('.pane-action').click();
+    await flush();
+    expect(document.activeElement).toBe(find('.pane-title'));
+  });
+
+  it('stays in the pane after Back to the library', async () => {
+    apiGet.mockRejectedValueOnce(notFound());
+    selectByPointer('9');
+    await flush();
+    find('.pane-action').focus();
+    find('.pane-action').click();
+    expect(getPaneState()).toBe('nothing-selected');
+    expect(document.activeElement).toBe(find('.pane-title'));
+  });
+});

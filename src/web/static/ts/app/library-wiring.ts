@@ -27,6 +27,7 @@ import {
 } from './prompt-crud';
 import {
   loadPrompts,
+  setEditorClosedCallback,
   setListRenderedCallback,
   setPaginationControlsVisible,
   updateListItem,
@@ -110,7 +111,11 @@ export function wireLibraryCallbacks(): void {
     onItemChanged: () => void refreshPane(),
   });
 
+  // FR-011: after the editor or History, the pane shows the current prompt.
+  setEditorClosedCallback(() => void refreshPane());
+
   setVersionRefreshCallbacks({
+    onClosed: () => void refreshPane(),
     loadPrompts: reloadListAndPane,
     loadAvailableTags,
     loadTags,

@@ -234,3 +234,20 @@ describe('popstate order', () => {
     expect(getSelection().ref).toBe('2');
   });
 });
+
+describe('a browser that rate-limits history writes', () => {
+  it('still follows the keyboard, and writes the address afterwards', () => {
+    vi.useFakeTimers();
+    replace.mockImplementationOnce(() => {
+      throw new DOMException('Too many calls', 'SecurityError');
+    });
+
+    selectByKeyboard('2');
+    expect(getSelection().ref).toBe('2');
+    expect(window.location.pathname).toBe('/');
+
+    vi.runAllTimers();
+    expect(window.location.pathname).toBe('/prompts/2');
+    vi.useRealTimers();
+  });
+});

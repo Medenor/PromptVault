@@ -244,6 +244,12 @@ export function setPaginationPageSize(size: PageSize): void {
 /**
  * Close the editor after a successful save or an approved exit.
  */
+let editorClosedCallback: (() => void) | null = null;
+
+export function setEditorClosedCallback(callback: () => void): void {
+  editorClosedCallback = callback;
+}
+
 export function closePromptEditor(): void {
   const promptEditor = document.getElementById('prompt-editor');
   if (!promptEditor || promptEditor.classList.contains('hidden')) {
@@ -256,6 +262,7 @@ export function closePromptEditor(): void {
   showElement(document.getElementById('pull-refresh-toolbar'));
   setPaginationControlsVisible(true);
   if (history.state?.modal === 'editor') history.back();
+  editorClosedCallback?.();
 }
 
 export function requestPromptEditorClose(afterClose?: () => void): void {
@@ -384,6 +391,24 @@ function buildRow(id: string, item: ItemResponse): HTMLLIElement {
   return createListRow({ ...item, id: Number(id) }, currentLibraryView(), false);
 }
 
+/**
+ * A reload replaces every row. Return focus to the row that had it, or to the
+ * one now in its place.
+ */
+function rememberRowFocus(container: HTMLElement): () => void {
+  const rows = (): HTMLElement[] =>
+    Array.from(container.querySelectorAll<HTMLElement>('.prompt-item'));
+  const focused = document.activeElement?.closest<HTMLElement>('.prompt-item');
+  if (!focused || !container.contains(focused)) return () => {};
+  const id = focused.dataset.id;
+  const index = rows().indexOf(focused);
+  return () => {
+    const next = rows();
+    const row = next.find((item) => item.dataset.id === id) ?? next[index] ?? next.at(-1);
+    row?.querySelector<HTMLElement>('.row-link')?.focus({ preventScroll: true });
+  };
+}
+
 export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   const container = document.getElementById('prompts-list') as HTMLElement | null;
   const searchResultsInfo = document.getElementById('search-results-info');
@@ -393,6 +418,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   if (!container) {
     return;
   }
+  const restoreFocus = rememberRowFocus(container);
   container.replaceChildren();
 
   // Handle case when there are no prompts at all
@@ -445,6 +471,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   applyPromptColorStyles();
   markOpenRow(container, getSelection());
   initializePromptsListKeyboardNavigation(container);
+  restoreFocus();
   listRenderedCallback?.(false);
 }
 

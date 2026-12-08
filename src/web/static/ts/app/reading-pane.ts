@@ -54,6 +54,8 @@ let currentItem: ItemResponse | null = null;
 /** Values typed into the placeholder fields. Cleared on every selection change. */
 const values = new Map<string, string>();
 let focusWhenReady = false;
+/** Focus was in the pane when a loading view replaced it. */
+let refocusWhenReady = false;
 let listIsEmpty = false;
 let savedScrollY = 0;
 let unsubscribe: (() => void) | null = null;
@@ -81,7 +83,8 @@ function show(state: PaneState, content: HTMLElement | null): void {
   if (!container) return;
 
   const active = document.activeElement as HTMLElement | null;
-  const focusKey = active && container.contains(active) ? active.dataset.paneFocus : undefined;
+  const hadFocus = active !== null && container.contains(active);
+  const focusKey = hadFocus ? active.dataset.paneFocus : undefined;
   container.dataset.paneState = state;
   if (content) container.replaceChildren(content);
   else container.replaceChildren();
@@ -90,13 +93,19 @@ function show(state: PaneState, content: HTMLElement | null): void {
   const target = focusKey
     ? container.querySelector<HTMLElement>(`[data-pane-focus="${focusKey}"]`)
     : null;
+  // Only take focus back if it did not move elsewhere while loading.
+  const dropped = refocusWhenReady && document.activeElement === document.body;
+  if (isFinal) refocusWhenReady = false;
+
   if (focusWhenReady && isFinal) {
     focusWhenReady = false;
     focusPaneHeading();
   } else if (target) {
     target.focus({ preventScroll: true });
-  } else if (focusKey) {
+  } else if ((hadFocus && isFinal) || dropped) {
     focusPaneHeading();
+  } else if (hadFocus) {
+    refocusWhenReady = true;
   }
 }
 
@@ -216,12 +225,21 @@ async function load(selection: SelectionState): Promise<void> {
       return;
     }
     reportAppIssue('loadPromptForPane', error, { promptId: ref }, 'warning');
-    // Offline, a prompt listed from the cache can still be read and copied.
-    const cached = promptCache[ref];
-    if (cached && !isSkillItem(cached)) showPrompt(cached);
-    else if (!navigator.onLine) showNotFound(true);
-    else showLoadError();
+    showUnreachable(ref);
   }
+}
+
+/** Offline, a prompt listed from the cache can still be read and copied. */
+function showUnreachable(ref: string): void {
+  const cached = promptCache[ref];
+  if (cached && !isSkillItem(cached)) showPrompt(cached);
+  else if (!navigator.onLine) showNotFound(true);
+  else showLoadError();
+}
+
+/** Try again once the prompt may be reachable. */
+function retryOffline(): void {
+  if (paneState === 'offline-not-found') void load(getSelection());
 }
 
 /**
@@ -256,6 +274,8 @@ export async function refreshPane(): Promise<void> {
       return;
     }
     reportAppIssue('refreshPane', error, { promptId: ref }, 'warning');
+    // The refresh cancelled a load, so nothing is on screen to keep.
+    if (paneState === 'loading') showUnreachable(ref);
   }
 }
 
@@ -270,7 +290,10 @@ export function setPaneFavorite(id: string, favorite: boolean): void {
 /** Called after each list render, with whether the view itself has no items. */
 export function setPaneListEmpty(empty: boolean): void {
   listIsEmpty = empty;
-  if (getSelection().ref === null) showNothingSelected();
+  const { ref } = getSelection();
+  if (ref === null) showNothingSelected();
+  // On an offline direct link the cached list can arrive after the failed load.
+  else if (paneState === 'offline-not-found' && promptCache[ref]) showUnreachable(ref);
 }
 
 function focusRow(ref: string): void {
@@ -303,6 +326,12 @@ function onSelectionChange(change: SelectionChange): void {
   const unchanged = state.ref === previous.ref && state.kind === previous.kind;
 
   if (unchanged && trigger !== 'initial') {
+    // Picking the row again retries a prompt that could not be loaded.
+    if (paneState === 'offline-not-found' || paneState === 'load-error') {
+      focusWhenReady = trigger === 'enter';
+      void load(state);
+      return;
+    }
     if (trigger !== 'enter') return;
     // Enter right after Up/Down: load now instead of waiting, then focus.
     focusWhenReady = true;
@@ -319,6 +348,7 @@ function onSelectionChange(change: SelectionChange): void {
   values.clear();
   currentItem = null;
   focusWhenReady = false;
+  refocusWhenReady = false;
   updateLayout(change);
   const container = pane();
   if (container) container.scrollTop = 0;
@@ -381,4 +411,5 @@ export function initReadingPane(): void {
   if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
   pane()?.addEventListener('keydown', onPaneKeydown);
   document.addEventListener('language-changed', redraw);
+  window.addEventListener('online', retryOffline);
 }

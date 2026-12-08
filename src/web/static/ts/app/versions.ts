@@ -41,6 +41,8 @@ const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
 let allVersions: VersionSummary[] = [];
 
 export interface VersionRefreshCallbacks {
+  /** The dialog closed: what it was opened on may have changed. */
+  onClosed?: () => void;
   loadPrompts: () => Promise<void>;
   loadAvailableTags: () => Promise<void>;
   loadTags: () => Promise<void>;
@@ -88,10 +90,12 @@ export function hideVersionHistoryModal(): void {
   hideElement(document.getElementById('version-history-modal'));
   currentVersionPromptId = null;
   selectedVersions.clear();
-  // Return focus to trigger element
-  if (versionHistoryModalTrigger) {
-    versionHistoryModalTrigger.focus();
-  }
+  // Return focus to trigger element. A revert redraws the pane, which replaces it.
+  const target = versionHistoryModalTrigger?.isConnected
+    ? versionHistoryModalTrigger
+    : document.querySelector<HTMLElement>('#reading-pane .pane-menu-btn');
+  target?.focus();
+  versionRefreshCallbacks?.onClosed?.();
 }
 
 export function hideDiffModal(): void {

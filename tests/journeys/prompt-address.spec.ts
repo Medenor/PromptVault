@@ -103,3 +103,34 @@ test('a prompt still opens after the access token has expired', async ({
     await context.close();
   }
 });
+
+test('closing History or the editor shows changes made elsewhere', async ({ page }) => {
+  const title = `Elsewhere ${randomUUID()}`;
+  const id = await createPrompt(page, title, 'First wording.');
+  const changeElsewhere = async (prompt: string) => {
+    const response = await page.request.put(`/api/prompts/${id}`, {
+      multipart: { title, prompt },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  };
+  const content = pane(page).locator('.pane-content');
+
+  await page.goto('/');
+  await openPrompt(page, title);
+
+  await changeElsewhere('Second wording.');
+  await promptAction(page, title, '.history-btn');
+  // Clicking the row again above does not reload, so the pane is still behind.
+  await expect(content).toHaveText('First wording.');
+  await page
+    .locator('#version-history-modal')
+    .getByRole('button', { name: 'Close', exact: true })
+    .last()
+    .click();
+  await expect(content).toHaveText('Second wording.');
+
+  await changeElsewhere('Third wording.');
+  await promptAction(page, title, '.edit-btn');
+  await page.locator('#cancel-btn-edit-modal').click();
+  await expect(content).toHaveText('Third wording.');
+});

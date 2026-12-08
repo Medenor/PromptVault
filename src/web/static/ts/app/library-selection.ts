@@ -100,6 +100,32 @@ function entryState(): SelectionHistoryState | null {
   return state?.pv === 'selection' ? state : null;
 }
 
+/** Wait before writing an address the browser refused. */
+const HISTORY_RETRY_MS = 1000;
+let historyRetry: ReturnType<typeof setTimeout> | null = null;
+
+function cancelHistoryRetry(): void {
+  if (historyRetry !== null) clearTimeout(historyRetry);
+  historyRetry = null;
+}
+
+/**
+ * Write a history entry. Safari throws when the calls come too fast (a held
+ * arrow key): the selection must still follow, and the address catches up.
+ */
+function writeEntry(
+  method: 'pushState' | 'replaceState',
+  state: SelectionHistoryState,
+  address: string
+): void {
+  cancelHistoryRetry();
+  try {
+    window.history[method](state, '', address);
+  } catch {
+    historyRetry = setTimeout(() => writeEntry(method, state, address), HISTORY_RETRY_MS);
+  }
+}
+
 function replaceEntry(ref: string | null, address: string): void {
   const state: SelectionHistoryState = {
     pv: 'selection',
@@ -107,7 +133,7 @@ function replaceEntry(ref: string | null, address: string): void {
     // Replacing an entry does not change what lies below it.
     fromList: entryState()?.fromList === true,
   };
-  window.history.replaceState(state, '', address);
+  writeEntry('replaceState', state, address);
 }
 
 function pushSelection(ref: string, trigger: SelectionTrigger): void {
@@ -119,7 +145,7 @@ function pushSelection(ref: string, trigger: SelectionTrigger): void {
       ref,
       fromList: window.location.pathname === buildAddress(selection.view, null),
     };
-    window.history.pushState(state, '', address);
+    writeEntry('pushState', state, address);
   }
   apply(ref, 'prompt', trigger);
 }
@@ -167,6 +193,7 @@ export function goBack(): void {
 
 /** Apply the current address after Back or Forward. */
 export function syncSelectionFromLocation(): void {
+  cancelHistoryRetry();
   const ref = parseAddress(window.location.pathname)?.ref ?? null;
   const trigger: SelectionTrigger = backRequested ? 'back' : 'history';
   backRequested = false;
