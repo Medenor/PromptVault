@@ -19,7 +19,9 @@ Search results include a highlighted snippet showing the matched term(s) in cont
 
 ## Exact and Phrase Matching {#exact-and-phrase-matching}
 
-- `case_sensitive=true` searches preserve exact-case matching.
+- Search matches whole words: `orchid` does not find `orchidée`.
+- **Partial Search** (`partial=true`) matches your text anywhere in the title, body, or note, so `chid` finds `orchidée`. Results are ordered by last update, without highlighting.
+- **Case Sensitive** (`case_sensitive=true`) also requires the same capitalization, with or without Partial Search. Results have no highlighting.
 - Quoting a query (`"exact phrase"`) searches for that exact phrase rather than treating it as separate OR-joined words.
 
 ## Reliability {#reliability}

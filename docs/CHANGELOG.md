@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Deleting a prompt or skill now moves it to **Trash**, with Undo. Trash restores items with their versions and shares, or deletes them permanently. Items are purged after 30 days, and Replace import moves the replaced prompts there. A full backup restore empties Trash. Restoring a PostgreSQL backup made before this release requires a database role with `CREATEDB` (#145).
+- A **Partial Search** toggle, off by default, matches text anywhere in the title, prompt, or note (#142).
+
+### Changed
+
+- Copy with version label writes `metadata.version` into the frontmatter of skill-style prompts (those with `name` and `description`) instead of adding a trailing comment. Other prompts still get the comment, and an old comment at the end is replaced (#136).
+- **Case Sensitive** now only controls capitalization. On its own it matches whole words; turn on Partial Search for the earlier substring matching, including with `case_sensitive=true` in the API (#142).
+
 ## [1.18.0] - 2026-12-07
 
 ### Added

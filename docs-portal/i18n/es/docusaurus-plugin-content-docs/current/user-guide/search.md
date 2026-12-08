@@ -19,7 +19,9 @@ Los resultados de búsqueda incluyen un fragmento resaltado que muestra los tér
 
 ## Coincidencia exacta y de frase {#exact-and-phrase-matching}
 
-- Las búsquedas con `case_sensitive=true` conservan la coincidencia exacta de mayúsculas/minúsculas.
+- La búsqueda coincide con palabras completas: `orchid` no encuentra `orchidée`.
+- **Búsqueda parcial** (`partial=true`) encuentra su texto en cualquier parte del título, el contenido o la nota: `chid` encuentra `orchidée`. Los resultados se ordenan por última actualización, sin resaltado.
+- **Sensible a mayúsculas** (`case_sensitive=true`) exige además las mismas mayúsculas, con o sin búsqueda parcial. Los resultados no tienen resaltado.
 - Poner una consulta entre comillas (`"frase exacta"`) busca esa frase exacta en lugar de tratarla como palabras separadas combinadas con OR.
 
 ## Fiabilidad {#reliability}

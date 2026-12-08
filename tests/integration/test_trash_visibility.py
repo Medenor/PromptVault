@@ -52,6 +52,11 @@ def test_trashed_items_are_filtered_before_search_and_counts(fts_dialect_matrix)
         hits = prompts.search_page("quetzal", limit=1, ranked=ranked)
         assert hits.total == 1
         assert [row.id for row, _ in hits.items] == [active.id]
+    for case_sensitive in (True, False):
+        hits = prompts.search_page("uetza", partial=True, case_sensitive=case_sensitive)
+        assert [row.id for row, _ in hits.items] == [active.id]
+        hits = prompts.search_page("quetzal", case_sensitive=case_sensitive)
+        assert [row.id for row, _ in hits.items] == [active.id]
     assert prompts.get_by_id(trashed.id) is None
     assert [prompt.id for prompt in prompts.get_favorites()] == [active.id]
     assert prompts.get_visible(reader.id) == []

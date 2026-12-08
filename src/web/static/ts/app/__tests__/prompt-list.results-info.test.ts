@@ -49,6 +49,7 @@ describe('search results info line', () => {
     searchState.category = 'all';
     searchState.tag = 'all';
     searchState.caseSensitive = false;
+    searchState.partial = false;
     vi.mocked(apiGet).mockResolvedValue(ONE_RESULT);
     await i18next.init({
       lng: 'en',

@@ -22,6 +22,7 @@ function resetSearchState(): void {
   searchState.sharedWithMe = false;
   searchState.itemType = 'all';
   searchState.caseSensitive = false;
+  searchState.partial = false;
 }
 
 describe('currentFilters / buildSearchUrl', () => {
@@ -40,6 +41,7 @@ describe('currentFilters / buildSearchUrl', () => {
       sharedWithMe: false,
       itemType: 'all',
       caseSensitive: false,
+      partial: false,
     });
   });
 
@@ -53,12 +55,14 @@ describe('currentFilters / buildSearchUrl', () => {
     searchState.category = 'writing';
     searchState.favorites = true;
     searchState.caseSensitive = true;
+    searchState.partial = true;
 
     const url = buildSearchUrl(2, 10);
     expect(url).toContain('search=hello+world');
     expect(url).toContain('category=writing');
     expect(url).toContain('favorites=true');
     expect(url).toContain('case_sensitive=true');
+    expect(url).toContain('partial=true');
     expect(url).toContain('page=2');
     expect(url).toContain('limit=10');
     expect(url).not.toContain('filter=shared-with-me');

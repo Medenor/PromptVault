@@ -82,6 +82,7 @@ function resetFilters(): void {
     favorites: false,
     sharedWithMe: false,
     caseSensitive: false,
+    partial: false,
     itemType: 'all',
   });
 }

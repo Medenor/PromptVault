@@ -12,6 +12,7 @@
     "filters": "Filter",
     "search": "In Titel, Prompt, Notiz suchen...",
     "searchPlaceholder": "Prompts durchsuchen...",
+    "partialSearch": "Teilwortsuche",
     "caseSensitive": "Groß-/Kleinschreibung beachten",
     "clearFilters": "Alle Filter löschen",
     "importExport": "Importieren/Exportieren",
@@ -266,6 +267,7 @@
       "category": "Kategorie: {{category}}",
       "tag": "Tag: {{tag}}",
       "favorites": "nur Favoriten",
+      "partial": "Teilwortsuche",
       "caseSensitive": "Groß-/Kleinschreibung beachten",
       "type": "Typ: {{type}}"
     },

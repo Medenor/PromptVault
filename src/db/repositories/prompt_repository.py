@@ -9,7 +9,7 @@ search, filtering, and relationship management capabilities.
 """
 
 import logging
-import re
+import unicodedata
 from datetime import UTC, datetime
 from itertools import batched
 from time import monotonic, sleep
@@ -31,6 +31,7 @@ from src.db.repositories.base import BaseRepository
 from src.db.search.fts import (
     MATCH_START,
     active_dialect,
+    case_sensitive_word_pattern,
     fts5_snippet_args,
     sanitize_fts_query,
     ts_headline_options,
@@ -66,7 +67,7 @@ class PromptRepository(BaseRepository[Prompt]):
     """Repository for Prompt model with search and filtering.
 
     Provides methods for CRUD operations plus advanced features like:
-    - Full-text search (LIKE-based, FTS deferred to future phase)
+    - Whole-word full-text search and opt-in substring search
     - Category filtering
     - Tag filtering
     - Favorite filtering
@@ -366,41 +367,36 @@ class PromptRepository(BaseRepository[Prompt]):
 
         return q
 
-    def _case_sensitive_predicate(self, query: str):
-        """Build the case-sensitive substring predicate (dialect-portable, no Python post-filter).
+    def _apply_substring_query_filter(self, q, query: str, case_sensitive: bool):
+        """Match ``query`` literally anywhere in the title, body, or note.
 
-        Postgres ``LIKE`` is already case-sensitive. SQLite's ``LIKE`` is
-        case-insensitive for ASCII by default, so SQLite uses ``GLOB``
-        (case-sensitive) with its wildcard characters escaped instead.
+        Used by partial search and as the full-text fallback. ``instr`` and
+        ``strpos`` have no wildcards, so the query needs no escaping.
         """
         if active_dialect(self.session) == "sqlite":
-            # GLOB's own wildcards (*, ?, [...]) must be escaped via character
-            # classes so a literal query with those characters still matches
-            # literally, then the real wildcards are added around it.
-            escaped = re.sub(r"[*?\[\]]", lambda m: f"[{m.group(0)}]", query)
-            pattern = f"*{escaped}*"
-            return or_(
-                Prompt.title.op("GLOB")(pattern),
-                Prompt.prompt.op("GLOB")(pattern),
-                Prompt.note.op("GLOB")(pattern),
-            )
-        return or_(
-            Prompt.title.like(f"%{query}%"),
-            Prompt.prompt.like(f"%{query}%"),
-            Prompt.note.like(f"%{query}%"),
-        )
+            position = func.instr
+            lower = func.pv_lower
+            if not case_sensitive:
+                # SQLite's lower() and LIKE only fold ASCII; PostgreSQL folds
+                # all letters, so register Python's to get the same matches.
+                connection = self.session.connection().connection.driver_connection
+                assert connection is not None  # a live session has a driver
+                connection.create_function(
+                    "pv_lower",
+                    1,
+                    lambda value: None if value is None else value.lower(),
+                    deterministic=True,
+                )
+        else:
+            position = func.strpos
+            lower = func.lower
 
-    def _apply_substring_query_filter(self, q, query: str, case_sensitive: bool):
-        """Apply the non-FTS substring predicate for ``query`` (shared by search()/count())."""
-        if case_sensitive:
-            return q.filter(self._case_sensitive_predicate(query))
-        search_pattern = f"%{query}%"
+        def fold(value):
+            return value if case_sensitive else lower(value)
+
+        columns = (Prompt.title, Prompt.prompt, Prompt.note)
         return q.filter(
-            or_(
-                Prompt.title.ilike(search_pattern),
-                Prompt.prompt.ilike(search_pattern),
-                Prompt.note.ilike(search_pattern),
-            )
+            or_(*(position(fold(column), fold(query)) > 0 for column in columns))
         )
 
     def _resolve_fts(self, query: str) -> dict[int, RankedMatch] | None:
@@ -437,7 +433,7 @@ class PromptRepository(BaseRepository[Prompt]):
         shared_only: bool,
         item_type: str | None,
     ):
-        """Build the substring/unranked query (also the FTS fallback)."""
+        """Build the unfiltered, partial-search, or FTS fallback query."""
         q = self.active_query()
         if query:
             q = self._apply_substring_query_filter(q, query, case_sensitive)
@@ -458,29 +454,52 @@ class PromptRepository(BaseRepository[Prompt]):
         shared_only: bool,
         ranked: bool,
         item_type: str | None,
+        partial: bool,
         with_total: bool,
         with_rows: bool = True,
     ) -> SearchPage:
         """Build one page (and optionally the total) from a single criteria set."""
-        use_fts = bool(query) and ranked and not case_sensitive
-        matches = self._resolve_fts(query) if use_fts and query else None
+        matches = self._resolve_fts(query) if query and not partial else None
 
-        if matches is not None:
+        if query and matches is not None:
             if not matches:
                 return SearchPage([], 0)
             q = self.active_query().filter(Prompt.id.in_(matches.keys()))
             q = self._apply_common_filters(
                 q, category, tags, favorite, visible_to_user_id, shared_only, item_type
             )
+            if not ranked:
+                q = q.order_by(
+                    Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc()
+                )
             prompts = q.all()
-            # Deterministic order: relevance (lower rank = more relevant), then
-            # id as a tiebreaker so OFFSET/LIMIT pagination is stable (FR-014).
-            prompts.sort(key=lambda p: (matches[p.id].rank, p.id))
+            if case_sensitive:
+                # The index ignores case, so narrow its hits here.
+                pattern = case_sensitive_word_pattern(query)
+                prompts = [
+                    p
+                    for p in prompts
+                    if pattern
+                    and any(
+                        pattern.search(unicodedata.normalize("NFC", value or ""))
+                        for value in (p.title, p.prompt, p.note)
+                    )
+                ]
+            if ranked:
+                # Deterministic order: relevance (lower rank = more relevant),
+                # then id so OFFSET/LIMIT pagination is stable (FR-014).
+                prompts.sort(key=lambda p: (matches[p.id].rank, p.id))
             page = prompts[offset:]
             if limit:
                 page = page[:limit]
+            # Snippets highlight hits in any case, so omit them when case matters.
+            with_snippet = ranked and not case_sensitive
             return SearchPage(
-                [(p, matches[p.id].match_context) for p in page], len(prompts)
+                [
+                    (p, matches[p.id].match_context if with_snippet else None)
+                    for p in page
+                ],
+                len(prompts),
             )
 
         q = self._substring_query(
@@ -516,6 +535,7 @@ class PromptRepository(BaseRepository[Prompt]):
         shared_only: bool = False,
         ranked: bool = True,
         item_type: str | None = None,
+        partial: bool = False,
     ) -> SearchPage:
         """Return one page of results and the total for the same criteria.
 
@@ -536,6 +556,7 @@ class PromptRepository(BaseRepository[Prompt]):
             shared_only,
             ranked,
             item_type,
+            partial,
             with_total=True,
         )
 
@@ -552,6 +573,7 @@ class PromptRepository(BaseRepository[Prompt]):
         shared_only: bool = False,
         ranked: bool = True,
         item_type: str | None = None,
+        partial: bool = False,
     ) -> list[tuple[Prompt, str | None]]:
         """Search prompts with multiple filters (rows only; see search_page()).
 
@@ -565,20 +587,22 @@ class PromptRepository(BaseRepository[Prompt]):
                 legacy-public prompts never match it for a recipient.
             limit: Maximum number of results
             offset: Number of results to skip
-            case_sensitive: Enforce case-sensitive matching on query (uses
-                the substring path; no ranking/snippet)
+            case_sensitive: Match capitalization too (no snippet)
             visible_to_user_id: Scope results to this user's owned + shared +
                 legacy-public prompts (None = unscoped, e.g. admin)
             shared_only: Narrow to prompts explicitly shared with
                 visible_to_user_id (excludes legacy_public and owned)
-            ranked: Use index-backed relevance ranking (default True).
-                False restores the legacy substring ordering.
+            ranked: Order by relevance (default True). False orders by most
+                recently updated. Does not change which rows match.
             item_type: ``'prompt'``, ``'skill'`` or None for every item
+            partial: Match the query as a substring (no ranking/snippet)
+                instead of as whole words
 
         Returns:
             List of (Prompt, match_context) tuples. ``match_context`` is a
             snippet with ``[[MATCH]]``/``[[/MATCH]]`` sentinels around hits,
-            or None (no body snippet, ranked=False, or case_sensitive=True).
+            or None (no body snippet, ranked=False, case_sensitive=True or
+            partial=True).
         """
         return self._search_page(
             query,
@@ -592,6 +616,7 @@ class PromptRepository(BaseRepository[Prompt]):
             shared_only,
             ranked,
             item_type,
+            partial,
             with_total=False,
         ).items
 
@@ -606,6 +631,7 @@ class PromptRepository(BaseRepository[Prompt]):
         shared_only: bool = False,
         ranked: bool = True,
         item_type: str | None = None,
+        partial: bool = False,
     ) -> int:
         """Count prompts matching the same criteria as search().
 
@@ -625,6 +651,7 @@ class PromptRepository(BaseRepository[Prompt]):
             shared_only,
             ranked,
             item_type,
+            partial,
             with_total=True,
             with_rows=False,
         ).total

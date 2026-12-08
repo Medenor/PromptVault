@@ -15,7 +15,7 @@ Enter a note in **What did you change? (optional)** to explain your changes. A b
 
 Open **Advanced** to set a semantic version label such as `1.0.0`. Existing labels appear here when you edit a prompt. Saving a lower label shows a warning.
 
-In the prompt card’s menu, **Copy with version label** copies the prompt with its semantic version label. Set a label in **Advanced** to use this action.
+In the prompt card’s menu, **Copy with version label** copies the prompt with its semantic version label. Set a label in **Advanced** to use this action. If the prompt starts with frontmatter that has `name` and `description`, as a `SKILL.md` does, the label is written there as `metadata.version`. Otherwise it is added as a comment on the last line.
 
 ## Viewing Version History {#viewing-version-history}
 

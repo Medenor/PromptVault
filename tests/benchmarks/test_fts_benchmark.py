@@ -6,7 +6,7 @@
 
 Builds a seeded vault of prompts and asserts:
 - SC-001: a single-word ranked (FTS) query returns in < 1s at ~5,000 rows.
-- SC-002: FTS wall-clock beats the substring (``ilike``) baseline on the
+- SC-002: FTS wall-clock beats the substring (``partial=True``) baseline on the
   same data, with both returning the same correct match set.
 - FR-016: FTS latency scales sub-linearly (near-flat) from ~1,000 to ~5,000
   rows, while the substring baseline grows roughly linearly with row count.
@@ -50,7 +50,7 @@ _NEEDLE = "zzyzxneedle"
 _HIT_STRIDE = 10  # 1 in 10 prompts contains the needle in its body.
 
 # Padding text repeated into every prompt body so the substring scan has a
-# realistic amount of text to walk per row (short in-memory rows make ilike
+# realistic amount of text to walk per row (short in-memory rows make substring search
 # look artificially fast and drown the timing signal in ORM/Python overhead).
 _FILLER = (
     "the quick brown fox jumps over the lazy dog while pondering the "
@@ -128,7 +128,7 @@ def _seed_prompts(
     return hits
 
 
-def _time_search(repo: PromptRepository, *, ranked: bool) -> tuple[float, set[int]]:
+def _time_search(repo: PromptRepository, *, partial: bool) -> tuple[float, set[int]]:
     """Run the query _TRIALS times and return (min elapsed, match ids).
 
     Taking the minimum over several trials is standard microbenchmark
@@ -139,7 +139,7 @@ def _time_search(repo: PromptRepository, *, ranked: bool) -> tuple[float, set[in
     matched_ids: set[int] = set()
     for _ in range(_TRIALS):
         start = time.perf_counter()
-        results = repo.search(query=_NEEDLE, ranked=ranked, limit=None)
+        results = repo.search(query=_NEEDLE, partial=partial, limit=None)
         elapsed = time.perf_counter() - start
         best = min(best, elapsed)
         matched_ids = {p.id for p, _ in results}
@@ -147,7 +147,7 @@ def _time_search(repo: PromptRepository, *, ranked: bool) -> tuple[float, set[in
 
 
 class TestFTSBenchmark:
-    """T022: 5k-row benchmark — absolute latency, FTS-vs-ilike, and scaling."""
+    """T022: 5k-row benchmark — absolute latency, FTS-vs-substring, and scaling."""
 
     def test_fts_query_under_one_second_at_5k(self, fts_db_session: Session):
         """SC-001: a single-word ranked query returns in < 1s at ~5,000 prompts."""
@@ -157,7 +157,7 @@ class TestFTSBenchmark:
         expected_hits = _seed_prompts(session, user, category, 5000)
 
         repo = PromptRepository(session)
-        elapsed, matched_ids = _time_search(repo, ranked=True)
+        elapsed, matched_ids = _time_search(repo, partial=False)
 
         assert len(matched_ids) == expected_hits
         assert elapsed < 1.0, f"FTS query took {elapsed:.3f}s, expected < 1s at 5k rows"
@@ -165,15 +165,15 @@ class TestFTSBenchmark:
     def test_fts_beats_substring_baseline_with_equal_matches(
         self, fts_db_session: Session
     ):
-        """SC-002: FTS wall-clock beats ilike on the same data, same matches."""
+        """SC-002: FTS wall-clock beats substring search on the same data, same matches."""
         session = fts_db_session
         user = _make_user(session)
         category = _make_category(session)
         expected_hits = _seed_prompts(session, user, category, 5000)
 
         repo = PromptRepository(session)
-        fts_elapsed, fts_ids = _time_search(repo, ranked=True)
-        substring_elapsed, substring_ids = _time_search(repo, ranked=False)
+        fts_elapsed, fts_ids = _time_search(repo, partial=False)
+        substring_elapsed, substring_ids = _time_search(repo, partial=True)
 
         assert fts_ids == substring_ids
         assert len(fts_ids) == expected_hits
@@ -186,7 +186,7 @@ class TestFTSBenchmark:
     def test_fts_scales_sublinearly_vs_linear_substring_baseline(
         self, fts_db_session: Session
     ):
-        """FR-016: FTS latency grows sub-linearly with corpus size; ilike grows ~linearly.
+        """FR-016: FTS latency grows sub-linearly with corpus size; substring search grows ~linearly.
 
         Isolates *lookup* cost from *result-materialization* cost by holding
         the match-set size fixed (a handful of needle hits seeded once) while
@@ -209,15 +209,15 @@ class TestFTSBenchmark:
 
         # Pad with ~1,000 non-matching rows and measure at ~1,000 total.
         _seed_prompts(session, user, category, 1000, offset=100_000, hit_stride=None)
-        fts_small, ids_small = _time_search(repo, ranked=True)
-        substring_small, _ = _time_search(repo, ranked=False)
+        fts_small, ids_small = _time_search(repo, partial=False)
+        substring_small, _ = _time_search(repo, partial=True)
         assert len(ids_small) == _FIXED_HITS
 
         # Pad to ~5,000 total (5x corpus) with more non-matching rows; the
         # match-set size is unchanged.
         _seed_prompts(session, user, category, 4000, offset=200_000, hit_stride=None)
-        fts_large, ids_large = _time_search(repo, ranked=True)
-        substring_large, _ = _time_search(repo, ranked=False)
+        fts_large, ids_large = _time_search(repo, partial=False)
+        substring_large, _ = _time_search(repo, partial=True)
         assert len(ids_large) == _FIXED_HITS
 
         # Guard against measurement noise on very fast queries.
