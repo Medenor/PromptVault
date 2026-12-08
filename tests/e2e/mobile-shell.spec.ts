@@ -110,9 +110,10 @@ test.describe('Drawer content', () => {
     const drawer = page.locator('#mobile-sidebar');
     const hrefs = await hrefsOf(page, '#mobile-sidebar a');
     expect(hrefs.slice(0, 4)).toEqual(['/', '/favorites', '/shared', '/skills']);
-    expect(hrefs.slice(4, 9)).toEqual([
+    expect(hrefs.slice(4, 10)).toEqual([
       '/manage-categories',
       '/manage-tags',
+      '/?open=trash',
       '/import-export',
       '/backup-management',
       '/auth/profile',
