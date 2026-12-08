@@ -6,6 +6,7 @@ import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { test } from '../e2e/fixtures/auth';
+import { promptAction } from '../e2e/helpers/library';
 
 test.beforeEach(() => {
   // Restoring replaces the entire database. Never run these mutations against
@@ -51,7 +52,7 @@ test('backs up and restores a prompt and records the restore', async ({ page }) 
   ).toBeGreaterThan(0);
 
   await page.goto('/');
-  await page.locator('.prompt-item', { hasText: original }).locator('.edit-btn').click();
+  await promptAction(page, original, '.edit-btn');
   await page.locator('#prompt-title').fill(changed);
   await page.locator('#prompt-form button[type="submit"]').click();
   await expect(page.locator('.prompt-item', { hasText: changed })).toBeVisible();

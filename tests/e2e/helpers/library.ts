@@ -47,6 +47,13 @@ export async function openPaneMenu(page: Page): Promise<void> {
   await expect(pane(page).locator('.pane-menu-list')).toBeVisible();
 }
 
+/** Select a prompt, then pick an entry of the pane's "…" menu. */
+export async function promptAction(page: Page, title: string, selector: string): Promise<void> {
+  await openPrompt(page, title);
+  await openPaneMenu(page);
+  await pane(page).locator(selector).click();
+}
+
 /** Search from whichever search field this width offers. */
 export async function searchLibrary(page: Page, term: string): Promise<void> {
   const desktop = page.locator('#search-input');

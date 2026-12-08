@@ -312,6 +312,11 @@ test.describe('US4: phone', () => {
   test.use({ viewport: PHONE });
 
   test('open, copy and come back to the same place', async ({ page }) => {
+    // Enough rows to scroll, whatever the database already holds.
+    const filler: number[] = [];
+    for (let index = 0; index < 12; index++) {
+      filler.push(await createPrompt(page, `${TOKEN} scroll ${index}`, 'Filler.'));
+    }
     await openLibrary(page);
     await page.evaluate(() => window.scrollTo(0, 400));
     const scrolled = await page.evaluate(() => window.scrollY);
@@ -346,6 +351,8 @@ test.describe('US4: phone', () => {
     await page.goBack();
     await expect(page.locator('#library-list-column')).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
+
+    await deletePrompts(page, filler);
   });
 
   test('a direct address opens full screen, and Back reaches the list', async ({ page }) => {

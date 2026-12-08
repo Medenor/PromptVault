@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { test } from '../e2e/fixtures/auth';
+import { openPrompt, pane, promptAction } from '../e2e/helpers/library';
 
 test('creates, versions, restores and discards edits to a prompt', async ({ page }) => {
   const originalTitle = `Lifecycle ${randomUUID()}`;
@@ -31,7 +32,7 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await expect(editor).toBeHidden();
   await expect(card(originalTitle)).toBeVisible();
 
-  await card(originalTitle).locator('.edit-btn').click();
+  await promptAction(page, originalTitle, '.edit-btn');
   await title.fill(updatedTitle);
   await content.fill(updatedContent);
   await note.fill(updatedNote);
@@ -39,11 +40,11 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await expect(editor).toBeHidden();
   const updatedCard = card(updatedTitle);
   await expect(updatedCard).toBeVisible();
-  await expect(updatedCard.locator('.prompt-body-text')).toHaveText(updatedContent);
+  await openPrompt(page, updatedTitle);
+  await expect(pane(page).locator('.pane-content')).toHaveText(updatedContent);
   await expect(card(originalTitle)).toHaveCount(0);
 
-  await updatedCard.locator('.card-menu-btn').click();
-  await updatedCard.locator('.history-btn').click();
+  await promptAction(page, updatedTitle, '.history-btn');
   const history = page.locator('#version-history-modal');
   const originalVersion = history.locator('.version-item').filter({ hasText: originalNote });
   const updatedVersion = history.locator('.version-item').filter({ hasText: updatedNote });
@@ -63,8 +64,7 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await expect(history.getByText(restoreNote, { exact: true })).toBeVisible();
   await history.getByRole('button', { name: 'Close', exact: true }).last().click();
 
-  const restoredCard = card(originalTitle);
-  await restoredCard.locator('.edit-btn').click();
+  await promptAction(page, originalTitle, '.edit-btn');
   await expect(content).toHaveValue(originalContent);
   await content.fill('An unsaved draft');
   await page.locator('#cancel-btn-edit-modal').click();
@@ -73,7 +73,8 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await discard.getByRole('button', { name: 'Discard changes', exact: true }).click();
   await expect(editor).toBeHidden();
 
+  // The prompt's address brings the pane back after a reload.
   await page.reload();
-  await restoredCard.locator('.edit-btn').click();
+  await promptAction(page, originalTitle, '.edit-btn');
   await expect(content).toHaveValue(originalContent);
 });
