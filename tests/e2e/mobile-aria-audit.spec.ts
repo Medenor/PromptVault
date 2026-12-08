@@ -149,7 +149,7 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
     await expect(searchToggle).toBeFocused();
   });
 
-  test('swipe-revealed delete confirmation is an accessible, labeled dialog', async ({ page }) => {
+  test('swipe-revealed Trash confirmation is an accessible, labeled dialog', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     // Skill cards have no swipe-to-delete, so use the first prompt card.
     const firstCard = page
@@ -174,7 +174,7 @@ test.describe('Mobile ARIA audit (FR-020)', () => {
       [box.x + box.width / 2, box.y + 20]
     );
 
-    const confirmModal = page.getByRole('dialog', { name: /confirm delete/i });
+    const confirmModal = page.getByRole('dialog', { name: 'Move to Trash', exact: true });
     await expect(confirmModal).toBeVisible({ timeout: 5000 });
 
     const modalId = await confirmModal.getAttribute('id');

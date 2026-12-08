@@ -32,14 +32,14 @@ async function swipe(page: Page, card: Locator, deltaX: number): Promise<void> {
 }
 
 test.describe('Swipe gestures on prompt cards (FR-007)', () => {
-  test('swipe-left reveals delete action requiring confirmation', async ({ page }) => {
+  test('swipe-left asks for confirmation before moving a prompt to Trash', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     const firstCard = page.locator('.prompt-item').first();
     await expect(firstCard).toBeVisible();
 
     await swipe(page, firstCard, -100);
 
-    const confirmModal = page.locator('[role="dialog"]:visible', { hasText: /delete/i });
+    const confirmModal = page.getByRole('dialog', { name: 'Move to Trash', exact: true });
     await expect(confirmModal).toBeVisible({ timeout: 5000 });
 
     // Cancel to avoid mutating test data.
