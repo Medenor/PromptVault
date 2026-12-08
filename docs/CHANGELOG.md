@@ -7,18 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.19.0] - 2026-12-08
-
 ### Added
 
 - Each prompt now has its own address (`/prompts/42`, also under `/favorites` and `/shared`). It survives reloads, works with Back and Forward, and signing in returns you to it (#151).
 - The library can be browsed with the keyboard: Up, Down, Home and End move through the list, Enter reads, Escape comes back (#151).
+
+### Changed
+
+- The library is a list with a reading pane instead of a card grid. Placeholders are filled in the pane, replacing the copy dialog and "Read more". Between 1024 and 1279 px the filters move to a toolbar, and below 1024 px a prompt opens full screen. Favourite a skill from its **Edit details** form (#151).
+
+## [1.19.0] - 2026-12-08
+
+### Added
+
 - Deleting a prompt or skill now moves it to **Trash**, with Undo. Trash restores items with their versions and shares, or deletes them permanently. Items are purged after 30 days, and Replace import moves the replaced prompts there. A full backup restore empties Trash. Restoring a PostgreSQL backup made before this release requires a database role with `CREATEDB` (#145).
 - A **Partial Search** toggle, off by default, matches text anywhere in the title, prompt, or note (#142).
 
 ### Changed
 
-- The library is a list with a reading pane instead of a card grid. Placeholders are filled in the pane, replacing the copy dialog and "Read more". Between 1024 and 1279 px the filters move to a toolbar, and below 1024 px a prompt opens full screen. Favourite a skill from its **Edit details** form (#151).
 - Copy with version label writes `metadata.version` into the frontmatter of skill-style prompts (those with `name` and `description`) instead of adding a trailing comment. Other prompts still get the comment, and an old comment at the end is replaced (#136).
 - **Case Sensitive** now only controls capitalization. On its own it matches whole words; turn on Partial Search for the earlier substring matching, including with `case_sensitive=true` in the API (#142).
 

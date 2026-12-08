@@ -30,7 +30,6 @@ from src.services.version_stamp import stamp_version
 from src.web.dependencies.auth import (
     get_admin_or_bypass,
     get_current_user_or_default,
-    get_current_user_or_none,
     get_user_or_bypass,
 )
 from src.web.dependencies.trash_session import issue_trash_binding
@@ -41,7 +40,6 @@ from src.web.models.requests import (
     PromptUpdateRequest,
 )
 from src.web.models.sharing_requests import PromptVisibilityUpdateRequest
-from src.web.routers.prompts_search_router import _get_prompt_reader
 from src.web.routers.prompts_shared import (
     _log_prompt_action,
     _parse_semver,
@@ -734,7 +732,7 @@ async def toggle_favorite(
 )
 async def copy_prompt_with_version(
     prompt_id: int,
-    user: User | None = Depends(_get_prompt_reader),
+    user: User | None = Depends(get_prompt_reader),
     db: Session = Depends(get_db),
 ):
     """Return prompt content stamped with its semantic version.

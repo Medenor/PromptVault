@@ -71,6 +71,18 @@ def test_display_name_wins(viewer, skill_api, people):
     assert response.json()["owner_name"] == "Ada Lovelace"
 
 
+@pytest.mark.parametrize("signed_in", [True, False], ids=["stranger", "signed-out"])
+def test_no_owner_and_no_prompt_without_read_access(signed_in, skill_api, people):
+    headers = (
+        skill_api.make_user("owner-name-stranger-id", "stranger") if signed_in else {}
+    )
+    skill_api.client.cookies.clear()
+    response = skill_api.client.get(f"/api/prompts/{people.prompt_id}", headers=headers)
+    assert response.status_code == 404
+    assert "owner_username" not in response.text
+    assert "Shared prompt" not in response.text
+
+
 def test_list_payloads_do_not_carry_the_owner(skill_api, people):
     response = skill_api.client.get("/api/prompts", headers=people.owner)
     items = response.json()["prompts"].values()
