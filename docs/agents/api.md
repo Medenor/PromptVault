@@ -28,6 +28,7 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 
 - `GET /api/categories` — List all categories
 - `GET /api/tags` — List all tags
+- Access (authentication enabled): any signed-in user can use the lists (`/api/tags`, `/api/categories` and their `/manage` variants), `POST /api/tags/suggest` and `POST /api/tags/bulk-update` (own items only). Every other `/api/tags*` and `/api/categories*` route, and the two management pages, require the `editor` or `admin` role. Editors see and reassign only their own uncategorized or untagged items
 
 ## Version Control
 

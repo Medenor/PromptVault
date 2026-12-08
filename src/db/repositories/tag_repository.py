@@ -11,7 +11,7 @@ lookup and management operations.
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import func
+from sqlalchemy import func, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -196,26 +196,36 @@ class TagRepository(BaseRepository[Tag]):
             delete(prompt_tags).where(prompt_tags.c.tag_id.in_(tag_ids))
         )
 
-    def get_orphan_prompt_ids(self) -> list[int]:
-        """Return IDs of prompts with no tags assigned."""
+    def get_orphan_prompt_ids(self, owner_id: str | None = None) -> list[int]:
+        """Return IDs of prompts with no tags assigned.
+
+        Args:
+            owner_id: Only report this user\'s items (None = everyone\'s)
+        """
         from src.db.models.associations import prompt_tags
 
         results = (
             self.session.query(Prompt.id)
             .outerjoin(prompt_tags, Prompt.id == prompt_tags.c.prompt_id)
             .filter(prompt_tags.c.tag_id.is_(None), Prompt.trashed_at.is_(None))
+            .filter(true() if owner_id is None else Prompt.user_id == owner_id)
             .all()
         )
         return [row[0] for row in results]
 
-    def get_orphan_prompts(self) -> Sequence[Any]:
-        """Return (id, title) tuples for prompts with no tags assigned."""
+    def get_orphan_prompts(self, owner_id: str | None = None) -> Sequence[Any]:
+        """Return (id, title) tuples for prompts with no tags assigned.
+
+        Args:
+            owner_id: Only report this user\'s items (None = everyone\'s)
+        """
         from src.db.models.associations import prompt_tags
 
         return (
             self.session.query(Prompt.id, Prompt.title)
             .outerjoin(prompt_tags, Prompt.id == prompt_tags.c.prompt_id)
             .filter(prompt_tags.c.tag_id.is_(None), Prompt.trashed_at.is_(None))
+            .filter(true() if owner_id is None else Prompt.user_id == owner_id)
             .all()
         )
 

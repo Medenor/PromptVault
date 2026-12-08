@@ -94,8 +94,8 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {% endmacro %}
 
 {# Link inside the Settings or Account disclosure panels. Online-only pages carry data-requires-online. #}
-{% macro _menu_link(href, icon, i18n_key, text, current, current_value='page', online=True) %}
-<li>
+{% macro _menu_link(href, icon, i18n_key, text, current, current_value='page', online=True, editor_only=False) %}
+<li{% if editor_only %} data-editor-only hidden{% endif %}>
   <a
     href="{{ href }}"
     class="{{ menu_item }}"
@@ -108,8 +108,8 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {% endmacro %}
 
 {# Row of the drawer. Same destinations as the desktop menus, 44 px high. #}
-{% macro _drawer_link(href, icon, i18n_key, text, current, current_value='page', online=True) %}
-<li>
+{% macro _drawer_link(href, icon, i18n_key, text, current, current_value='page', online=True, editor_only=False) %}
+<li{% if editor_only %} data-editor-only hidden{% endif %}>
   <a
     href="{{ href }}"
     class="{{ drawer_item }}"
@@ -151,6 +151,8 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {% macro shell(view=None, section=None, item=None, auth_enabled=True, is_admin_page=False) %}
 {% set in_settings = section in ['settings', 'admin'] %}
 {% set is_admin_section = section == 'admin' %}
+{# Management entries stay hidden until the role check, except on those pages, which the server only serves to editors and admins. #}
+{% set gate_manage = auth_enabled and item not in ['categories', 'tags'] %}
 {# Same markup serves every page: the search toggle and button-style New items only exist where the library view lives. #}
 <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
 {{ _sprite() }}
@@ -255,8 +257,8 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
           data-i18n="[aria-label]accessibility.labels.settingsMenu"
         >
           <li class="{{ menu_label }}" data-i18n="nav.organize">Organize</li>
-          {{ _menu_link('/manage-categories', 'folder', 'nav.categories', 'Categories', item == 'categories') }}
-          {{ _menu_link('/manage-tags', 'tag', 'nav.tags', 'Tags', item == 'tags') }}
+          {{ _menu_link('/manage-categories', 'folder', 'nav.categories', 'Categories', item == 'categories', editor_only=gate_manage) }}
+          {{ _menu_link('/manage-tags', 'tag', 'nav.tags', 'Tags', item == 'tags', editor_only=gate_manage) }}
           {{ _menu_link('/?open=trash', 'trash', 'trash.title', 'Trash', false) }}
           <li aria-hidden="true" class="{{ menu_sep }}"></li>
           {{ _menu_link('/import-export', 'swap', 'nav.importExport', 'Import/Export', item == 'import-export') }}
@@ -427,8 +429,8 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         <p id="drawer-settings-label" class="{{ drawer_label }}" data-i18n="nav.settings">Settings</p>
         <p class="{{ drawer_label }} pt-1" data-i18n="nav.organize">Organize</p>
         <ul>
-          {{ _drawer_link('/manage-categories', 'folder', 'nav.categories', 'Categories', item == 'categories') }}
-          {{ _drawer_link('/manage-tags', 'tag', 'nav.tags', 'Tags', item == 'tags') }}
+          {{ _drawer_link('/manage-categories', 'folder', 'nav.categories', 'Categories', item == 'categories', editor_only=gate_manage) }}
+          {{ _drawer_link('/manage-tags', 'tag', 'nav.tags', 'Tags', item == 'tags', editor_only=gate_manage) }}
           {{ _drawer_link('/?open=trash', 'trash', 'trash.title', 'Trash', false) }}
         </ul>
         <ul>

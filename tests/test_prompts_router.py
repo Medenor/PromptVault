@@ -326,10 +326,10 @@ class TestCopyPromptWithVersion:
         )
         assert response.status_code == 404
 
-    def test_copy_with_version_unauthenticated_allowed(
+    def test_copy_with_version_unauthenticated_hidden(
         self, api_client, api_auth_headers, owned_prompt_id
     ):
-        """Endpoint uses get_optional_user — anonymous access is allowed."""
+        """An anonymous caller cannot copy a private prompt."""
         api_client.put(
             f"/api/prompts/{owned_prompt_id}",
             headers=api_auth_headers,
@@ -343,77 +343,23 @@ class TestCopyPromptWithVersion:
             },
         )
         response = api_client.post(f"/api/prompts/{owned_prompt_id}/copy-with-version")
-        assert response.status_code == 200
+        assert response.status_code == 404
 
 
 class TestCreatePromptAnonymous:
-    """create_prompt uses get_current_user_or_none — anonymous create is allowed."""
+    """With authentication enabled, creating a prompt requires signing in."""
 
-    def test_create_prompt_without_auth_succeeds(self, api_client):
+    def test_create_prompt_without_auth_is_refused(self, api_client):
         response = api_client.post(
             "/api/prompts",
             data={
                 "title": "Anonymous Prompt",
-                "prompt": "No auth needed",
+                "prompt": "No auth",
                 "category": "",
                 "tags": "",
             },
         )
-        assert response.status_code == 201
-        prompt_id = response.json()["prompt_id"]
-
-        # With AUTH_ENABLED=true, an anonymous-created prompt has no owner,
-        # no grant, and is not legacy_public — it is invisible to everyone
-        # (including a later anonymous request), per 007-prompt-sharing's
-        # visibility scoping. The admin role always sees it (existence check).
-        from datetime import datetime
-
-        from src.config import auth_config
-        from src.db.models.user import User
-        from src.db.session import SessionLocal
-        from src.services.auth.jwt_service import JWTService
-        from src.services.auth.password_service import PasswordService
-
-        session = SessionLocal()
-        try:
-            if not session.query(User).filter_by(id="anon-check-admin-id").first():
-                password_service = PasswordService(auth_config.auth_settings)
-                session.add(
-                    User(
-                        id="anon-check-admin-id",
-                        username="anon_check_admin",
-                        email="anon_check_admin@example.com",
-                        password_hash=password_service.hash_password(
-                            "AdminP@ssw0rd123"
-                        ),
-                        role="admin",
-                        is_active=True,
-                        email_verified=True,
-                        created_at=datetime.now(UTC),
-                        updated_at=datetime.now(UTC),
-                    )
-                )
-                session.commit()
-        finally:
-            session.close()
-
-        jwt_service = JWTService(auth_config.auth_settings)
-        admin_token = jwt_service.generate_access_token(
-            user_id="anon-check-admin-id",
-            username="anon_check_admin",
-            email="anon_check_admin@example.com",
-            role="admin",
-        )
-        admin_headers = {"Authorization": f"Bearer {admin_token}"}
-
-        retrieved_anon = api_client.get(f"/api/prompts/{prompt_id}")
-        assert retrieved_anon.status_code == 404
-
-        retrieved_admin = api_client.get(
-            f"/api/prompts/{prompt_id}", headers=admin_headers
-        )
-        assert retrieved_admin.status_code == 200
-        assert retrieved_admin.json()["title"] == "Anonymous Prompt"
+        assert response.status_code == 401
 
 
 @pytest.mark.parametrize(

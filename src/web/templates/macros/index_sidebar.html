@@ -1,7 +1,7 @@
 {# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
 the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. #}
 
-{% macro desktop_sidebar(categories, tags) %}
+{% macro desktop_sidebar(categories, tags, auth_enabled=True) %}
 <!-- Desktop Sidebar -->
 <aside
   class="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 min-h-[calc(100vh-4rem)] sticky top-0 hidden md:block"
@@ -131,7 +131,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
     </div>
 
     <!-- Management Links -->
-    <div class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-4">
+    <div class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-4"{% if auth_enabled %} data-editor-only hidden{% endif %}>
       <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4" data-i18n="management.manage">
         Manage
       </h2>

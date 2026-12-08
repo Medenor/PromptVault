@@ -112,6 +112,20 @@ export function revealAdminButtons(role: string | undefined): void {
   });
 }
 
+/**
+ * Reveal the tag and category management entries for editors and admins. The
+ * shell renders them `hidden` when authentication is enabled. A convenience
+ * only: the server enforces access to the pages and their API.
+ */
+export function revealEditorEntries(role: string | undefined): void {
+  if (role !== 'admin' && role !== 'editor') {
+    return;
+  }
+  document.querySelectorAll<HTMLElement>('[data-editor-only]').forEach((el) => {
+    el.removeAttribute('hidden');
+  });
+}
+
 /** Locale keys for the roles shown under the user name in the Account menu. */
 const ROLE_LABEL_KEYS: Record<string, string> = {
   admin: 'admin.users.roleAdmin',
@@ -160,6 +174,7 @@ export function fillAccountBlock(account: AccountInfo): void {
 export async function fetchRoleAndRevealAdmin(): Promise<AccountInfo> {
   const data = await apiGet<AccountInfo>('/api/auth/me');
   revealAdminButtons(data.role);
+  revealEditorEntries(data.role);
   fillAccountBlock(data);
   return data;
 }

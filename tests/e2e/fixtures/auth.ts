@@ -37,7 +37,8 @@ export async function createRegularUser(
   credentials: Credentials = {
     username: `e2e_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
     password: 'E2e-User-Password123!',
-  }
+  },
+  role: 'viewer' | 'editor' = 'editor'
 ): Promise<Credentials & { id: string }> {
   const { username, password } = credentials;
   const response = await page.request.post('/api/admin/users', {
@@ -46,7 +47,7 @@ export async function createRegularUser(
       email: `${username}@example.com`,
       password,
       confirm_password: password,
-      role: 'editor',
+      role,
       email_verified: true,
     },
   });

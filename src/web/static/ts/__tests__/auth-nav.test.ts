@@ -31,6 +31,7 @@ import {
   hideAuthOnlyElements,
   logout,
   revealAdminButtons,
+  revealEditorEntries,
 } from '../utils/auth-nav';
 
 function createStorage() {
@@ -173,6 +174,27 @@ describe('hideAuthOnlyElements', () => {
     hideAuthOnlyElements();
 
     expect(document.getElementById('user-block')?.style.display).toBe('none');
+  });
+});
+
+describe('revealEditorEntries', () => {
+  const entry = () => document.querySelector<HTMLElement>('[data-editor-only]')!;
+
+  beforeEach(() => {
+    document.body.innerHTML =
+      '<ul><li data-editor-only hidden><a href="/manage-tags">Tags</a></li></ul>';
+  });
+
+  it.each(['admin', 'editor'])('reveals management entries for %s', (role) => {
+    revealEditorEntries(role);
+
+    expect(entry().hasAttribute('hidden')).toBe(false);
+  });
+
+  it.each(['viewer', 'user', undefined])('keeps them hidden for %s', (role) => {
+    revealEditorEntries(role);
+
+    expect(entry().hasAttribute('hidden')).toBe(true);
   });
 });
 

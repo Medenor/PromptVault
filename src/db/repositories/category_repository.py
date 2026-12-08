@@ -11,7 +11,7 @@ lookup and management operations.
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import func
+from sqlalchemy import func, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -204,24 +204,34 @@ class CategoryRepository(BaseRepository[Category]):
             synchronize_session=False,
         )
 
-    def get_orphan_prompt_ids(self) -> list[int]:
-        """Return IDs of prompts with no category assigned."""
+    def get_orphan_prompt_ids(self, owner_id: str | None = None) -> list[int]:
+        """Return IDs of prompts with no category assigned.
+
+        Args:
+            owner_id: Only report this user\'s items (None = everyone\'s)
+        """
         from src.db.models import Prompt
 
         return [
             row[0]
             for row in self.session.query(Prompt.id)
             .filter(Prompt.category_id.is_(None), Prompt.trashed_at.is_(None))
+            .filter(true() if owner_id is None else Prompt.user_id == owner_id)
             .all()
         ]
 
-    def get_orphan_prompts(self) -> Sequence[Any]:
-        """Return (id, title) tuples for prompts with no category assigned."""
+    def get_orphan_prompts(self, owner_id: str | None = None) -> Sequence[Any]:
+        """Return (id, title) tuples for prompts with no category assigned.
+
+        Args:
+            owner_id: Only report this user\'s items (None = everyone\'s)
+        """
         from src.db.models import Prompt
 
         return (
             self.session.query(Prompt.id, Prompt.title)
             .filter(Prompt.category_id.is_(None), Prompt.trashed_at.is_(None))
+            .filter(true() if owner_id is None else Prompt.user_id == owner_id)
             .all()
         )
 

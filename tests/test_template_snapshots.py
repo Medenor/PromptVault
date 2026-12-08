@@ -76,6 +76,16 @@ def registered_user_with_client(api_client: TestClient) -> dict[str, object]:
     )
     assert response.status_code == 201
     data = response.json()
+
+    # The tag and category management pages require the editor role.
+    from src.db.models.user import User
+    from src.db.session import SessionLocal
+
+    with SessionLocal() as session:
+        session.query(User).filter_by(username="snapshotuser").update(
+            {"role": "editor"}
+        )
+        session.commit()
     return {**data, "client": api_client}
 
 

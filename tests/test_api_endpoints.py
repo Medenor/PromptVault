@@ -563,16 +563,16 @@ class TestPaginationSearchPrompts:
 class TestCategoryAndTagEndpoints:
     """Category and tag endpoint validation."""
 
-    def test_get_categories(self, api_client):
-        response = api_client.get("/api/categories")
+    def test_get_categories(self, api_client, api_auth_headers):
+        response = api_client.get("/api/categories", headers=api_auth_headers)
         assert response.status_code == 200
         categories = response.json()["categories"]
         assert "Testing" in categories
         assert len(categories) == 2
         assert set(categories) == {"Testing", "Docs"}
 
-    def test_get_tags(self, api_client):
-        response = api_client.get("/api/tags")
+    def test_get_tags(self, api_client, api_auth_headers):
+        response = api_client.get("/api/tags", headers=api_auth_headers)
         assert response.status_code == 200
         tags = response.json()["tags"]
         # Tags should now be a list of dictionaries with 'name' and 'count'

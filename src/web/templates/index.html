@@ -167,7 +167,7 @@
       {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
       <div class="flex">
-        {{ index_sidebar.desktop_sidebar(categories, tags) }}
+        {{ index_sidebar.desktop_sidebar(categories, tags, auth_enabled) }}
 
         {{ index_mobile_drawer.search_overlay() }}
 

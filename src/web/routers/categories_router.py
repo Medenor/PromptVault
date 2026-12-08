@@ -19,7 +19,10 @@ from src.db.repositories.category_repository import CategoryRepository
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.session import get_db
 from src.services.undo_service import UndoService
-from src.web.dependencies.auth import get_current_user_or_none
+from src.web.dependencies.auth import (
+    get_editor_or_admin_or_bypass,
+    get_user_or_bypass,
+)
 from src.web.dependencies.undo import get_undo_service
 from src.web.models.auth_responses import MessageResponse
 from src.web.models.tag_category_requests import (
@@ -40,6 +43,7 @@ from src.web.models.tag_category_responses import (
     OrphanPromptItem,
     OrphanPromptsResponse,
 )
+from src.web.routers.prompts_shared import check_prompt_ownership, owned_items_scope
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +80,7 @@ def _category_snapshot(category) -> dict:
 # ============================================================================
 
 
-@router.get("/categories")
+@router.get("/categories", dependencies=[Depends(get_user_or_bypass)])
 async def get_categories():
     """Get all categories (legacy compatibility endpoint)."""
     from src.web import app as web_app
@@ -91,7 +95,7 @@ async def get_categories():
     summary="List categories with metadata and usage counts",
 )
 async def list_categories_manage(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_user_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
@@ -108,7 +112,7 @@ async def list_categories_manage(
 )
 async def create_category(
     payload: CategoryCreateRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
@@ -139,7 +143,7 @@ async def create_category(
 async def update_category(
     category_id: int,
     payload: CategoryUpdateRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -183,7 +187,7 @@ async def delete_category(
     category_id: int,
     force: bool = False,
     confirm: bool = False,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -234,7 +238,7 @@ async def delete_category(
 )
 async def merge_categories(
     payload: MergeRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -296,7 +300,7 @@ async def merge_categories(
 )
 async def bulk_delete_categories(
     payload: BulkDeleteRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -356,7 +360,7 @@ async def bulk_delete_categories(
 )
 async def find_replace_categories(
     payload: CategoryFindReplaceRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -406,7 +410,7 @@ async def find_replace_categories(
 )
 async def reorder_categories(
     payload: ReorderRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
@@ -436,11 +440,11 @@ async def reorder_categories(
     summary="List prompts without categories",
 )
 async def category_orphans(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
-    prompt_ids = category_repo.get_orphan_prompt_ids()
+    prompt_ids = category_repo.get_orphan_prompt_ids(owned_items_scope(user))
     return OrphanPromptsResponse(prompt_ids=prompt_ids, count=len(prompt_ids))
 
 
@@ -450,11 +454,11 @@ async def category_orphans(
     summary="List prompts without categories (detailed)",
 )
 async def category_orphans_details(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
-    prompts = category_repo.get_orphan_prompts()
+    prompts = category_repo.get_orphan_prompts(owned_items_scope(user))
     items = [OrphanPromptItem(id=row[0], title=row[1] or "") for row in prompts]
     return OrphanPromptDetailsResponse(items=items, count=len(items))
 
@@ -465,7 +469,7 @@ async def category_orphans_details(
     summary="List unused categories",
 )
 async def category_unused(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
@@ -485,7 +489,7 @@ async def category_unused(
 )
 async def assign_category_orphans(
     payload: CategoryAssignOrphansRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     if not payload.confirm:
@@ -496,10 +500,6 @@ async def assign_category_orphans(
 
     category_repo = CategoryRepository(db)
     prompt_repo = PromptRepository(db)
-    category = category_repo.get_by_name_case_insensitive(payload.category)
-    if not category:
-        category = category_repo.create(name=payload.category)
-
     prompts = prompt_repo.get_by_ids(payload.prompt_ids)
     found_ids = {prompt.id for prompt in prompts}
     missing = [
@@ -510,6 +510,15 @@ async def assign_category_orphans(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Prompts not found: {missing}",
         )
+
+    # Managing categories does not extend to moving other people's items.
+    if user is not None:
+        for prompt in prompts:
+            check_prompt_ownership(prompt, user)
+
+    category = category_repo.get_by_name_case_insensitive(payload.category)
+    if not category:
+        category = category_repo.create(name=payload.category)
 
     affected = category_repo.assign_prompts(payload.prompt_ids, category.id)
 
@@ -522,7 +531,7 @@ async def assign_category_orphans(
     summary="Category usage analytics",
 )
 async def category_analytics(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
@@ -555,7 +564,7 @@ async def category_analytics(
     summary="Undo last category management operation",
 )
 async def undo_category_operation(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -618,7 +627,7 @@ async def undo_category_operation(
     summary="Export category definitions",
 )
 async def export_categories(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
@@ -645,7 +654,7 @@ async def export_categories(
 )
 async def import_categories(
     payload: CategoryImportRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)

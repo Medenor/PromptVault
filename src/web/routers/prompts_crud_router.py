@@ -31,7 +31,6 @@ from src.web.dependencies.auth import (
     get_admin_or_bypass,
     get_current_user_or_default,
     get_current_user_or_none,
-    get_optional_user,
     get_user_or_bypass,
 )
 from src.web.dependencies.trash_session import issue_trash_binding
@@ -42,6 +41,7 @@ from src.web.models.requests import (
     PromptUpdateRequest,
 )
 from src.web.models.sharing_requests import PromptVisibilityUpdateRequest
+from src.web.routers.prompts_search_router import _get_prompt_reader
 from src.web.routers.prompts_shared import (
     _log_prompt_action,
     _parse_semver,
@@ -134,7 +134,7 @@ async def get_prompt(
     Create a new prompt.
 
     **Authentication:**
-    - Requires active authenticated user
+    - Requires active authenticated user when authentication is enabled
     - Any authenticated user can create prompts
 
     **Request Body:**
@@ -165,7 +165,7 @@ async def create_prompt(
     tags: str = Form(""),
     commit_message: str = Form("Created", max_length=500),
     semantic_version: str = Form(""),
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_user_or_bypass),
     db: Session = Depends(get_db),
 ):
     """Create a new prompt (authenticated).
@@ -707,23 +707,26 @@ async def toggle_favorite(
     description="""
     Returns prompt content with an embedded version metadata HTML comment line.
 
-    **Authentication:**
-    - Follows existing auth middleware rules
+    **Access:**
+    - Same as getting the prompt: `read` level or above when authentication
+      is enabled, otherwise 404 (existence hidden)
 
     **Response:**
     - 200: Content with the version in its frontmatter or in a trailing comment
-    - 404: Prompt not found
+    - 401: Invalid or expired access token
+    - 404: Prompt not found or invisible to requester
     - 409: Prompt has no semantic version set
     """,
     responses={
         200: {"description": "Content with version metadata"},
-        404: {"description": "Prompt not found"},
+        401: {"description": "Invalid or expired access token"},
+        404: {"description": "Prompt not found or invisible to requester"},
         409: {"description": "No semantic version set"},
     },
 )
 async def copy_prompt_with_version(
     prompt_id: int,
-    user: User | None = Depends(get_optional_user),
+    user: User | None = Depends(_get_prompt_reader),
     db: Session = Depends(get_db),
 ):
     """Return prompt content stamped with its semantic version.
@@ -739,7 +742,9 @@ async def copy_prompt_with_version(
     prompt_repo = PromptRepository(db)
     prompt = prompt_repo.get_with_relationships(prompt_id)
 
-    if not prompt:
+    if not prompt or (
+        auth_settings.auth_enabled and effective_permission(prompt, user, db) is None
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Prompt with ID {prompt_id} not found",

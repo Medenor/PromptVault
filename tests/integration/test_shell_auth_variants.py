@@ -23,6 +23,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.web import app as app_module
+from src.web.dependencies import bypass
 from src.web.routers import pages
 from tests.integration.test_shell_markup import Node, parse
 
@@ -57,7 +58,7 @@ def _language_buttons(group: Node) -> list[Node]:
 
 @pytest.fixture
 def user_headers(skill_api):
-    return skill_api.login("variants-user-id", "variants_user")
+    return skill_api.login("variants-user-id", "variants_user", role="editor")
 
 
 @pytest.fixture
@@ -71,6 +72,7 @@ def anonymous_mode(monkeypatch: pytest.MonkeyPatch):
     settings = SimpleNamespace(auth_enabled=False)
     monkeypatch.setattr(app_module, "auth_settings", settings)
     monkeypatch.setattr(pages, "auth_settings", settings)
+    monkeypatch.setattr(bypass, "auth_settings", settings)
 
 
 def _get(skill_api, path: str, headers=None) -> Node:

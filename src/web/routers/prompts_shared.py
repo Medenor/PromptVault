@@ -78,6 +78,20 @@ def effective_permission(
     return None
 
 
+def owned_items_scope(user: User | None) -> str | None:
+    """Owner id that limits a report of items to the caller's own.
+
+    Args:
+        user: Acting user (None only when auth is disabled)
+
+    Returns:
+        None for administrators and anonymous mode (no limit), else the user id
+    """
+    if user is None or user.role == "admin":
+        return None
+    return user.id
+
+
 def check_prompt_access(
     prompt: Prompt, user: User | None, level: str, session: Session
 ) -> None:

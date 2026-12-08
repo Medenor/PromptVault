@@ -73,8 +73,8 @@ class SkillApi:
     def login(self, user_id: str, username: str, role: str = "user") -> dict:
         """Create a user and sign in for real, so the token has a live session.
 
-        Some legacy endpoints (for example ``copy-with-version``) validate the
-        session behind the token, which a hand-made token does not have.
+        Strictly authenticated endpoints validate the session behind the token,
+        which a hand-made token does not have.
         """
         self.make_user(user_id, username, role)
         response = self.client.post(

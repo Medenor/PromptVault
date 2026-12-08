@@ -14,13 +14,15 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from src.config.auth_config import auth_settings
 from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.tag_repository import TagRepository
 from src.db.session import get_db
 from src.services.undo_service import UndoService
-from src.web.dependencies.auth import get_current_user_or_none
+from src.web.dependencies.auth import (
+    get_editor_or_admin_or_bypass,
+    get_user_or_bypass,
+)
 from src.web.dependencies.undo import get_undo_service
 from src.web.models.auth_responses import MessageResponse
 from src.web.models.tag_category_requests import (
@@ -43,7 +45,11 @@ from src.web.models.tag_category_responses import (
     TagSuggestionItem,
     TagSuggestionResponse,
 )
-from src.web.routers.prompts_shared import check_prompt_ownership, effective_permission
+from src.web.routers.prompts_shared import (
+    check_prompt_ownership,
+    effective_permission,
+    owned_items_scope,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +103,7 @@ def _is_descendant(
 # ============================================================================
 
 
-@router.get("/tags")
+@router.get("/tags", dependencies=[Depends(get_user_or_bypass)])
 async def get_tags():
     """Get all tags with usage counts (legacy compatibility endpoint)."""
     try:
@@ -124,7 +130,7 @@ async def get_tags():
     summary="List tags with metadata and usage counts",
 )
 async def list_tags_manage(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_user_or_bypass),
     db: Session = Depends(get_db),
 ):
     tag_repo = TagRepository(db)
@@ -141,7 +147,7 @@ async def list_tags_manage(
 )
 async def create_tag(
     payload: TagCreateRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     tag_repo = TagRepository(db)
@@ -180,7 +186,7 @@ async def create_tag(
 async def update_tag(
     tag_id: int,
     payload: TagUpdateRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -243,7 +249,7 @@ async def delete_tag(
     tag_id: int,
     force: bool = False,
     confirm: bool = False,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -289,7 +295,7 @@ async def delete_tag(
 )
 async def merge_tags(
     payload: MergeRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -357,7 +363,7 @@ async def merge_tags(
 )
 async def bulk_delete_tags(
     payload: BulkDeleteRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -414,7 +420,7 @@ async def bulk_delete_tags(
 )
 async def find_replace_tags(
     payload: TagFindReplaceRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -469,7 +475,7 @@ async def find_replace_tags(
     summary="List unused tags",
 )
 async def tag_orphans(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     tag_repo = TagRepository(db)
@@ -484,11 +490,11 @@ async def tag_orphans(
     summary="List prompts without tags",
 )
 async def tag_orphan_prompts(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     tag_repo = TagRepository(db)
-    prompt_ids = tag_repo.get_orphan_prompt_ids()
+    prompt_ids = tag_repo.get_orphan_prompt_ids(owned_items_scope(user))
     return OrphanPromptsResponse(prompt_ids=prompt_ids, count=len(prompt_ids))
 
 
@@ -498,11 +504,11 @@ async def tag_orphan_prompts(
     summary="List prompts without tags (detailed)",
 )
 async def tag_orphan_prompts_details(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     tag_repo = TagRepository(db)
-    prompts = tag_repo.get_orphan_prompts()
+    prompts = tag_repo.get_orphan_prompts(owned_items_scope(user))
     items = [OrphanPromptItem(id=row[0], title=row[1] or "") for row in prompts]
     return OrphanPromptDetailsResponse(items=items, count=len(items))
 
@@ -512,7 +518,7 @@ async def tag_orphan_prompts_details(
     summary="Tag usage analytics",
 )
 async def tag_analytics(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     tag_repo = TagRepository(db)
@@ -551,7 +557,7 @@ async def tag_analytics(
     summary="Undo last tag management operation",
 )
 async def undo_tag_operation(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
     undo_service: UndoService = Depends(get_undo_service),
 ):
@@ -635,7 +641,7 @@ async def undo_tag_operation(
 )
 async def bulk_update_tags(
     payload: BulkTagUpdateRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_user_or_bypass),
     db: Session = Depends(get_db),
 ):
     if not payload.confirm:
@@ -659,12 +665,7 @@ async def bulk_update_tags(
 
     # Every item must be one the caller may modify (owner or admin); skills
     # follow the same rule, so a skill id cannot be retagged by anyone else.
-    if auth_settings.auth_enabled:
-        if user is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication required",
-            )
+    if user is not None:
         for prompt in prompts:
             check_prompt_ownership(prompt, user)
 
@@ -691,7 +692,7 @@ async def bulk_update_tags(
 )
 async def suggest_tags(
     payload: TagSuggestRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_user_or_bypass),
     db: Session = Depends(get_db),
 ):
     from src.services.tag_suggestion_service import suggest_tags as suggest_tags_service
@@ -721,7 +722,7 @@ async def suggest_tags(
     summary="Export tag definitions",
 )
 async def export_tags(
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     tag_repo = TagRepository(db)
@@ -747,7 +748,7 @@ async def export_tags(
 )
 async def import_tags(
     payload: TagImportRequest,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_editor_or_admin_or_bypass),
     db: Session = Depends(get_db),
 ):
     tag_repo = TagRepository(db)

@@ -24,6 +24,7 @@ def _insert_prompt(engine, semantic_version=None, content="Hello world") -> int:
             note="",
             favorite=False,
             semantic_version=semantic_version,
+            user_id="api-test-user-id",
             created_at=datetime.now(UTC),
         )
         session.add(prompt)
@@ -52,7 +53,19 @@ def _insert_prompt(engine, semantic_version=None, content="Hello world") -> int:
 
 @pytest.fixture
 def client(api_client_context):
-    return api_client_context["client"]
+    """TestClient signed in as the owner of the inserted prompts."""
+    from src.config import auth_config
+    from src.services.auth.jwt_service import JWTService
+
+    token = JWTService(auth_config.auth_settings).generate_access_token(
+        user_id="api-test-user-id",
+        username="apiuser",
+        email="api@example.com",
+        role="editor",
+    )
+    test_client = api_client_context["client"]
+    test_client.headers["Authorization"] = f"Bearer {token}"
+    return test_client
 
 
 class TestCopyWithVersionEndpoint:

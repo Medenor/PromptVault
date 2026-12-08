@@ -120,10 +120,10 @@ def parse(html: str) -> Node:
 def get_page(skill_api):
     """Return ``get_page(path)``: the parsed page and its raw HTML.
 
-    Admin pages are fetched as an admin, every other page as a regular user,
-    both signed in for real (the profile and admin routes check the session).
+    Admin pages are fetched as an admin, every other page as an editor (the
+    management pages require that role), both signed in for real (the profile and admin routes check the session).
     """
-    user = skill_api.login("shell-user-id", "shell_user")
+    user = skill_api.login("shell-user-id", "shell_user", role="editor")
     admin = skill_api.login("shell-admin-id", "shell_admin", role="admin")
 
     def _get(path: str) -> tuple[Node, str]:

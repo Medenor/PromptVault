@@ -7,7 +7,7 @@
 import type { PromptResponse } from '@/types';
 import { deleteSkill, isSkillItem, updateSkill } from '@/skills/skill-api';
 import { t, tUnsafe } from '@/utils/i18n';
-import { apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
+import { APIRequestError, apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
@@ -317,19 +317,11 @@ async function writeTextToClipboardRaw(text: string): Promise<void> {
 
 export async function copyPromptWithVersion(id: PromptId): Promise<void> {
   try {
-    const response = await fetch(`/api/prompts/${id}/copy-with-version`, { method: 'POST' });
-
-    if (response.status === 409) {
-      showNotification(t('version.noVersionForCopy'), 'error');
-      return;
-    }
-
-    if (!response.ok) {
-      showNotification(t('messages.copyFailed'), 'error');
-      return;
-    }
-
-    const data = (await response.json()) as { content: string; semantic_version: string };
+    // apiFetch refreshes an expired access token and retries once.
+    const data = await apiFetch<{ content: string; semantic_version: string }>(
+      `/api/prompts/${id}/copy-with-version`,
+      { method: 'POST' }
+    );
 
     const tokens = detectPlaceholders(data.content);
     if (tokens.length === 0) {
@@ -355,6 +347,10 @@ export async function copyPromptWithVersion(id: PromptId): Promise<void> {
       }
     });
   } catch (error) {
+    if (error instanceof APIRequestError && error.status === 409) {
+      showNotification(t('version.noVersionForCopy'), 'error');
+      return;
+    }
     reportAppIssue('copyPromptWithVersion', error, { promptId: id });
     showNotification(t('messages.copyFailed'), 'error');
   }

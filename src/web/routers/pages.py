@@ -44,7 +44,7 @@ Example Usage:
 import os
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
@@ -53,7 +53,7 @@ from src.db.models.user import User
 from src.web.dependencies.auth import (
     get_admin_user,
     get_current_active_user,
-    get_current_user_or_none,
+    get_editor_or_admin_or_bypass,
 )
 from src.web.dependencies.auth import (
     has_valid_auth_cookie as _has_valid_auth_cookie,
@@ -318,29 +318,11 @@ async def profile_page_alias(
 # ============================================================================
 
 
-def _require_auth_unless_disabled(
-    user: User | None = Depends(get_current_user_or_none),
-) -> User | None:
-    """Require an authenticated user, unless auth is disabled entirely.
-
-    Mirrors the API-side anonymous-mode bypass so page routes stay consistent
-    with the data endpoints they render: when ``AUTH_ENABLED=false`` the page
-    is served to anyone, otherwise a valid session is still required.
-    """
-    if user or not auth_settings.auth_enabled:
-        return user
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Authentication required",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-
-
 @router.get("/manage-categories", response_class=HTMLResponse)
 async def manage_categories_page(
-    request: Request, user: User | None = Depends(_require_auth_unless_disabled)
+    request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
 ):
-    """Serve the category management page (accessible without auth when disabled)."""
+    """Serve the category management page (editors and admins, or auth disabled)."""
     return templates.TemplateResponse(
         request,
         "manage_categories.html",
@@ -350,9 +332,9 @@ async def manage_categories_page(
 
 @router.get("/manage-tags", response_class=HTMLResponse)
 async def manage_tags_page(
-    request: Request, user: User | None = Depends(_require_auth_unless_disabled)
+    request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
 ):
-    """Serve the tag management page (accessible without auth when disabled)."""
+    """Serve the tag management page (editors and admins, or auth disabled)."""
     return templates.TemplateResponse(
         request,
         "manage_tags.html",
