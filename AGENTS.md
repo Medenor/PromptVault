@@ -47,6 +47,20 @@ Agents driving a pull request after it is opened should follow the repo-local [`
 
 Profile offers System, Light, and Dark. System follows the OS setting. The authenticated profile API saves the preference, and the same-origin `/static/theme.js` script applies the local copy before first paint.
 
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues in `Medenor/PromptVault`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root (not created yet). See `docs/agents/domain.md`.
+
 ## License
 
 MPL 2.0 — always add the MPL 2.0 header to new files.
