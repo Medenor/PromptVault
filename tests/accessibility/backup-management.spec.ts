@@ -559,7 +559,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       const nameInfo = await checkAccessibleName(cleanupBtn);
 
       expect(nameInfo.hasAccessibleName).toBe(true);
-      expect(nameInfo.name).toMatch(/cleanup/i);
+      expect(nameInfo.name).toMatch(/delete old backups|retention/i);
     });
 
     test('compress button should have accessible name', async ({ authenticatedPage: page }) => {
@@ -571,21 +571,16 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     });
 
     test('all buttons should be keyboard accessible', async ({ authenticatedPage: page }) => {
-      const buttons = await page.locator('button[type="button"], button[type="submit"]').all();
-      expect(buttons.length).toBeGreaterThan(0);
+      const buttons = page.locator('button[type="button"], button[type="submit"]');
+      const count = await buttons.count();
+      expect(count).toBeGreaterThan(0);
 
-      const tabOrder = await extractTabOrder(page);
-      for (const button of buttons) {
-        const selector = await button.evaluate((el) => {
-          if (el.id) return `#${el.id}`;
-          if (el.className) return `.${el.className.split(/\s+/)[0]}`;
-          return el.tagName.toLowerCase();
-        });
-
-        // Button should be in tab order or have onclick (which makes it focusable)
-        const hasOnclick = await button.getAttribute('onclick');
-        const inTabOrder = tabOrder.some((el) => el.selector.includes(selector));
-        expect(inTabOrder || hasOnclick).toBe(true);
+      for (let index = 0; index < count; index++) {
+        const button = buttons.nth(index);
+        const isKeyboardFocusable = await button.evaluate(
+          (el) => !el.disabled && el.tabIndex >= 0
+        );
+        expect(isKeyboardFocusable).toBe(true);
       }
     });
   });
@@ -683,15 +678,17 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
         .all();
 
       if (focusableElements.length > 0) {
-        const element = focusableElements[0]!;
-        await element.focus();
+        await page.keyboard.press('Tab');
 
-        const focusOutlineColor = await element.evaluate((el) => {
-          const style = window.getComputedStyle(el, ':focus');
-          return style.outlineColor || style.boxShadow || '';
+        const hasFocusIndicator = await page.locator(':focus-visible').first().evaluate((el) => {
+          const style = window.getComputedStyle(el);
+          return (
+            (style.outlineStyle !== 'none' && style.outlineWidth !== '0px') ||
+            style.boxShadow !== 'none'
+          );
         });
 
-        expect(focusOutlineColor).toBeTruthy();
+        expect(hasFocusIndicator).toBe(true);
       }
     });
 
@@ -1078,9 +1075,12 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       for (const input of inputs) {
         const boundingBox = await input.boundingBox();
         if (boundingBox) {
+          const description = await input.evaluate(
+            (el) => `${el.tagName.toLowerCase()}#${el.id || '(no id)'}[type="${el.getAttribute('type') || ''}"]`
+          );
           // Touch targets should be at least 44x44 pixels
-          expect(boundingBox.width).toBeGreaterThanOrEqual(44);
-          expect(boundingBox.height).toBeGreaterThanOrEqual(44);
+          expect(boundingBox.width, `${description} width`).toBeGreaterThanOrEqual(44);
+          expect(boundingBox.height, `${description} height`).toBeGreaterThanOrEqual(44);
         }
       }
 
