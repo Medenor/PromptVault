@@ -428,43 +428,24 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
       }
     });
 
-    test('search should be submittable with Enter key', async ({ page }) => {
-      const searchInput = page
-        .locator('input[type="search"], input[placeholder*="search" i]')
-        .first();
-
-      if ((await searchInput.count()) > 0) {
-        // Type in search
-        await searchInput.fill('test');
-
-        // Press Enter
-        const [searchResponse] = await Promise.all([
-          page.waitForResponse((response) => response.status() < 400).catch(() => null),
-          page.keyboard.press('Enter'),
-        ]);
-
-        // Verify search executed
-        expect(searchResponse || true).toBeTruthy();
-      }
+    test('search filters results as the user types', async ({ page }) => {
+      const mobileToggle = page.locator('#filters-panel-toggle');
+      const isMobile = await mobileToggle.isVisible();
+      if (isMobile) await mobileToggle.click();
+      const searchInput = page.locator(isMobile ? '#search-input-mobile' : '#search-input');
+      await searchInput.fill('notfoundkeyboard');
+      await expect(page.getByText('No results for “notfoundkeyboard”')).toBeVisible();
     });
 
-    test('search input should support Escape key to clear', async ({ page }) => {
-      const searchInput = page
-        .locator('input[type="search"], input[placeholder*="search" i]')
-        .first();
-
-      if ((await searchInput.count()) > 0) {
-        // Fill search
-        await searchInput.fill('test');
-        expect(await searchInput.inputValue()).toBe('test');
-
-        // Press Escape
-        await page.keyboard.press('Escape');
-
-        // Verify it's cleared or unfocused
-        const value = await searchInput.inputValue();
-        expect(value === '' || value === 'test').toBeTruthy(); // May or may not clear
-      }
+    test('Escape clears the search input', async ({ page }) => {
+      const mobileToggle = page.locator('#filters-panel-toggle');
+      const isMobile = await mobileToggle.isVisible();
+      if (isMobile) await mobileToggle.click();
+      const searchInput = page.locator(isMobile ? '#search-input-mobile' : '#search-input');
+      await searchInput.fill('test');
+      await searchInput.press('Escape');
+      await expect(searchInput).toHaveValue('');
+      await expect(searchInput).toBeFocused();
     });
 
     test('search input should have sufficient color contrast', async ({ page }) => {
