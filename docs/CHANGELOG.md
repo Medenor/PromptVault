@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keyboard focus stays inside the mobile drawer and the Create User dialog. Escape returns focus to the Create User button.
 - Password visibility buttons have larger touch targets, and the category and tag color fields have accessible labels.
 
+- Sign-in and profile controls have larger touch targets. The language selector shows keyboard focus in Safari.
+
 ## [1.19.0] - 2026-12-08
 
 ### Added
