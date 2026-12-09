@@ -287,8 +287,13 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
         route.fulfill({ json: { items: [{ name: 'Keyboard category' }] } })
       );
       await page.reload();
-      const all = page.locator('#categories-list [data-category="all"]');
-      const category = page.locator('#categories-list [data-category="Keyboard category"]');
+      const mobileToggle = page.locator('#filters-panel-toggle');
+      if (await mobileToggle.isVisible()) await mobileToggle.click();
+      const list = (await mobileToggle.isVisible())
+        ? '#categories-list-mobile'
+        : '#categories-list';
+      const all = page.locator(`${list} [data-category="all"]`);
+      const category = page.locator(`${list} [data-category="Keyboard category"]`);
       await expect(category).toBeVisible();
       await all.focus();
       await page.keyboard.press('ArrowDown');

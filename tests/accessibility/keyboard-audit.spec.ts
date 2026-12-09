@@ -596,10 +596,13 @@ authenticatedUserTest.describe('@a11y-keyboard Roving Tabindex Pattern - Categor
         route.fulfill({ json: { items: [{ name: 'Keyboard category' }] } })
       );
       await authenticatedPage.goto(`${baseURL}/`);
-      const all = authenticatedPage.locator('#categories-list [data-category="all"]');
-      const category = authenticatedPage.locator(
-        '#categories-list [data-category="Keyboard category"]'
-      );
+      const mobileToggle = authenticatedPage.locator('#filters-panel-toggle');
+      if (await mobileToggle.isVisible()) await mobileToggle.click();
+      const list = (await mobileToggle.isVisible())
+        ? '#categories-list-mobile'
+        : '#categories-list';
+      const all = authenticatedPage.locator(`${list} [data-category="all"]`);
+      const category = authenticatedPage.locator(`${list} [data-category="Keyboard category"]`);
       await expect(category).toBeVisible();
       await expect(all).toHaveAttribute('tabindex', '0');
       await expect(category).toHaveAttribute('tabindex', '-1');

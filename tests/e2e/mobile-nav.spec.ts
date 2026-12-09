@@ -31,7 +31,7 @@ test.describe('Mobile navigation drawer', () => {
     await expect(drawer).toBeVisible();
     await expect(drawer).not.toHaveAttribute('inert', '');
 
-    await page.locator('#sidebar-backdrop').click({ position: { x: 300, y: 400 } });
+    await page.locator('#sidebar-backdrop').tap({ position: { x: 10, y: 400 } });
 
     await expect(drawer).toHaveAttribute('inert', '');
   });

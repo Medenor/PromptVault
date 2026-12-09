@@ -302,6 +302,7 @@ test.describe('Drawer keyboard, focus and scroll lock', () => {
     await openDrawer(page);
 
     await page.setViewportSize({ width: 900, height: 800 });
+    await expect(page.locator('#mobile-sidebar')).toHaveAttribute('inert', '');
     await expect(page.locator('#mobile-sidebar')).toBeHidden();
     await expect(page.locator('nav[aria-label="Primary"]')).toBeVisible();
     const overflow = await page.evaluate(() => getComputedStyle(document.body).overflow);

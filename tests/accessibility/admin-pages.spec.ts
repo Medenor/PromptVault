@@ -831,7 +831,14 @@ test.describe('@regression-a11y Admin Sessions Page Accessibility', () => {
       const actions = page.locator('#sessions-table-body [data-revoke-session-id]');
       await expect(actions.first()).toBeVisible();
       await page.locator('#user-filter').focus();
-      await page.keyboard.press('Tab');
+      // Firefox includes the scrollable table wrapper in its sequential tab order.
+      for (
+        let i = 0;
+        i < 3 && !(await actions.first().evaluate((el) => el === document.activeElement));
+        i++
+      ) {
+        await page.keyboard.press('Tab');
+      }
       await expect(actions.first()).toBeFocused();
       if ((await actions.count()) > 1) {
         await page.keyboard.press('Tab');
