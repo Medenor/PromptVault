@@ -76,7 +76,7 @@ Single project, existing structure: `src/web/templates/`, `src/web/static/ts/`, 
 - [x] T019 [US1] Implement responsive font sizing using `clamp()` in the relevant Tailwind/CSS layer for prompt titles/body text (mobile-readability requirement)
 - [x] T020 [US1] Implement virtual-keyboard-safe scroll behavior (e.g., `scrollIntoView` on focus, or `interactive-widget=resizes-content` viewport meta) in `src/web/static/ts/mobile-nav.ts` or a small dedicated module, applied to the prompt editor's text inputs
 - [x] T021 [US1] Implement a full-screen search overlay component (`src/web/static/ts/mobile-nav.ts` or new `search-overlay.ts`) replacing the desktop inline search bar on mobile viewports, with the shared focus-trap helper
-- [x] T022 [US1] Implement "Read More" smart truncation for long prompt text on mobile card/list views in `src/web/templates/index.html` + a small TS helper for expand/collapse state
+- [x] T022 [US1] Implement "Read More" smart truncation for long prompt text on mobile card/list views in `src/web/templates/index.html` + a small TS helper for expand/collapse state (superseded by `014-library-reading-pane`: cards and Read More removed)
 - [x] T023 [US1] Run `npm run typecheck && npm run lint` and fix any issues introduced by T014-T022
 - [x] T024 [US1] Run `npm run test:unit:coverage` and confirm new TS modules keep the suite ≥85% coverage
 
@@ -136,7 +136,7 @@ Single project, existing structure: `src/web/templates/`, `src/web/static/ts/`, 
 - [x] T045 [US3] Implement `src/web/static/ts/gestures.ts`: Pointer-Event-based swipe-reveal (left → delete action, right → edit action) with a confirming tap step for delete, per `research.md` gesture decision
 - [x] T046 [US3] [P] [US3] Extend `gestures.ts` (or add a sibling module) with pull-to-refresh handling on the prompt list container, including a loading affordance
 - [x] T047 [US3] Add visible, accessible fallback buttons (edit/delete/refresh) alongside every gesture-driven action in `src/web/templates/index.html`, wired to the same handlers as the gestures (depends on T045, T046) — Edit/Delete already existed as card buttons; added the Refresh button + loading indicator
-- [x] T048 [US3] Implement a floating action button (FAB) for "New Prompt" in `src/web/templates/index.html` + supporting styles, visible only on mobile breakpoints
+- [x] T048 [US3] Implement a floating action button (FAB) for "New Prompt" in `src/web/templates/index.html` + supporting styles, visible only on mobile breakpoints (superseded by `012-app-shell-navigation`: FAB removed, the shell's New menu replaces it)
 - [x] T049 [US3] [P] [US3] Implement a touch-friendly swipeable carousel for version history in the prompt detail/version view template, using `gestures.ts` primitives — mobile-only one-at-a-time paging with visible prev/next + position indicator; desktop keeps the vertical list unchanged
 - [x] T050 [US3] [P] [US3] Enable pinch-to-zoom and horizontal-scroll containment for long prompt content and the diff viewer on mobile (viewport meta + CSS `overflow-x`/`touch-action` adjustments), without affecting desktop layout — pinch-zoom was already unrestricted (no user-scalable=no); added overflow-x-auto + touch-action to the diff viewer
 - [x] T051 [US3] Implement `prefers-color-scheme` dark mode bootstrap script (adds/removes `dark` class on `<html>`) per `research.md` decision, loaded from the base template before first paint to avoid flash-of-wrong-theme — applied to all 12 page templates for consistency, not just index.html

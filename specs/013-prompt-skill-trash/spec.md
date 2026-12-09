@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-08
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: [GitHub issue #145](https://github.com/Medenor/PromptVault/issues/145)
 
@@ -116,3 +116,11 @@ A user can run Replace import and recover displaced prompts from Trash. Merge im
 - Trash retention governs recovery inside the app. Previously generated backup archives keep their original contents.
 - The storage upgrade must work on both supported backends without dialect-specific introspection and with portable boolean expressions, as required by issue #145. The plan will capture the issue's SQLAlchemy expression constraint.
 - The skill Delete action stays in its current location for this slice. Issues #151 and #155 cover its relocation. Replace uses the transactional and share-audit behaviour established by issue #138.
+
+## Known deviations
+
+Verified against the code on 2026-12-09. The requirements above match the shipped behaviour. These details are not in the wording above or in the contract.
+
+- **Where Trash opens**: the Settings menu and the mobile drawer link to `/?open=trash` (012 shell), which opens the Trash view in the library page.
+- **Bulk delete still takes a backup first**: `DELETE /api/prompts/bulk` creates a `bulk_delete` backup before moving the selection to Trash, and logs and ignores a failure of that backup. Since Delete to Trash is reversible, no backup is required (INV-003 as rewritten under #223); the leftover step is tracked as code follow-up #236. The response also carries `backup_id`.
+- **Bulk delete roles**: the route stays admin-only (`get_admin_or_bypass`), as before; owners trash single items with `DELETE /api/prompts/{id}`.

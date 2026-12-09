@@ -1,6 +1,6 @@
-# Contract: `utils/placeholders.ts` module interface
+# Contract: `src/web/static/ts/utils/placeholders.ts` module interface
 
-This feature has no network/API contract (no backend involved). The "contract" below is the public TypeScript interface that `app.ts` call sites depend on, kept stable so unit tests and call sites can be written against it independently.
+This feature has no network/API contract (no backend involved). The "contract" below is the public TypeScript interface (imported as `@/utils/placeholders`) that the copy call sites depend on, kept stable so unit tests and call sites can be written against it independently.
 
 ## `detectPlaceholders(content: string): PlaceholderToken[]`
 
@@ -19,13 +19,12 @@ This feature has no network/API contract (no backend involved). The "contract" b
   - Single pass — a substituted value is never re-scanned for further placeholder tokens (FR-013), even if it contains bracket/brace-like text.
   - Pure function: does not mutate `content` or `values`, no side effects, no network/DOM access.
 
-## Call-site contract: `app.ts`
+## Call-site contract
 
-`copyPrompt(id)` and `copyPromptWithVersion(id)` change from "fetch content → write to clipboard" to:
+The module exports `PlaceholderToken`, `detectPlaceholders` and `substitutePlaceholders`. Since spec 014 (library reading pane) the call sites are no longer `copyPrompt(id)` / `copyPromptWithVersion(id)` in a monolithic `app.ts`, and there is no placeholder modal:
 
-1. Fetch/obtain content exactly as today (no change to fetch logic or `promptCache` semantics).
-2. Call `detectPlaceholders(content)`.
-3. If the result is empty → copy `content` unchanged, exactly as today (FR-004).
-4. If non-empty → open a `createModal`-based form with one input per token; on confirm, call `substitutePlaceholders(content, filledValuesMap)` and copy the result; on cancel, abort the copy entirely (no clipboard write).
-
-This preserves the existing function signatures (`(id: PromptId): Promise<void>`) so no other call sites need to change.
+1. `src/web/static/ts/app/pane-views.ts` calls `detectPlaceholders(prompt.prompt)` when it renders the selected prompt. A non-empty result adds an inline "Fill in placeholders" form (one input per token, labelled with `PlaceholderToken.label`, or the whole `raw` token when `[NAME]` and `{NAME}` share a label) above the prompt text. An empty result adds no form (FR-004).
+2. The pane keeps the transient `values: Map<string, string>` (only filled fields are keys; clearing a field deletes its key). It is cleared when the selection changes and is never stored.
+3. `src/web/static/ts/app/reading-pane.ts`: the Copy action calls `copyPromptText(substitutePlaceholders(prompt.prompt, values), id)`. Copy is immediate: there is no confirm or cancel step, and Copy with every field empty copies the raw content.
+4. "Copy with version label" passes `new Map(values)` to `copyPromptWithVersion(id, values)` in `src/web/static/ts/app/prompt-crud.ts`, which fetches `POST /api/prompts/{id}/copy-with-version` and copies `substitutePlaceholders(data.content, values)`.
+5. The version-history and diff views never call `detectPlaceholders` (FR-004a).

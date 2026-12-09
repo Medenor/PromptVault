@@ -4,7 +4,7 @@ Validates the feature end-to-end once implemented. See [data-model.md](./data-mo
 
 ## Prerequisites
 
-- Node.js ≥ 18 (repo CI pins Node 20; matches Docusaurus 3.x's minimum).
+- Node.js ≥ 26 (pinned by `.nvmrc` and `docs-portal/package.json`).
 - Repo checked out on branch `010-docs-portal-i18n`, `docs-portal/` implemented per [plan.md](./plan.md)'s Project Structure.
 
 ## Setup
@@ -20,7 +20,7 @@ npm install
 npm run start
 ```
 
-- Open the portal in a browser (default `http://localhost:3000`).
+- Open the portal in a browser (`http://localhost:7876`).
 - Confirm the English installation, configuration, user guide, and troubleshooting sections render with real content (not placeholders).
 - Switch locale to French, German, and Spanish via the portal's locale switcher.
 - **Expected**: each locale shows fully translated content for the same page set; switching locale while on a specific page lands on that page's equivalent in the new locale, not the home page (FR-005).
@@ -39,11 +39,11 @@ Now intentionally break parity to prove the check actually catches it:
 
 ```bash
 # Simulate a missing translation
-mv docs-portal/i18n/fr/docusaurus-plugin-content-docs/current/troubleshooting/common-errors.md /tmp/tmp-removed.md
+mv docs-portal/i18n/fr/docusaurus-plugin-content-docs/current/user-guide/skills.md /tmp/tmp-removed.md
 npm run docs:check-parity   # expect exit 1, MISSING finding for fr
 
 # restore
-mv /tmp/tmp-removed.md docs-portal/i18n/fr/docusaurus-plugin-content-docs/current/troubleshooting/common-errors.md
+mv /tmp/tmp-removed.md docs-portal/i18n/fr/docusaurus-plugin-content-docs/current/user-guide/skills.md
 
 # Simulate a structural drift (delete a heading from a translated page)
 # (manually remove one "## " line from a docs-portal/i18n/de/.../backups.md heading)
@@ -69,7 +69,7 @@ npm run build
 ```
 
 - **Expected**: `npm run build` produces a static `build/` directory with no network calls required (verify by running with network disabled, e.g. `--offline` npm flag on a warm cache, or by inspecting build logs for any external fetch).
-- **Expected**: `.forgejo/workflows/docs-portal.yml` is a workflow separate from `.forgejo/workflows/ci.yml`, scoped with a `paths: ['docs-portal/**']` trigger — confirm by inspecting the workflow file and confirming a commit touching only `src/` does not trigger it in CI history.
+- **Expected**: `.github/workflows/docs-portal.yml` is a workflow separate from `.github/workflows/ci.yml`, scoped with a `paths: ['docs-portal/**']` trigger — confirm by inspecting the workflow file and confirming a commit touching only `src/` does not trigger it in CI history.
 
 ## Scenario 4 — Release notes reflect real releases (FR-015)
 

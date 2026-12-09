@@ -3,7 +3,7 @@
 **Feature**: 011-skill-packages | All paths are under `/api`.
 
 **Auth**: the same rules as prompts (FR-025).
-- **`AUTH_ENABLED=true`**: every skill endpoint needs a valid access token. A skill the caller does not own returns **404**, not 403, so that other users' skills cannot be detected. **Administrators** can see, download and delete every skill, matching the admin path for prompts (`visible_to_user_id=None`). Administrators cannot edit or replace another user's skill: those calls return 404, the same as for other non-owners.
+- **`AUTH_ENABLED=true`**: writes (`PATCH`, `PUT`, `DELETE`, import) need a valid access token and return **401** without one. Reads (`GET`) without a token return **404**, as for a skill the caller does not own. A skill the caller does not own returns **404**, not 403, so that other users' skills cannot be detected. **Administrators** can see, download and delete every skill, matching the admin path for prompts (`visible_to_user_id=None`). Administrators cannot edit or replace another user's skill: those calls return 404, the same as for other non-owners.
 - **`AUTH_ENABLED=false`**: anonymous access acts as the default user, the same as the prompt endpoints. Endpoints that change data use the configuration-level guard required by Constitution III.
 
 **Rate limits**: import and replacement use the existing `expensive_limit` from slowapi, as `/import` does.
@@ -42,6 +42,8 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 
 ```jsonc
 // SkillSummary: embedded in list and search results through item_type.
+// List results also carry category_color, tag_colors, user_id, and, when a session is
+// available, legacy_public, permission and shared (shared with prompt results).
 // It deliberately has no `prompt` field: clients fetch SkillDetail from
 // /api/skills/{id} before showing instructions.
 {
@@ -99,10 +101,10 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 - **Errors**: same as import. On any error the skill is left unchanged.
 - **Audit**: `skill.replace` or `skill.replace.rejected`.
 
-### `DELETE /api/skills/{id}` — delete (FR-023)
+### `DELETE /api/skills/{id}` — move to Trash (FR-023, amended by 013)
 
-- **204**. The cascade removes the files. The client shows its own confirmation dialog first (FR-023).
-- **Audit**: `skill.delete` with `skill_identifier`, `file_count` and `total_bytes`.
+- **204** with an undo operation id in the `X-Undo-Operation-Id` response header (see 013). The skill, its package row and its files are moved to Trash, not removed; they are removed only by permanent deletion or the 30-day purge. Requires a valid token when auth is enabled (401 otherwise); owner or administrator only.
+- **Audit**: `skill.delete` with `lifecycle_action` (`trash`, `delete` or `purge`), `skill_identifier`, `file_count` and `total_bytes`. Restoring writes `skill.restore`.
 
 ## Changes to existing endpoints
 
@@ -111,8 +113,8 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 | `GET /api/prompts`, `GET /api/prompts/search` | New query parameter `item_type` = `all` (default), `prompt` or `skill` (FR-002). Every result gains `item_type`. A prompt result retains its required `prompt` body; a skill result is a `SkillSummary` and deliberately omits `prompt`. Skill results carry `skill_identifier`, `description`, `file_count`, `total_bytes` and `format_warnings`. Full-text matches on the `SKILL.md` text return the usual `match_context` snippet (FR-024). |
 | `GET /api/prompts/{id}` | Includes `item_type`. For a skill it returns `SkillSummary` (without `prompt`); the client uses `/api/skills/{id}` for the detail view. |
 | `PUT`/`PATCH /api/prompts/{id}`, version, branch, revert, `copy-with-version` and sharing endpoints | **409 `ITEM_IS_SKILL`** when the target is a skill (FR-003) |
-| `PUT /api/prompts/{id}/favorite` | Works for skills unchanged |
-| `DELETE /api/prompts/{id}` and `DELETE /api/prompts/bulk` | Work for skills (cascade). Write one `skill.delete` audit event per skill. |
+| `PUT /api/prompts/{id}/favorite` | **409 `ITEM_IS_SKILL`** for a skill. Use `PATCH /api/skills/{id}` with `favorite` instead. |
+| `DELETE /api/prompts/{id}` and `DELETE /api/prompts/bulk` | Work for skills: they move the skill to Trash (013). Write one `skill.delete` audit event per skill. |
 | `POST /api/prompts` | Always creates `item_type = 'prompt'`. An `item_type` field in the request body is ignored. |
 | `POST /export`, `POST /import` (bulk) | Prompts only. Replace clears prompts only (FR-024a). The export is a file download, so the count is returned in the `X-Skills-Excluded: <count>` response header, and as a `skills_excluded` key in the JSON export, so the interface can show the notice. |
 | `GET /import-export/stats` | Adds `skill_count` |

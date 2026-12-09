@@ -12,7 +12,7 @@ Add a static, self-hosted documentation portal (`docs-portal/`) covering install
 
 ## Technical Context
 
-**Language/Version**: TypeScript/Node.js (Docusaurus 3.x requires Node ≥18; CI already pins Node 20 via `actions/setup-node`)
+**Language/Version**: TypeScript/Node.js (Docusaurus 3.x requires Node ≥18; the repo now pins Node 26 via `.nvmrc`, and `docs-portal/package.json` declares `engines.node >=26`)
 
 **Primary Dependencies**: Docusaurus 3.x (`@docusaurus/core`, `@docusaurus/preset-classic`), `@docusaurus/plugin-content-docs` i18n support (built-in, no extra package)
 
@@ -86,11 +86,11 @@ docs-portal/                          # New, isolated from src/ and app frontend
 │   └── check-i18n-parity.ts          # FR-007/FR-008/FR-009: file-existence + heading-count check
 └── static/
 
-.forgejo/workflows/
-└── docs-portal.yml                   # New, separate workflow — triggers only on `docs-portal/**` (FR-012)
+.github/workflows/
+└── docs-portal.yml                   # New, separate workflow (originally planned under .forgejo/workflows/) — triggers only on `docs-portal/**` (FR-012)
 ```
 
-**Structure Decision**: New top-level `docs-portal/` directory (Docusaurus 3.x), fully isolated from `src/` (Python backend) and the app's own TypeScript frontend under `src/web/static/ts/`. It has its own `package.json`/lockfile so its dependency tree never touches the app's `npm install`/`make install`. A dedicated Forgejo Actions workflow (`docs-portal.yml`) with a `paths:` filter on `docs-portal/**` builds the portal and runs the parity check — kept separate from `.forgejo/workflows/ci.yml` (the app's existing CI) so neither pipeline triggers or blocks on the other's changes, satisfying FR-012.
+**Structure Decision**: New top-level `docs-portal/` directory (Docusaurus 3.x), fully isolated from `src/` (Python backend) and the app's own TypeScript frontend under `src/web/static/ts/`. It has its own `package.json`/lockfile so its dependency tree never touches the app's `npm install`/`make install`. A dedicated GitHub Actions workflow (`docs-portal.yml`) with a `paths:` filter on `docs-portal/**` builds the portal and runs the parity check — kept separate from `.github/workflows/ci.yml` (the app's existing CI) so neither pipeline triggers or blocks on the other's changes, satisfying FR-012.
 
 ## Complexity Tracking
 

@@ -8,33 +8,30 @@
 
 ## Backend validation
 
-1. Start the server:
-   ```bash
-   python run_web.py
-   ```
+1. Start the dev servers with `make dev` (backend on `:7870`). With authentication enabled (the default) the listing is visibility-scoped, so an unauthenticated request returns an empty page: sign in and pass the credentials (for example `-H "Authorization: Bearer <access token>"`) to each `curl` below, or run with `AUTH_ENABLED=false` (anonymous mode) to see every prompt.
 2. Request the first page of prompts with default paging:
    ```bash
-   curl -s "http://localhost:8003/api/prompts" | python3 -m json.tool
+   curl -s "http://localhost:7870/api/prompts" | python3 -m json.tool
    ```
    Expect: `prompts` contains at most 50 entries; `page=1`, `limit=50`, `total_count` reflects full library size, `has_previous=false`.
 3. Request a second page:
    ```bash
-   curl -s "http://localhost:8003/api/prompts?page=2&limit=50" | python3 -m json.tool
+   curl -s "http://localhost:7870/api/prompts?page=2&limit=50" | python3 -m json.tool
    ```
    Expect: different prompt IDs than page 1 (no overlap under stable data), `has_previous=true`.
 4. Request an out-of-range page:
    ```bash
-   curl -s "http://localhost:8003/api/prompts?page=9999&limit=50" | python3 -m json.tool
+   curl -s "http://localhost:7870/api/prompts?page=9999&limit=50" | python3 -m json.tool
    ```
    Expect: `200 OK`, empty `prompts`, `has_next=false`.
 5. Request an oversized limit:
    ```bash
-   curl -s "http://localhost:8003/api/prompts?limit=9999" | python3 -m json.tool
+   curl -s "http://localhost:7870/api/prompts?limit=9999" | python3 -m json.tool
    ```
    Expect: `limit` in response clamped to `100`, at most 100 prompts returned.
 6. Combine search + pagination:
    ```bash
-   curl -s "http://localhost:8003/api/prompts/search?search=email&page=1&limit=25" | python3 -m json.tool
+   curl -s "http://localhost:7870/api/prompts/search?search=email&page=1&limit=25" | python3 -m json.tool
    ```
    Expect: `total_count`/`total_pages` reflect only prompts matching "email", not the full library.
 
@@ -53,7 +50,7 @@ Expect: new pagination tests pass; overall coverage remains ≥ 85% (constitutio
    ```bash
    npm run typecheck && npm run lint
    ```
-2. Run the app (`python run_web.py`) and open the main prompt list in a browser with a seeded library of 100+ prompts.
+2. Run the app (`make dev`) and open the main prompt list in a browser with a seeded library of 100+ prompts.
 3. Confirm only the first page (default 50, or the selected page size) renders initially.
 4. Click "Load More" — confirm additional prompts append below the existing list without clearing it, and a loading indicator shows while the request is in flight.
 5. Click "Load More" repeatedly until all pages are exhausted — confirm the control disables or disappears once `has_next=false`.

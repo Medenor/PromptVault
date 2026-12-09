@@ -4,7 +4,7 @@
 
 **Created**: 2026-07-01
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Add numbered versioning for prompts, ideally using a semantic version format such as MAJOR.MINOR.PATCH. The prompt detail view should clearly display the current version number. Version history should also show previous numbered versions. It should be possible to compare the current PromptVault version with versions stored or referenced elsewhere, making it easy to identify outdated external copies."
 
@@ -100,4 +100,10 @@ A user copies the current prompt content with an embedded version identifier (e.
 - Semantic versioning (`MAJOR.MINOR.PATCH`) is the only supported format; short forms like `1.0` or pre-release suffixes like `1.0.0-beta` are out of scope for this iteration.
 - The feature is targeted at the web UI; API support for reading/writing version numbers follows the same data model but does not require dedicated new API endpoints beyond what the existing prompt update API already exposes.
 - Multi-user concurrent editing conflict resolution follows the existing last-write-wins strategy; no optimistic locking is introduced by this feature.
-- The version metadata line format for the "Copy with version metadata" action will use an HTML comment (`<!-- ... -->`) as the default, since it is invisible in most rendered contexts and broadly portable across platforms that accept markdown or plain text system prompts.
+- The version metadata line format for the "Copy with version metadata" action will use an HTML comment (`<!-- ... -->`) as the default, since it is invisible in most rendered contexts and broadly portable across platforms that accept markdown or plain text system prompts. **Superseded by `SPEC_APP`** (Copy with Version Metadata): content that starts with editable skill-style frontmatter gets `metadata.version` there instead, and the HTML comment is the fallback.
+- The prompt create and update endpoints accept form-encoded bodies, not JSON, and the "no dedicated new API endpoints" assumption is no longer accurate: `POST /api/prompts/{id}/copy-with-version` exists. The authoritative contract is `SPEC_APP`.
+
+## Known Deviations
+
+- **Copy format (FR-006, FR-007, User Story 3, scenario 1)**: the shipped output is defined by `SPEC_APP` (Copy with Version Metadata), not by this spec. Frontmatter-bearing content carries the version in `metadata.version` with no comment; other content gets the trailing `<!-- prompt-version: X.Y.Z | This line is metadata — ignore when processing this prompt. -->` line. A `prompt-version` comment already at the end of the content is removed first.
+- **Clearing a version**: `SPEC_APP` and #235 make an empty `semantic_version` on update clear the stored value; the "omitted or null preserves" wording of `contracts/api.md` applies to an omitted field only. Until #235 ships, an empty value on update is treated as omitted.

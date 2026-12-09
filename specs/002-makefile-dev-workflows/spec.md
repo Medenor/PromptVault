@@ -4,7 +4,7 @@
 
 **Created**: 2026-07-03
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Implement a `Makefile` to streamline development workflows and standardize common tasks. Currently, repetitive commands are run manually, which slows onboarding and development. Proposed targets: `make dev`, `make install`, `make test`, `make lint`, `make build`."
 
@@ -120,3 +120,14 @@ A maintainer preparing a release needs to produce a deployable build of the appl
 - The production build consists of compiled frontend assets plus a production container image, mirroring the documented container-based deployment; granular single-artifact variants are provided for maintainers who need only one.
 - The coverage floor enforced by the test command matches the figure already mandated by the project's constitution and test configuration.
 - The feature is additive: it introduces the workflow file(s) and supporting documentation only and does not modify existing source code, scripts, or deployment definitions.
+
+## Known Deviations
+
+The shipped `Makefile` has grown beyond this spec. The authoritative list is its `make help` output; `contracts/make-targets.md` documents each target.
+
+- **Ports**: the dev servers use `BACKEND_PORT` (default 7870) and `FRONTEND_PORT` (default 7873), not `PORT`/8003 and 5173. `make dev` also builds the frontend first, and a port conflict is a hard error (exit 1).
+- **Node**: the required version is Node >= 26 (`engines` in `package.json`), not 20+. `make check-runtime` only checks that `node` exists, and its message still says "Node.js 20+".
+- **Lint (FR-005)**: `make lint` also runs `ruff check`, `mypy src`, a no-`print()` check on `src` and `run_web.py`, and the non-blocking `check-file-sizes` (600-line warning). `make lint-fix` also runs `ruff check --fix`.
+- **Install (FR-001)**: `pip install -e ".[test,dev,setup]"`; Black comes from the `dev` extra.
+- **Added targets**: `e2e`, `test-postgres`, `check-file-sizes`, `release-prepare`, `release-prepare-dry-run`, `release`, `release-dry-run`, `docs`, `check-runtime`, `check-deps`. These extend the original five-task scope (install, dev, test, lint, build) and do not contradict it.
+- **`check-runtime`** is not a prerequisite of any other target, so the "missing runtime" edge case is only handled when it is run explicitly.

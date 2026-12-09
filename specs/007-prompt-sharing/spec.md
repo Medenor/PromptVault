@@ -4,7 +4,7 @@
 
 **Created**: 2026-08-04
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Per-prompt sharing grants between users with read/edit permission levels, 'shared with me' listing, and share badges — the middle ground between 'own' and 'admin-sees-all' that RBAC currently lacks. Improvement Plan 2026-08 item #4; carried from ROADMAP 2026 item #1 (Codeberg issues #23, #17)."
 
@@ -145,3 +145,11 @@ A prompt owner wants to see who currently has access to each of their prompts an
 - **Typeahead user lookup is acceptable for authenticated users**: Any authenticated user may typeahead-search the directory while sharing (usernames only, active accounts only) — the deployment model is team-internal, like sharing in office suites; only *failure responses* must avoid confirming account existence (mirroring the existing password-reset behavior).
 - **No notifications in v1**: Recipients discover new shares passively via the "shared with me" filter and "Shared" badges; no in-app or email notification is sent when a grant is created.
 - **Export/import and backup flows are unchanged**: full database backup/restore preserves grants and `legacy_public` in full fidelity (whole-DB dump). CSV/Markdown/JSON export is, and remains, grant-blind by design: exported prompt files never carry `prompt_shares` grants or `legacy_public` (a `grantee_user_id` reference would be meaningless across instances/restores). REPLACE-mode import deletes existing prompts before loading the new file, which cascade-deletes any active grants on those prompts as a side effect; the operator is warned (active share count + confirmation) and a dedicated audit event is recorded before this proceeds, but the grants themselves are not preserved or reconstructed from the import file.
+
+## Known deviations
+
+- **Delete semantics (spec 013)**: deleting a prompt now moves it to Trash and keeps its grants; Undo and Restore bring the grants back. FR-014's "deleting a prompt removes all grants" holds only for permanent deletion (from Trash or by the 30-day purge), which records a share-destruction audit event.
+- **Unauthenticated read visibility (1.19.0)**: FR-016's unauthenticated-listing rule is enforced as written: with authentication enabled an unauthenticated listing is empty.
+- **Admin favorites**: the favorites filter is restricted to owned prompts only for non-administrators; an administrator's unscoped favorites filter matches every favorited prompt.
+- **Un-grandfather route**: the contract's section 4b is a dedicated `PATCH /api/prompts/{id}` route, not a field on the update endpoint. A body that omits `legacy_public` is not rejected.
+- Ownership of prompts owned by a hard-deleted user is tracked separately (issue #237); the "ownerless prompts" clarification describes the current behavior.

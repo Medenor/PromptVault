@@ -2,7 +2,9 @@
 
 **Feature**: 009-totp-2fa | **Date**: 2026-08-13
 
-All endpoints require authentication (existing session/JWT) except the login-challenge exchange, which is authorized by the challenge token itself. All 2FA-mutating endpoints are rate-limited on the existing "expensive" tier (research.md §6). Request/response models live in `src/web/models/auth_requests.py` / `auth_responses.py`. Every state-changing action is audit-logged (FR-017). Secrets, codes, and recovery codes are never logged in plaintext.
+All endpoints require authentication (existing session/JWT) except the login-challenge exchange, which is authorized by the challenge token itself. All 2FA-mutating endpoints (enroll, verify, disable, regenerate) are rate-limited on the existing "expensive" tier (research.md §6); the login password step and the challenge exchange use the login rate-limit tier. Request/response models live in `src/web/models/auth_requests.py` / `auth_responses.py`; routers are `auth_totp_router.py`, `auth_session_router.py` and `admin_totp_policy_router.py` under `src/web/routers/`. Every state-changing action is audit-logged (FR-017) as `2fa.enroll_started`, `2fa.enabled`, `2fa.disabled`, `2fa.recovery_codes_regenerated`, `2fa.challenge_succeeded`, `2fa.recovery_code_used`, `2fa.challenge_failed`, `2fa.policy_updated`, plus `2fa.disable_failed` and `2fa.recovery_codes_regenerate_failed` for refused re-authentication. Secrets, codes, and recovery codes are never logged in plaintext.
+
+Error bodies are `{"detail": "<fixed English message>"}`. They are not i18n keys; the UI shows its own localized text. The messages quoted below are the server strings.
 
 ## 1. Start enrollment
 
@@ -26,7 +28,7 @@ POST /api/auth/2fa/enroll
   }
   ```
 
-- `409 Conflict` — user already has `totp_enabled=True`. Body `{"detail": "<i18n: auth.2fa_already_enabled>"}`.
+- `409 Conflict` — user already has `totp_enabled=True` (`"Two-factor authentication is already enabled."`), or a concurrent enroll request created the pending credential first (`"Two-factor enrollment is already in progress."`).
 - `429` — rate limit exceeded.
 
 Starting enrollment again while unconfirmed replaces the pending secret (data-model.md, `TotpCredential` lifecycle).
@@ -56,8 +58,9 @@ POST /api/auth/2fa/verify
   }
   ```
 
-- `400 Bad Request` — no pending enrollment to confirm.
-- `401 Unauthorized` — code incorrect or outside the ±1 time-step window (FR-006). Body `{"detail": "<i18n: auth.2fa_code_invalid>"}`.
+- `400 Bad Request` — no pending enrollment to confirm (`"No pending two-factor authentication enrollment found. Please start enrollment again."`).
+- `401 Unauthorized` — code incorrect or outside the ±1 time-step window (FR-006). Body `{"detail": "Invalid or expired authentication code."}`.
+- `422` — malformed body (`code` must be 6 to 32 characters).
 - `429` — rate limit exceeded.
 
 `recovery_codes` is returned only in this response; it is never retrievable again (FR-003).
@@ -81,7 +84,8 @@ POST /api/auth/2fa/disable
 **Responses**:
 
 - `204 No Content` — 2FA disabled; `TotpCredential` and all recovery codes deleted (FR-012).
-- `401 Unauthorized` — wrong password or code. Body `{"detail": "<i18n: auth.2fa_disable_failed>"}` (generic — does not reveal which factor was wrong).
+- `401 Unauthorized` — wrong password or code. Body `{"detail": "Incorrect password or authentication code."}` (generic — does not reveal which factor was wrong). A wrong attempt advances the shared lockout counter.
+- `423 Locked` — the failed attempt reached the lockout threshold (FR-010).
 - `429` — rate limit exceeded.
 
 ## 4. Regenerate recovery codes
@@ -100,15 +104,16 @@ POST /api/auth/2fa/recovery-codes/regenerate
 
 **Responses**:
 
-- `200 OK` (`TotpConfirmResponse` shape, reused):
+- `200 OK` (`TotpConfirmResponse`, reused, so it includes `enabled`):
 
   ```json
-  { "recovery_codes": ["xxxx-xxxx", "... (10 total)"] }
+  { "enabled": true, "recovery_codes": ["xxxx-xxxx", "... (10 total)"] }
   ```
 
   All previously issued codes are invalidated in the same transaction (FR-013).
 
-- `401 Unauthorized` — wrong password or code.
+- `401 Unauthorized` — wrong password or code (same generic body as §3; advances the lockout counter).
+- `423 Locked` — the failed attempt reached the lockout threshold.
 - `429` — rate limit exceeded.
 
 ## 5. Login — password step (modified existing endpoint)
@@ -121,7 +126,7 @@ POST /api/auth/login
 
 **Responses** (modified):
 
-- `200 OK`, existing body — when the user has `totp_enabled=False` (unchanged behavior, FR-005 last clause).
+- `200 OK`, existing body (`TokenResponse`, plus HTTP-only `access_token` and `refresh_token` cookies) — when the user has `totp_enabled=False` (unchanged behavior, FR-005 last clause). The body carries `enrollment_required` (see §7).
 - `200 OK`, new shape when `totp_enabled=True` (`TotpChallengeIssuedResponse`):
 
   ```json
@@ -133,9 +138,8 @@ POST /api/auth/login
 
   No access/refresh tokens are issued at this step (FR-005).
 
-- `401 Unauthorized` — bad credentials (unchanged).
-- `423 Locked` — account locked (unchanged, shared lockout counter).
-- `429` — rate limit exceeded (unchanged).
+- `401 Unauthorized` — bad credentials, a locked account (the message states the lockout) or an inactive account (unchanged). The password step does **not** return `423`.
+- `429` — rate limit exceeded or session limit reached (unchanged).
 
 ## 6. Login — 2FA exchange (new endpoint)
 
@@ -155,11 +159,12 @@ POST /api/auth/login/2fa
 
 **Responses**:
 
-- `200 OK` — existing full-login response body (access + refresh tokens), challenge marked consumed.
-- `401 Unauthorized` — wrong code. Body `{"detail": "<i18n: auth.2fa_code_invalid>"}`; counts toward shared lockout (FR-010).
-- `410 Gone` — challenge expired or already consumed (FR-009, Edge Cases). Body `{"detail": "<i18n: auth.2fa_challenge_expired>"}`; client must restart from `/api/auth/login`.
+- `200 OK` — existing full-login response body (access + refresh tokens, with the same cookies as §5), challenge marked consumed.
+- `401 Unauthorized` — wrong code. Body `{"detail": "Invalid or expired authentication code."}`; counts toward shared lockout (FR-010). Also returned for an inactive account.
+- `410 Gone` — challenge expired (120 seconds) or already consumed (FR-009, Edge Cases). Body `{"detail": "Your two-factor authentication challenge has expired. Please log in again."}`; client must restart from `/api/auth/login`.
+- `422` — malformed body.
 - `423 Locked` — account locked by the shared counter.
-- `429` — rate limit exceeded.
+- `429` — rate limit exceeded or session limit reached.
 
 ## 7. Admin — get/set required-2FA role policy
 
@@ -188,4 +193,9 @@ PUT  /api/admin/2fa/policy
 - `403 Forbidden` — requester is not an admin.
 - `422` — unknown role value.
 
-Enforcement (FR-015) is evaluated at login for users in a `required=true` role without `totp_enabled=True`: the password-step response (`/api/auth/login`) is extended with an additional discriminator field (`enrollment_required: true`) alongside the normal full-login body, routing the frontend into the mandatory enrollment interstitial before granting access to other functionality. Exact response-shape wiring finalized during implementation; contract obligation is that non-enrolled, policy-required users never receive a usable session without completing enrollment first.
+Enforcement (FR-015) has two layers, both implemented:
+
+1. **At login.** For a user in a `required=true` role without `totp_enabled=True`, `POST /api/auth/login` returns the normal `200` full-login body (a usable session, with cookies) plus `"enrollment_required": true` (`TokenResponse.enrollment_required`, default `false`). The frontend routes the user into the mandatory enrollment interstitial.
+2. **On every authenticated request.** The session is not useful beyond enrollment: every authenticated dependency (strict and anonymous-friendly variants alike) refuses such a user with `403` and the header `X-TOTP-Enrollment-Required: true`, except for a small allowlist: `/api/auth/me`, `/api/auth/logout`, `/api/auth/2fa/enroll`, `/api/auth/2fa/verify`, `/api/admin/2fa/policy`, `/auth/profile` and `/profile`. The frontend uses the header to send the user to enrollment instead of showing a generic 403.
+
+The original contract obligation ("non-enrolled, policy-required users never receive a usable session without completing enrollment first") is therefore met by the second layer rather than by withholding the session at login.

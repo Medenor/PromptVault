@@ -23,12 +23,12 @@ This guide describes runnable validation scenarios that prove the feature works 
 **Validates**: FR-001 (manual creation), FR-007/FR-008 (checksum), SC-008 (integrity detection)
 
 ```bash
-# Create a backup
+# Create a backup (the single-backup GET and the download route do not exist yet, see #238;
+# the checks below read the list endpoint instead)
 curl -s -X POST http://localhost:8080/api/backups \
   -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"custom_name": "quickstart-test"}' | jq .
-# Expected: {"backup_id": "backup_quickstart-test", "status": "created"}
+  -d 'name=quickstart-test' | jq .
+# Expected: {"success": true, "backup_id": "backup_..."} (form-encoded, not JSON)
 
 # Verify integrity
 BACKUP_ID="backup_quickstart-test"
@@ -83,18 +83,17 @@ curl -s -X PUT http://localhost:8080/api/backup-encryption \
 # Create encrypted backup
 BACKUP_ID=$(curl -s -X POST http://localhost:8080/api/backups \
   -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"custom_name": "encrypted-test", "encrypt": true, "passphrase": "test-passphrase-123"}' \
+  -d 'name=encrypted-test' -d 'encrypt=true' -d 'passphrase=test-passphrase-123' \
   | jq -r '.backup_id')
 
 # Confirm is_encrypted=true
-curl -s http://localhost:8080/api/backups/$BACKUP_ID \
-  -H "Authorization: Bearer $TOKEN" | jq '.is_encrypted'
+curl -s http://localhost:8080/api/backups \
+  -H "Authorization: Bearer $TOKEN" | jq --arg id "$BACKUP_ID" '.backups[] | select(.backup_id == $id) | .is_encrypted'
 # Expected: true
 
 # Confirm file is unreadable without passphrase (attempt to read raw bytes)
-BACKUP_PATH=$(curl -s http://localhost:8080/api/backups/$BACKUP_ID \
-  -H "Authorization: Bearer $TOKEN" | jq -r '.storage_path')
+BACKUP_PATH=$(curl -s http://localhost:8080/api/backups \
+  -H "Authorization: Bearer $TOKEN" | jq -r --arg id "$BACKUP_ID" '.backups[] | select(.backup_id == $id) | .storage_path')
 file "$BACKUP_PATH"
 # Expected: binary/encrypted — NOT "SQLite" or "SQL text"
 
@@ -135,26 +134,25 @@ curl -s -X POST http://localhost:8080/api/backup-providers/$PROVIDER_ID/test \
 # Create backup with cloud upload
 BACKUP_ID=$(curl -s -X POST http://localhost:8080/api/backups \
   -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d "{\"custom_name\": \"cloud-test\", \"cloud_provider_id\": \"$PROVIDER_ID\"}" \
+  -d 'name=cloud-test' -d "cloud_provider_id=$PROVIDER_ID" \
   | jq -r '.backup_id')
 
 # Verify cloud upload recorded
-curl -s http://localhost:8080/api/backups/$BACKUP_ID \
-  -H "Authorization: Bearer $TOKEN" | jq '{cloud_path, cloud_uploaded_at}'
+curl -s http://localhost:8080/api/backups \
+  -H "Authorization: Bearer $TOKEN" | jq --arg id "$BACKUP_ID" '.backups[] | select(.backup_id == $id) | {cloud_path, cloud_uploaded_at}'
 # Expected: cloud_path != null, cloud_uploaded_at != null
 
 # Confirm local copy retained (FR-015)
-curl -s http://localhost:8080/api/backups/$BACKUP_ID \
-  -H "Authorization: Bearer $TOKEN" | jq '.storage_path'
+curl -s http://localhost:8080/api/backups \
+  -H "Authorization: Bearer $TOKEN" | jq --arg id "$BACKUP_ID" '.backups[] | select(.backup_id == $id) | .storage_path'
 # Expected: non-null local path
 
 # Restore from cloud when the local file is missing (e.g. a fresh machine that
 # only has the backup registry row, or a backup removed by cleanup/compress).
 # Simulate this by deleting the local file, then restoring — the service
 # transparently re-downloads it from the configured provider first.
-rm "$(curl -s http://localhost:8080/api/backups/$BACKUP_ID \
-  -H "Authorization: Bearer $TOKEN" | jq -r '.storage_path')"
+rm "$(curl -s http://localhost:8080/api/backups \
+  -H "Authorization: Bearer $TOKEN" | jq -r --arg id "$BACKUP_ID" '.backups[] | select(.backup_id == $id) | .storage_path')"
 
 curl -s -X POST http://localhost:8080/api/backups/$BACKUP_ID/restore \
   -H "Authorization: Bearer $TOKEN" \
@@ -172,8 +170,7 @@ curl -s -X POST http://localhost:8080/api/backups/$BACKUP_ID/restore \
 # 1. Create a clean backup
 BACKUP_ID=$(curl -s -X POST http://localhost:8080/api/backups \
   -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"custom_name": "before-changes"}' | jq -r '.backup_id')
+  -d 'name=before-changes' | jq -r '.backup_id')
 
 # 2. Make some changes via the UI or API (add/edit/delete prompts)
 
@@ -188,8 +185,9 @@ curl -s -X POST http://localhost:8080/api/backups/$BACKUP_ID/restore-preview \
 curl -s -X POST http://localhost:8080/api/backups/$BACKUP_ID/restore \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"prompt_ids": ["uuid-of-prompt-to-restore"]}' | jq .
-# Expected: {"restored": true, "pre_restore_backup_id": "..."}
+  -d '{"prompt_ids": [1]}' | jq .
+# Expected: {"restored": true, "pre_restore_backup_id": "...", "count": 1}
+# (prompt IDs are integers; a full restore returns {"success": true})
 
 # 5. Verify audit log recorded the restore
 curl -s "http://localhost:8080/api/backup-audit-log?operation=backup.restore" \

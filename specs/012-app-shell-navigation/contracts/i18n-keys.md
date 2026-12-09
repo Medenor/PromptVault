@@ -2,7 +2,7 @@
 
 **Feature**: 012-app-shell-navigation
 
-All keys must exist in `en`, `fr`, `es` and `de` (`src/web/static/locales/*.json`). `locale-parity.test.ts` enforces parity. Typed `t('…')` calls are used in TypeScript (constitution IV).
+All keys must exist in `en`, `fr`, `es` and `de` (`src/web/static/locales/*.json`). `locale-parity.test.ts` enforces coverage: every key used by a template resolves in each locale, and the `search.*` count keys define every plural category the locale needs. The key sets are not identical: `fr` and `es` carry extra `_many` plural keys (see spec.md Known deviations). Typed `t('…')` calls are used in TypeScript (constitution IV).
 
 ## Added
 
@@ -25,7 +25,7 @@ All keys must exist in `en`, `fr`, `es` and `de` (`src/web/static/locales/*.json
 | `views.favorites.empty` | No favorites yet. Use the star on a prompt or skill to keep it here. |
 | `views.shared.empty` | Nothing has been shared with you yet. |
 | `views.skills.empty` | No skills yet. Use New, then Import skill, to add one. |
-| `views.resultCount` | `{{count}} items` (plural forms per locale) |
+| `views.resultCount_one`, `views.resultCount_other` | `{{count}} item`, `{{count}} items`. `fr` and `es` add `views.resultCount_many`; `de` has only `_one` and `_other`. |
 | `views.library.title` | Library |
 | `views.favorites.title` | Favorites |
 | `views.shared.title` | Shared with me |
@@ -40,7 +40,7 @@ All keys must exist in `en`, `fr`, `es` and `de` (`src/web/static/locales/*.json
 
 ## Removed (when no template or script uses them)
 
-`nav.backToMain`, `nav.showFavorites`, `nav.showAll`, `nav.more`. `sharing.shared_with_me` stays if anything else (such as the card badge) still uses it. Each removal is verified with a repository-wide search first, and removed from all four locales together so parity holds.
+`nav.showFavorites`, `nav.showAll`, `nav.more` and `sharing.shared_with_me` were removed from all four locales. `nav.backToMain` was **not** removed: the signed-out pages still use it in their mobile drawer (spec.md Known deviations). Each removal is verified with a repository-wide search first, and removed from all four locales together so parity holds.
 
 ## Document titles of the four views
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-08-13
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Optional TOTP 2FA with QR enrollment, single-use recovery codes, and an admin policy to require 2FA per role. Improvement Plan 2026-08 item #7; carried from ROADMAP 2026 #5."
 
@@ -142,3 +142,9 @@ An administrator wants certain roles (e.g., admins themselves) to be required to
 - The mandatory-enrollment interstitial for policy-required roles blocks navigation but does not revoke or otherwise affect any other in-progress session state.
 - Auth UI (including all new 2FA screens) is translated into all four supported locales (EN/FR/ES/DE), consistent with the rest of the application's i18n behavior.
 - Admins can disable 2FA on behalf of a locked-out user via existing user-management capabilities; this spec does not introduce a new self-service account-recovery channel beyond recovery codes.
+
+## Known deviations
+
+- **FR-015 enforcement mechanism**: a user in a required role who has not enrolled still receives a full session at login (with `enrollment_required: true`). Access to other functionality is blocked on every authenticated request by a `403` with the header `X-TOTP-Enrollment-Required: true`, except for the enrollment, profile, logout, `/api/auth/me` and policy paths. The "block access until enrollment is confirmed" outcome holds; the session is not withheld.
+- **Lockout status codes**: the password step of login reports a locked account as `401`, as before. `423 Locked` is returned by the challenge exchange and by the disable and regenerate endpoints.
+- **Error messages**: contract error bodies are fixed English server strings, not i18n keys.

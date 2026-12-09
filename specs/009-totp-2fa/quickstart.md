@@ -12,7 +12,7 @@ pip install -r requirements.txt && npm install
 export TOTP_ENCRYPTION_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")  # dev-only value
 alembic upgrade head          # applies the totp_credentials / totp_recovery_codes / totp_login_challenges / totp_role_policies migration
 npm run build                 # TS must be compiled before manual UI testing
-make dev                      # backend (:8003) + frontend (:5173)
+make dev                      # backend (:7870) + frontend (:7873)
 ```
 
 ## 1. Automated suites (primary gate)

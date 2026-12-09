@@ -15,8 +15,8 @@ source code and modifies no existing script, configuration, or deployment
 definition — it orchestrates the existing toolchain (`python run_web.py`,
 `python3 -m pytest`, the `npm` scripts, and `docker compose`).
 
-The `dev` target runs the backend (port 8003) and the Vite frontend dev server
-(port 5173) concurrently and tears both down cleanly on interrupt (FR-010). The
+The `dev` target runs the backend (port 7870) and the Vite frontend dev server
+(port 7873) concurrently and tears both down cleanly on interrupt (FR-010). The
 `test` target runs both suites and surfaces each stack's configured coverage
 gate as a hard failure (FR-004): `pytest.ini`'s `--cov-fail-under=85` for the
 backend and `vitest.config.ts` thresholds for the frontend.
@@ -24,7 +24,7 @@ backend and `vitest.config.ts` thresholds for the frontend.
 ## Technical Context
 
 **Language/Version**: GNU Make (POSIX `/bin/sh` recipes) wrapping Python 3.14+
-(backend) and Node 20+ / TypeScript 5 (frontend). `make` is a prerequisite
+(backend) and Node 26+ / TypeScript 5 (frontend). `make` is a prerequisite
 (POSIX systems).
 
 **Primary Dependencies**: GNU Make 3.81+; the project's existing toolchain only

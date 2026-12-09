@@ -32,8 +32,8 @@ Automated equivalent: `npx playwright test offline-cache.spec.ts --project=mobil
 
 ## Validate User Story 3 — Gestures and PWA install (P3)
 
-1. On a touch-emulated viewport, swipe a prompt card left; confirm a delete action is revealed and requires a confirming tap.
-2. Swipe a prompt card right; confirm an edit action is revealed and opens the editor.
+1. On a touch-emulated viewport below `lg`, swipe a library row left; confirm the Move to Trash confirmation opens (rows replaced cards in `014-library-reading-pane`).
+2. Swipe a row right; confirm the editor opens.
 3. Pull down from the top of the prompt list; confirm a refresh loading affordance appears and the list reloads.
 4. Confirm each gesture action above also has a visible, tappable equivalent control reachable without performing the gesture (accessibility requirement, `FR-020`).
 5. In a supported mobile browser (or Chrome's "Install app" DevTools affordance), install the app to the home screen; confirm it launches standalone with the PromptVault name and icon.

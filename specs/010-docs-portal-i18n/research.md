@@ -21,7 +21,7 @@ No `NEEDS CLARIFICATION` markers remained in the Technical Context after draftin
 
 ## Decision: Separate CI workflow (`docs-portal.yml`) with a path filter, not an addition to `ci.yml`
 
-**Rationale**: The existing `.forgejo/workflows/ci.yml` has no `paths:` filter and runs on every push/PR to `main`. Adding portal steps there would make every unrelated app change wait on a Docusaurus build (violates FR-012). A new workflow scoped with `paths: ['docs-portal/**']` (Forgejo Actions/GitHub Actions syntax is shared) satisfies isolation directly, and mirrors the prior project's `docs-portal.yml` pattern.
+**Rationale**: The existing `ci.yml` workflow (now `.github/workflows/ci.yml`; the repo has since moved from Forgejo to GitHub) has no `paths:` filter and runs on every push/PR to `main`. Adding portal steps there would make every unrelated app change wait on a Docusaurus build (violates FR-012). A new workflow scoped with `paths: ['docs-portal/**']` (Forgejo Actions/GitHub Actions syntax is shared) satisfies isolation directly, and mirrors the prior project's `docs-portal.yml` pattern.
 
 **Alternatives considered**:
 - **Job-level `if:` condition inside `ci.yml`** checking changed paths: more complex to express correctly than a workflow-level `paths:` trigger filter, and still couples the portal's dependency install into the same job graph as the app.

@@ -1,9 +1,9 @@
 ---
 id: spec-database-migration
 title: PromptVault Relational Database Migration
-version: 1.1.0
+version: 2.0.0
 date_created: 2025-11-29
-last_updated: 2026-07-22
+last_updated: 2026-12-09
 owner: medenor
 tags: [database, functional, migration, storage, api]
 status: published
@@ -12,7 +12,7 @@ dependencies: [spec-app]
 
 ## 1. Introduction
 
-This specification defines the functional behavior and constraints of the PromptVault data layer migration from file-based JSON storage to a relational database backend. It describes WHAT the system MUST do to store, retrieve, migrate, and manage prompt data (including versions, categories, tags, and backups) while maintaining full backward compatibility with existing external interfaces.
+This specification defines the functional behavior and constraints of the PromptVault data layer migration from file-based JSON storage to a relational database backend. It describes WHAT the system MUST do to store, retrieve, migrate, and manage prompt data (including versions, categories, tags, and backups) while maintaining full backward compatibility with existing external interfaces. Since the migration, the same data layer also persists accounts and sessions, sharing, skill packages, the Trash lifecycle and two-factor authentication state; those entities are summarized in section 6.3.
 
 ---
 
@@ -29,10 +29,11 @@ This specification defines the functional behavior and constraints of the Prompt
 
 - Migration of prompt data from JSON storage to a relational database.
 - Functional behavior for:
-  - Prompt creation, retrieval, update, and deletion.
+  - Prompt creation, retrieval, update, and deletion (soft delete to Trash, restore, permanent deletion and scheduled purge).
   - Version history and versioning behavior.
   - Categories and tags management.
-  - Search and filtering behavior.
+  - Search and filtering behavior, including full-text search.
+  - Schema evolution through versioned migrations that work on every supported database engine.
   - Backup and restore at the database level.
   - Backward compatibility with existing external API contracts.
 - Performance, reliability, and data consistency requirements for the data layer.
@@ -43,8 +44,8 @@ This specification defines the functional behavior and constraints of the Prompt
 
 - Any change to existing external API paths, parameter names, or response shapes.
 - User interface (UI) and frontend behavior.
-- Authentication and authorization mechanism details.
-- Full-text search and advanced ranking (beyond basic text search).
+- Authentication and authorization mechanism details (the persisted account, session, sharing and two-factor entities are only summarized in 6.3).
+- Semantic or vector search, spelling correction, and ranking models beyond the full-text relevance ordering defined in 4.4.
 - Support for non-relational databases or additional database engines.
 - Analytics, recommendations, and real-time synchronization features.
 
@@ -72,11 +73,16 @@ This specification defines the functional behavior and constraints of the Prompt
 - **ACID**: Atomicity, Consistency, Isolation, Durability; properties that database transactions MUST satisfy.
 - **Backup**: A complete copy of the database (or relevant subset) used for recovery.
 - **Restore**: The process of reconstructing the database state from a backup.
-- **Soft Delete**: Marking a record as deleted without physically removing it.
+- **Soft Delete**: Marking a record as deleted without physically removing it. In this system, soft delete means moving the item to Trash (a trashed timestamp and a trash operation identifier are set on the prompt row).
 - **Hard Delete**: Permanently removing a record from storage.
 - **Client**: Any external system or component that interacts with the PromptVault data via defined interfaces.
 - **API** (Application Programming Interface): The conceptual set of operations exposed to clients (e.g., HTTP endpoints or equivalent service methods).
-- **Search Query**: A text input used to match prompts based on title and content.
+- **Search Query**: A text input used to match prompts based on title, prompt body and note.
+- **Prompt body**: The main text of a prompt. It is exposed as the `prompt` field in every resource and request (see 6.1.1).
+- **Item**: A row of the prompt table. Its `item_type` is `prompt` (default) or `skill`; a skill stores its main instruction text in the prompt body and its files in dedicated file records (see 6.3). Unless stated otherwise, requirements about prompts apply to both item types.
+- **Trash**: The state of an item that has been soft-deleted. A trashed item is hidden from normal access, can be restored, and is permanently removed after the retention period.
+- **Purge**: The scheduled permanent deletion of items that have been in Trash for longer than the retention period (30 days).
+- **Schema migration**: A versioned, ordered change to the database schema, applied by the migration framework (Alembic in the reference implementation).
 - **Favorite**: A boolean attribute indicating whether a prompt is marked as preferred.
 
 ---
@@ -90,9 +96,12 @@ Normative keywords (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY) follow RFC 2119.
 - **REQ-DS-001**: The system **MUST** store all prompt-related data (prompts, versions, categories, tags, backups) in a relational schema with explicit primary keys and foreign keys.
 - **REQ-DS-002**: The system **MUST** support at least two distinct deployment profiles (e.g., development and production) that both use a relational database backend.
 - **REQ-DS-003**: The system **MUST** maintain referential integrity between prompts, versions, categories, tags, and backups.
-- **REQ-DS-004**: The system **MUST** preserve all existing prompt attributes and metadata present in the JSON source, including title, content, category, tags, favorite status, and timestamps.
+- **REQ-DS-004**: The system **MUST** preserve all existing prompt attributes and metadata present in the JSON source, including title, prompt body, category, tags, favorite status, and timestamps.
 - **REQ-DS-005**: The system **MUST** represent each prompt version as an immutable snapshot containing all necessary data to reconstruct that version.
 - **REQ-DS-006**: The system **MUST** ensure that each prompt ID is unique, stable over time, and preserved during and after migration.
+- **REQ-DS-007**: Every change to the persisted schema **MUST** be delivered as a versioned schema migration (Alembic in the reference implementation) that upgrades an existing database to the latest revision in order. Deployment **MUST** include upgrading the database to the latest revision, and the system **SHOULD** report a schema-validation failure that names the migration command when the schema is behind.
+- **REQ-DS-008**: Every schema migration **MUST** work on both supported engines (SQLite and PostgreSQL), because development and production commonly use different engines. In particular, a migration **MUST NOT** introspect the schema through engine-specific catalogs or commands (for example `sqlite_master` or `PRAGMA table_info`); it **MUST** use the migration framework's engine-neutral inspection (`sa.inspect()` in the reference implementation). Boolean column defaults **MUST** use engine-neutral constructs (`sa.true()` / `sa.false()` in the reference implementation), not integer literals such as `1` or `0`. A migration that needs engine-specific statements (for example the full-text index in REQ-SRCH-008) **MUST** branch on the active engine and provide both branches and a downgrade.
+- **REQ-DS-009**: The system **MUST** persist, with explicit primary keys and foreign keys (REQ-DS-001, REQ-DS-003), the additional entities listed in 6.3: users, sessions, password-reset tokens, two-factor authentication state, prompt shares, prompt branches, skill packages and files, Trash operations and audit events, undo operations and backup encryption configuration.
 
 ### 4.2 Data Migration
 
@@ -110,26 +119,35 @@ Normative keywords (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY) follow RFC 2119.
 - **REQ-CRUD-002**: The system **MUST** support retrieving a prompt by Prompt ID.
 - **REQ-CRUD-003**: The system **MUST** support listing prompts with pagination parameters.
 - **REQ-CRUD-004**: The system **MUST** support updating prompts, automatically creating a new version snapshot for each update.
-- **REQ-CRUD-005**: The system **MUST** support deleting prompts by Prompt ID.
-- **REQ-CRUD-006**: The system **MUST** support bulk delete of multiple prompts in a single request and **MUST** return per-prompt success/failure statistics.
-- **REQ-CRUD-007**: The system **MAY** support soft deletes, but soft delete semantics **MUST** be consistent across the system if enabled.
-- **REQ-CRUD-008**: The system **MUST** ensure that updates and deletes apply only to existing prompts; operations on non-existing IDs **MUST** result in a defined error.
+- **REQ-CRUD-005**: The system **MUST** support deleting prompts by Prompt ID. A delete request **MUST** move the item to Trash (REQ-CRUD-007); permanent removal is a separate operation (REQ-CRUD-010) and a scheduled job (REQ-CRUD-011).
+- **REQ-CRUD-006**: The system **MUST** support bulk delete of multiple prompts in a single request, moving them to Trash under one Trash operation, and **MUST** return success/failure statistics (deleted count, failed count, failed identifiers) and the Trash operation identifier. A selection is applied atomically: if any identifier is missing, already in Trash or not permitted, no item is moved and the request fails with a validation error listing the invalid identifiers.
+- **REQ-CRUD-007**: Deleting an item **MUST** be a soft delete. The system **MUST** record the Trash timestamp and the identifier of the Trash operation on the item and **MUST** keep its versions, branches, tags, category, note, shares and (for a skill) files unchanged. Soft delete semantics **MUST** be identical for every item type and every entry point (single delete and bulk delete). A trashed item **MUST** be reversible by restore (REQ-CRUD-009) or by undoing its Trash operation until it is permanently deleted. Trash is the default deletion behavior. The earlier wording of this requirement, which described delete as an unrecoverable removal, is superseded by `specs/013-prompt-skill-trash`.
+- **REQ-CRUD-008**: The system **MUST** ensure that updates and deletes apply only to existing prompts; operations on non-existing IDs **MUST** result in a defined error. An item in Trash is not an existing prompt for update, read and delete operations (it behaves as not found) and is reachable only through the Trash operations.
+- **REQ-CRUD-009**: The system **MUST** support restoring an item from Trash, which clears its Trash timestamp and Trash operation identifier and returns it, with its full version history, to normal listings and searches. The system **MUST** also support undoing a whole Trash operation, restoring every item it moved, and **MUST** refuse the undo (conflict) if any of those items is no longer in Trash under that operation. Only the owner of an item or an administrator **MAY** restore or permanently delete it.
+- **REQ-CRUD-010**: The system **MUST** support permanently deleting an item that is in Trash. The request **MUST** name the Trash operation the client last observed and **MUST** fail with a conflict if the item has changed since (for example restored and trashed again). Permanent deletion **MUST** remove the item together with its versions, branches, tag associations, shares and skill files, and **MUST** write an audit event (including one recording the number of shares destroyed).
+- **REQ-CRUD-011**: The system **MUST** retain a trashed item for 30 days and **MUST** run a purge job at least daily that permanently deletes every item whose Trash timestamp is at least 30 days old. The purge **MUST** process candidates in bounded batches, each item in its own transaction, **MUST** skip (not fail on) an item restored or changed concurrently, **MUST** attribute its audit events to the scheduler, and **MUST** remove Trash operation records that no item in Trash references any more. The Trash listing **MUST** show the days remaining before purge.
+- **REQ-CRUD-012**: Every Trash, restore, undo, permanent delete and purge action **MUST** write an audit event to durable storage in the same transaction as the action; publication of those events to the audit log **MAY** happen afterwards and **SHOULD** be retried until it succeeds.
 
 ### 4.4 Search and Filtering
 
-- **REQ-SRCH-001**: The system **MUST** support text search across prompt title and prompt content.
+- **REQ-SRCH-001**: The system **MUST** support text search across prompt title, prompt body and note.
 - **REQ-SRCH-002**: The system **MUST** support filtering prompts by category.
 - **REQ-SRCH-003**: The system **MUST** support filtering prompts by tags, with the ability to express logical AND (prompts having all specified tags) and logical OR (prompts having any specified tag).
 - **REQ-SRCH-004**: The system **MUST** support filtering by favorite status.
 - **REQ-SRCH-005**: The system **MUST** support combined search and filter criteria (e.g., text search + category + tags + favorite).
 - **REQ-SRCH-006**: The system **MUST** support pagination (offset/limit or equivalent) for search results.
-- **REQ-SRCH-007**: The system **SHOULD** perform searches in a case-insensitive manner for text-based criteria.
+- **REQ-SRCH-007**: The system **SHOULD** perform searches in a case-insensitive manner for text-based criteria, unless the client explicitly requests case-sensitive matching (REQ-SRCH-010).
+- **REQ-SRCH-008**: Text search **MUST** use a native full-text index over title, prompt body and note: an FTS5 virtual table kept in sync by insert, update and delete triggers on SQLite, and a generated, weighted `tsvector` column with a GIN index on PostgreSQL. The index is derived data and **MUST** stay consistent with the prompt table automatically, including for rows that existed when the index was created. By default matching is by whole words, a bare multi-word query matches rows containing any of its words (OR), a quoted phrase matches as a unit, and results are ordered by relevance with title ranked above prompt body, and prompt body above note. The client **MAY** instead request ordering by most recent update.
+- **REQ-SRCH-009**: A search query **MUST** be sanitized before it reaches the engine. A query that is empty after sanitizing (for example only operator characters) or that makes the engine fail **MUST NOT** produce an error response: the system **MUST** fall back to a substring match and return a normal result.
+- **REQ-SRCH-010**: The system **MUST** also support substring (partial) matching anywhere in title, prompt body or note, and case-sensitive matching, each as an explicit option.
+- **REQ-SRCH-011**: Items in Trash **MUST NOT** appear in any search result, in either engine path or in the fallback path (INV-002).
+- **REQ-SRCH-012**: When the ranked engine matches in the prompt body or note, a result **MAY** carry a match snippet in which the match is wrapped in neutral sentinel markers (`[[MATCH]]` and `[[/MATCH]]`), not markup. Clients **MUST** escape the snippet before turning the markers into highlights. Snippets are omitted for title-only matches and in substring or case-sensitive mode.
 
 ### 4.5 Version Control
 
 - **REQ-VERS-001**: The system **MUST** automatically create an initial version when a new prompt is created.
 - **REQ-VERS-002**: The system **MUST** automatically create a new version snapshot whenever a prompt is updated.
-- **REQ-VERS-003**: Each version **MUST** store sufficient data (title, content, category reference, tags, favorite status, and relevant metadata) to reconstruct the prompt state at that version.
+- **REQ-VERS-003**: Each version **MUST** store sufficient data (title, prompt body, note, category reference, tags, favorite status, semantic version label, and relevant metadata) to reconstruct the prompt state at that version.
 - **REQ-VERS-004**: The system **MUST** store version metadata, including at least: creation timestamp and an optional author identifier and message.
 - **REQ-VERS-005**: The system **MUST** support retrieval of version history for a given prompt, ordered from newest to oldest.
 - **REQ-VERS-006**: The system **MUST** represent parent-child relationships between versions (e.g., version chains).
@@ -142,9 +160,10 @@ Normative keywords (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY) follow RFC 2119.
 - **REQ-CT-002**: The system **MUST** implement a get-or-create behavior for tags when assigning tag names to a prompt.
 - **REQ-CT-003**: The system **MUST** support renaming categories and tags.
 - **REQ-CT-004**: The system **MUST** support merging duplicate tags, consolidating associations onto a single canonical tag.
-- **REQ-CT-005**: The system **MUST** track usage counts for categories and tags.
+- **REQ-CT-005**: The system **MUST** report usage counts for categories and tags. A usage count is computed on demand from the current associations with active (non-trashed) prompts; the system **MUST NOT** persist usage counts as stored attributes, so a count cannot drift from the data it summarizes.
 - **REQ-CT-006**: The system **MUST** provide a way to list all category names.
 - **REQ-CT-007**: The system **MUST** provide a way to list all tag names, and **MAY** provide counts alongside the names.
+- **REQ-CT-008**: A category **MAY** carry a description, a display color and a sort order; a tag **MAY** carry a description, a display color and a parent tag (`parent_tag_id`) that forms a hierarchy. Deleting a parent tag **MUST** leave its children in place with no parent. See 6.3.1.
 
 ### 4.7 Backup and Restore
 
@@ -155,6 +174,7 @@ Normative keywords (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY) follow RFC 2119.
 - **REQ-BKP-005**: The system **MUST** support listing available backups and their metadata.
 - **REQ-BKP-006**: The system **MUST** support a retention policy for backups (e.g., maximum count or age) and **MUST** enforce this policy deterministically.
 - **REQ-BKP-007**: The system **MAY** support compression for backups, but if enabled, backup and restore operations **MUST** remain logically lossless.
+- **REQ-BKP-008**: Backups **MUST** exclude items in Trash together with their dependent rows and the Trash operations that reference them. A backup is therefore a snapshot of active items only; restoring one does not bring back items that were in Trash when it was taken.
 
 ### 4.8 Backward Compatibility
 
@@ -202,13 +222,13 @@ Normative keywords (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY) follow RFC 2119.
 ## 5. Invariants
 
 - **INV-001**: A Prompt ID **MUST** uniquely identify a single prompt at any point in time.
-- **INV-002**: A prompt that has been deleted (hard or soft) **MUST NOT** appear in any standard listing or search results that are intended to show active prompts.
-- **INV-003**: Once created, a version record **MUST NOT** be modified or deleted, except as part of a full prompt deletion that explicitly removes all versions.
+- **INV-002**: An item in Trash (soft-deleted) **MUST NOT** appear in any listing, search result, direct lookup, tag or category usage count, or backup that is intended to show active items; it is visible only through the Trash operations and only to its owner or an administrator. A permanently deleted item **MUST NOT** appear anywhere. An item's Trash timestamp and Trash operation identifier **MUST** be either both set or both clear.
+- **INV-003**: Once created, a version record **MUST NOT** be modified or deleted, except as part of the permanent deletion of its prompt (REQ-CRUD-010, REQ-CRUD-011). Moving a prompt to Trash, restoring it, or undoing a Trash operation **MUST NOT** change or delete any version.
 - **INV-004**: Every version **MUST** be associated with exactly one prompt.
 - **INV-005**: Each prompt’s current state **MUST** correspond to the most recent version in its version history.
-- **INV-006**: Tag and category names **MUST** be unique within their respective namespaces.
+- **INV-006**: Tag and category names **MUST** be unique within their respective namespaces, compared case-insensitively (the stored index is on the lowercased name).
 - **INV-007**: The combination of prompt ID and version number **MUST** be unique.
-- **INV-008**: For any category or tag with a usage count greater than zero, at least one prompt **MUST** reference it.
+- **INV-008**: The usage count reported for a category or tag **MUST** equal the number of active (non-trashed) prompts that currently reference it at the time of the query. A count greater than zero therefore implies that at least one active prompt references it. Moving a prompt to Trash lowers the counts and restoring it raises them again.
 - **INV-009**: Backup metadata **MUST** accurately describe the associated backup artifact (identifier, creation time, and type).
 - **INV-010**: Migration **MUST NOT** alter the externally observable semantics of existing endpoints (input parameters, output fields, and error semantics).
 
@@ -225,16 +245,23 @@ All schemas are expressed in JSON-like pseudo-notation and are conceptual. They 
 ```json
 {
   "id": 123,
+  "item_type": "prompt",
   "title": "Example prompt",
-  "content": "Prompt text",
+  "prompt": "Prompt text",
   "category": "General",
   "tags": ["tag1", "tag2"],
+  "category_color": "blue | null",
+  "tag_colors": { "tag1": "red", "tag2": null },
+  "note": "Optional note",
   "favorite": false,
   "semantic_version": "1.2.0",
+  "user_id": "owner-user-id",
   "created_at": "2025-01-01T12:00:00Z",
   "updated_at": "2025-01-02T13:00:00Z"
 }
 ```
+
+The prompt body is the field `prompt`, in responses and in create and update requests, and it is stored under the same name. The name `content` used by earlier revisions of this specification was never part of the contract and **MUST NOT** be used by clients; where this document says "content" in prose it means this field (the prompt body). `category` is the category name (empty string when none) and `note` is an empty string when absent; `category_color` and `tag_colors` are display conveniences resolved from the category and tag attributes (6.3.1). `item_type` is `prompt` for a prompt resource; an item with `item_type` `skill` is returned as a skill summary that omits `prompt` (skill details are in 6.3.2). Items in Trash are never returned as prompt resources (INV-002); their Trash representation is described in 6.3.3.
 
 `semantic_version` is an optional MAJOR.MINOR.PATCH string set by the client on create/update; the system does not compute it automatically (see 001-prompt-versioning).
 
@@ -243,22 +270,39 @@ All schemas are expressed in JSON-like pseudo-notation and are conceptual. They 
 ```json
 {
   "version_id": "string-unique-id",
-  "prompt_id": 123,
   "version_number": 1,
+  "timestamp": "2025-01-01T12:00:00Z",
   "author": "user-identifier",
   "message": "Initial version",
-  "created_at": "2025-01-01T12:00:00Z",
-  "snapshot": {
+  "semantic_version": "1.2.0",
+  "data": {
     "title": "Example prompt",
-    "content": "Prompt text",
+    "prompt": "Prompt text",
     "category": "General",
     "tags": ["tag1", "tag2"],
-    "favorite": false,
-    "semantic_version": "1.2.0"
+    "note": "Optional note",
+    "favorite": false
   },
-  "parent_version_id": null
+  "parents": []
 }
 ```
+
+The owning prompt is identified by the request path. `timestamp` is the version creation time, `data` is the immutable snapshot, and `parents` holds the identifier of the parent version (empty for the first version), which represents the version chain (REQ-VERS-006). Earlier revisions of this specification named these fields `created_at`, `snapshot` and `parent_version_id`; the names above are the shipped contract (REQ-BC-001).
+
+A version is stored as a denormalized snapshot, so it stays accurate when the live prompt, category or tags later change:
+
+| Stored field       | Notes                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `version_id`       | Unique version identifier (UUID); `(prompt_id, version_number)` is also unique (INV-007)                               |
+| `prompt_id`        | Owning prompt; versions are removed with the prompt on permanent deletion only                                         |
+| `title`            | Snapshot of the title                                                                                                  |
+| `prompt`           | Snapshot of the prompt body                                                                                            |
+| `category_id`      | Snapshot of the category as a reference to the category record; exposed as the category name in `data.category`        |
+| `note`             | Snapshot of the note                                                                                                   |
+| `tags`             | JSON array of tag names stored in the version row itself (not a join table), so it survives tag rename, merge or delete |
+| `favorite`         | Snapshot of the favorite flag                                                                                          |
+| `semantic_version` | Snapshot of the semantic version label                                                                                 |
+| `author`, `message`, `created_at`, `parent_version_id` | Version metadata (REQ-VERS-004, REQ-VERS-006)                                                      |
 
 #### 6.1.3 Backup Resource
 
@@ -355,7 +399,7 @@ The following tables define conceptual operations. They may map to HTTP endpoint
 | ------------- | ----------------------------------------------------------- |
 | Name          | `CreatePrompt`                                              |
 | Auth Required | YES (authenticated client)                                  |
-| Inputs        | `title`, `content`, optional `category`, `tags`, `favorite` |
+| Inputs        | `title`, `prompt`, optional `category`, `tags`, `favorite`  |
 | Output        | Created Prompt resource                                     |
 | Errors        | Validation error, unauthorized, internal error              |
 
@@ -364,7 +408,7 @@ The following tables define conceptual operations. They may map to HTTP endpoint
 | Name     | Type     | Required | Description                                           |
 | -------- | -------- | -------- | ----------------------------------------------------- |
 | title    | string   | yes      | Prompt title, max length defined by system constraint |
-| content  | string   | yes      | Prompt body                                           |
+| prompt   | string   | yes      | Prompt body (1 to 50,000 characters)                  |
 | category | string   | no       | Category name; get-or-create                          |
 | tags     | string[] | no       | Tag names; get-or-create                              |
 | favorite | boolean  | no       | Default `false` if omitted                            |
@@ -448,10 +492,48 @@ On success, a new version **MUST** be created (REQ-VERS-002).
 | Field         | Description                             |
 | ------------- | --------------------------------------- |
 | Name          | `DeletePrompt`                          |
-| Auth Required | YES                                     |
-| Inputs        | `id`                                    |
+| Auth Required | YES (owner or administrator)            |
+| Inputs        | `id`, or a list of ids for bulk delete  |
 | Output        | Operation result + statistics (if bulk) |
-| Errors        | Not found, internal error               |
+| Errors        | Not found, forbidden, internal error    |
+
+Delete moves the item to Trash (REQ-CRUD-007) and returns the Trash operation identifier so the client can undo it. Bulk delete is atomic (REQ-CRUD-006).
+
+#### Operation: List Trash
+
+| Field         | Description                                                                 |
+| ------------- | --------------------------------------------------------------------------- |
+| Name          | `ListTrash`                                                                 |
+| Auth Required | YES (an administrator sees all items; others see only their own)            |
+| Inputs        | `offset`, `limit`                                                           |
+| Output        | Paged list of Trash entries                                                 |
+
+```json
+{
+  "items": [
+    {
+      "id": 123,
+      "item_type": "prompt | skill",
+      "title": "Example prompt",
+      "trashed_at": "2025-01-03T10:00:00Z",
+      "days_remaining": 27,
+      "version_count": 3,
+      "operation_id": "string-unique-id"
+    }
+  ],
+  "total": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+
+#### Operation: Restore From Trash, Undo Trash, Permanently Delete
+
+| Operation               | Inputs                      | Effect                                                         | Errors                      |
+| ----------------------- | --------------------------- | -------------------------------------------------------------- | --------------------------- |
+| `RestoreTrashItem`      | `id`                        | Restores one item (REQ-CRUD-009)                               | Not found                   |
+| `UndoTrash`             | `operation_id`              | Restores every item moved by that operation (REQ-CRUD-009)     | Not found, conflict         |
+| `DeleteTrashItemForever` | `id`, `operation_id`       | Permanently deletes one item (REQ-CRUD-010)                    | Not found, conflict         |
 
 #### Operation: Get Prompt Versions
 
@@ -509,6 +591,56 @@ On success, a new version **MUST** be created (REQ-VERS-002).
 | Output        | Operation result                            |
 | Errors        | Not found, validation error, internal error |
 
+### 6.3 Persisted Entities Beyond the Core Resources
+
+This section lists the entities that exist in the shipped schema in addition to those in 6.1. The full data model (every column, type, index and constraint) will live in the data-model addendum specification (to be added); the tables below fix only each entity's purpose and key fields. Identifiers of accounts, sessions and tokens are opaque 36-character strings (UUIDs); all timestamps are timezone-aware (UTC).
+
+#### 6.3.1 Attributes of the core entities not shown in 6.1
+
+| Entity     | Attribute                         | Notes                                                                                                                    |
+| ---------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Prompt     | `note`                            | Optional free text, full-text indexed                                                           |
+| Prompt     | `semantic_version`                | Optional MAJOR.MINOR.PATCH label                                                                                         |
+| Prompt     | `item_type`                       | `prompt` or `skill` (constrained); default `prompt`                                                                      |
+| Prompt     | `user_id`                         | Owner (references a user)                                                                                                |
+| Prompt     | `legacy_public`                   | Marks an item that existed before the ownership model: view-only for all authenticated users until its owner or an administrator opts it into private visibility; false for new items                                       |
+| Prompt     | `trashed_at`, `trash_operation_id` | Trash state (6.3.3); both null for an active item                                                                       |
+| Category   | `description`, `color`, `sort_order` | Optional; `color` is a display token or hex value (up to 20 characters); `sort_order` is a custom display order      |
+| Tag        | `description`, `color`, `parent_tag_id` | Optional; `parent_tag_id` references another tag and is cleared when the parent is deleted (hierarchy)            |
+| Prompt tag | `prompt_id`, `tag_id`             | Association of prompts and tags; composite key; removed with either side                                                 |
+| Prompt branch | `prompt_id`, `branch_name`, `current_version_id` | Named pointer to a version (default branch `main`); `(prompt_id, branch_name)` is unique; removed with the prompt |
+
+Category and tag names are unique case-insensitively (INV-006). Neither entity stores a usage count (REQ-CT-005).
+
+#### 6.3.2 Search index
+
+The full-text index (REQ-SRCH-008) is derived from title, prompt body and note: on SQLite a virtual table with insert, update and delete triggers on the prompt table, on PostgreSQL a generated search-vector column with an index. It is not part of the logical model, holds no data that is not in the prompt table, and is created by a schema migration (REQ-DS-007, REQ-DS-008).
+
+#### 6.3.3 Trash lifecycle
+
+An item is in Trash when `trashed_at` is set. Each Trash action creates one Trash operation recording its actor, entity type, target identifiers and state; every item moved by that action points to it through `trash_operation_id`. Trash audit events are written in the same transaction as the action and published to the audit log afterwards (REQ-CRUD-012). A restore or permanent deletion of an item does not delete the Trash operation immediately; the purge job prunes operations that no longer have items in Trash (REQ-CRUD-011).
+
+#### 6.3.4 Summary of additional entities
+
+| Entity                  | Purpose                                                                                                         | Key fields                                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| User                    | Account that owns items and signs in                                                                            | `id`, unique `username` and `email`, password hash, `role` (`viewer`, `editor`, `admin`), `theme`, active and lockout state, 2FA-enabled flag   |
+| User session            | Refresh-token session with rotation and reuse detection                                                         | `id`, `user_id`, unique `family_id` and refresh-token identifier, revoked flag, device and address, `expires_at`                                |
+| Password-reset token    | Single-use, time-limited token for password recovery                                                            | `id`, `user_id`, unique hashed `token`, used flag and time, `expires_at`                                                                        |
+| TOTP credential         | One encrypted authenticator secret per user                                                                     | `user_id` (unique), encrypted secret and nonce, `confirmed`, last verified time-step (replay guard)                                             |
+| TOTP login challenge    | Short-lived challenge between password check and code check                                                     | `id`, `user_id`, `expires_at`, `consumed_at`                                                                                                    |
+| TOTP recovery code      | One-time recovery codes, only the latest batch valid                                                            | `id`, `user_id`, `batch_id`, code hash, `used_at`                                                                                               |
+| TOTP role policy        | Per-role requirement to enable two-factor authentication                                                        | `role` (key), `required`, `updated_by_user_id`                                                                                                  |
+| Prompt share            | Grant of access to one prompt from its owner to another user                                                    | `prompt_id`, `grantee_user_id`, `permission` (`read` or `edit`), `granted_by`; `(prompt_id, grantee_user_id)` unique; removed with the prompt or the grantee |
+| Skill package           | Metadata of a skill item (one row per skill)                                                                    | `prompt_id` (key), skill identifier, description, total bytes, file count, format warnings, source archive name, `files_updated_at`             |
+| Skill file              | One file of a skill, stored byte for byte                                                                       | `prompt_id`, `path`, case-folded path (unique with `prompt_id`), size, SHA-256, text flag, content                                              |
+| Trash operation         | The targets and state of one Trash action                                                                      | `id`, actor, session binding digest (for anonymous mode), `entity_type`, `target_ids`, `created_at`, `state`                                    |
+| Trash audit event       | Durable outbox of Trash audit events awaiting publication                                                       | `id`, `created_at`, `published_at`, payload                                                                                                     |
+| Undo operation          | Persisted undo history for tag and category changes                                                             | `id`, `user_id`, `entity_type` (`tag` or `category`), `operation`, payload, `created_at`, `expires_at` (30 days)                                |
+| Encryption key config   | Parameters of backup encryption (the passphrase is never stored)                                                | `id`, enabled flag, algorithm, key-derivation function and cost parameters, key version, rotation time, passphrase-verification sentinel         |
+
+Secrets in these entities (password hashes, reset tokens, TOTP secrets, recovery-code hashes, encryption verification data) **MUST NOT** be exposed through any read API (SEC-002). The Trash-related entities and prompt shares are removed according to REQ-CRUD-010 and REQ-CRUD-011.
+
 ---
 
 ## 7. Acceptance Criteria
@@ -558,7 +690,7 @@ Each acceptance criterion references one or more requirements.
 - **AC-009 (Category and Tag Get-or-Create)**:  
   Given a create or update operation with a new category or tags,  
   When the operation completes successfully,  
-  Then the new category/tag MUST exist and be associated with the prompt, and usage counts MUST be updated (REQ-CT-001–REQ-CT-005).
+  Then the new category/tag MUST exist and be associated with the prompt, and the usage counts computed afterwards MUST include that prompt (REQ-CT-001–REQ-CT-005, INV-008).
 
 - **AC-010 (Backup Creation and Listing)**:  
   Given an operational database,  
@@ -590,22 +722,49 @@ Each acceptance criterion references one or more requirements.
   When any protected operation is invoked,  
   Then the system MUST deny access and MUST NOT leak any prompt data (SEC-001, SEC-002).
 
+- **AC-016 (Soft Delete and Restore)**:  
+  Given an active prompt with versions, tags and shares,  
+  When `DeletePrompt` is invoked and then `RestoreTrashItem` (or `UndoTrash` with the returned operation identifier) is invoked,  
+  Then after the delete the prompt MUST be absent from listings, searches, direct reads and usage counts and present in `ListTrash` with `days_remaining` of 30; and after the restore it MUST reappear with all versions, tags and shares unchanged (REQ-CRUD-007, REQ-CRUD-009, INV-002, INV-003).
+
+- **AC-017 (Purge and Permanent Delete)**:  
+  Given one item trashed 31 days ago and one trashed 29 days ago,  
+  When the purge job runs,  
+  Then only the first MUST be permanently deleted with its versions, branches, tag associations, shares and skill files, an audit event attributed to the scheduler MUST exist, and the second MUST remain in Trash; and `DeleteTrashItemForever` with a stale `operation_id` MUST return a conflict (REQ-CRUD-010, REQ-CRUD-011, REQ-CRUD-012).
+
+- **AC-018 (Full-Text Search)**:  
+  Given prompts whose title, prompt body or note contain a word, and one trashed prompt that also contains it,  
+  When `SearchPrompts` is invoked with that word, with an operator-only query, and with a quoted phrase,  
+  Then matching active prompts MUST be returned ranked title before body before note, the trashed prompt MUST NOT be returned, the operator-only query MUST return a normal (non-error) response through the substring fallback, and the phrase MUST match as a unit (REQ-SRCH-008–REQ-SRCH-011).
+
+- **AC-019 (Migrations on Both Engines)**:  
+  Given an empty database and a database at an older revision, on SQLite and on PostgreSQL,  
+  When the migrations are applied up to the latest revision,  
+  Then both engines MUST reach the same revision and the schema in 6.1 and 6.3 without error, no migration MUST use engine-specific catalog introspection or integer boolean defaults, and the full-text index MUST exist and return results for pre-existing rows (REQ-DS-007, REQ-DS-008, REQ-SRCH-008).
+
+- **AC-020 (Usage Counts On Demand)**:  
+  Given a tag used by three active prompts,  
+  When one of them is moved to Trash, then restored,  
+  Then the reported usage count MUST be 2 and then 3 again, without any stored count being updated (REQ-CT-005, INV-008).
+
 ---
 
 ## 8. Test Requirements (NOT test implementation)
 
 - **TEST-REQ-001**: All migration scenarios, including success, dry-run, idempotence, invalid data, and duplicate IDs, **MUST** be validated (REQ-MIG-001–REQ-MIG-007, ERR-001–ERR-003).
-- **TEST-REQ-002**: All CRUD operations **MUST** be tested for normal behavior, invalid input, and boundary conditions (REQ-CRUD-001–REQ-CRUD-008, ERR-004–ERR-005).
+- **TEST-REQ-002**: All CRUD operations **MUST** be tested for normal behavior, invalid input, and boundary conditions (REQ-CRUD-001–REQ-CRUD-012, ERR-004–ERR-005), including the Trash lifecycle: delete, bulk delete atomicity, restore, undo, permanent delete conflict, the 30-day purge boundary and audit events.
 - **TEST-REQ-003**: Search and filtering behavior **MUST** be validated for:
   - Single and combined filters.
   - Case sensitivity behavior.
   - Pagination correctness (REQ-SRCH-001–REQ-SRCH-007).
 - **TEST-REQ-004**: Versioning behavior **MUST** be tested, including automatic version creation, immutability, ordering, and optional revert (REQ-VERS-001–REQ-VERS-008, INV-003–INV-005).
-- **TEST-REQ-005**: Category and tag operations (get-or-create, rename, merge, usage counts) **MUST** be tested (REQ-CT-001–REQ-CT-007, INV-006–INV-008).
+- **TEST-REQ-005**: Category and tag operations (get-or-create, rename, merge, usage counts) **MUST** be tested (REQ-CT-001–REQ-CT-008, INV-006–INV-008).
 - **TEST-REQ-006**: Backup and restore operations, including pre-restore backup and retention policies, **MUST** be tested (REQ-BKP-001–REQ-BKP-007, INV-009).
 - **TEST-REQ-007**: Backward compatibility **MUST** be validated by comparing pre- and post-migration responses for all existing endpoints (REQ-BC-001–REQ-BC-005, INV-010).
 - **TEST-REQ-008**: Non-functional performance requirements (NFR-001–NFR-007) **MUST** be verified using appropriate load scenarios.
 - **TEST-REQ-009**: All invariants in section 5 **MUST** have explicit tests that attempt to violate them.
+- **TEST-REQ-010**: Every schema migration **MUST** be run against SQLite and PostgreSQL, upgrade and downgrade, before merging (REQ-DS-007, REQ-DS-008, AC-019).
+- **TEST-REQ-011**: Full-text search **MUST** be tested on both engines for ranking, phrase and OR semantics, sanitization fallback, exclusion of Trash and consistency of the index after insert, update and delete (REQ-SRCH-008–REQ-SRCH-012, AC-018).
 
 ---
 
@@ -641,9 +800,13 @@ Each acceptance criterion references one or more requirements.
   When `RestoreFromBackup` is invoked with that backup,  
   Then the system MUST detect the failure, MUST NOT partially apply the restore, and MUST leave the database in a consistent pre-restore state (ERR-006).
 
-- **Example 5 (Soft vs Hard Delete)**:  
-  If soft delete is enabled,  
-  Then soft-deleted prompts MUST be excluded from normal listings and searches but MAY be retrievable by administrative operations, and the choice between soft/hard delete MUST be consistent across the system (REQ-CRUD-007, INV-002).
+- **Example 5 (Trash and Purge)**:  
+  Given a prompt that its owner deletes,  
+  Then it is moved to Trash and excluded from every listing, search, direct read and usage count, remains restorable by its owner or an administrator for 30 days with all its versions, and is permanently deleted by the purge job once it has been in Trash for 30 days, or earlier if its owner permanently deletes it from Trash (REQ-CRUD-007, REQ-CRUD-009–REQ-CRUD-011, INV-002).
+
+- **Example 6 (Migration Portability)**:  
+  Given a migration that must add a boolean column with a default and check whether a table exists,  
+  Then it uses the framework's engine-neutral inspection and `true`/`false` defaults, so it behaves identically on SQLite and PostgreSQL; querying `sqlite_master` or `PRAGMA table_info` or defaulting to `1` or `0` would pass on SQLite and fail on PostgreSQL (REQ-DS-008).
 
 ---
 
@@ -673,6 +836,7 @@ Each acceptance criterion references one or more requirements.
 - [SPEC_DATABASE](SPEC_DATABASE.md) — Database schema and persistence behavior specification.
 - [SQLAlchemy Documentation](https://docs.sqlalchemy.org/)
 - [Alembic Documentation](https://alembic.sqlalchemy.org/)
+- [SPEC_TAG_CATEGORY_MANAGEMENT](SPEC_TAG_CATEGORY_MANAGEMENT.md) — Tag and category management behavior.
 - [PostgreSQL Documentation](https://www.postgresql.org/docs/)
 - [SQLite Documentation](https://www.sqlite.org/docs.html)
 - [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/)

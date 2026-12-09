@@ -13,8 +13,8 @@ repository's canonical commands, configurations, and runtimes.
 **Decision**: Implement a single shared-recipe shell fragment that launches both
 processes in the background and uses a `trap` on `INT TERM EXIT` to kill the
 whole process group, then `wait`s. Both the backend (`python run_web.py`,
-port 8003) and the frontend (`npm run dev`, port 5173) are started under one
-recipe.
+port 7870 via `BACKEND_PORT`, passed to `run_web.py` as `PORT`) and the frontend (`npm run dev`, port 7873 via `FRONTEND_PORT`) are started under one
+recipe. (The original design used 8003 and 5173; `make dev` also runs `npm run build` first.)
 
 **Rationale**: Pure POSIX `sh` needs no new dependency, satisfying the
 additive-only constraint (FR-011) and the "reuse canonical commands" rule
@@ -33,11 +33,10 @@ exits non-zero appropriately.
   joint cleanup; the explicit `trap` is clearer and portable.
 
 **Port-conflict handling**: Before starting, the recipe probes whether ports
-8003/5173 are already bound (using a best-effort `lsof`/`nc` check guarded by
+7870/7873 are already bound (using a best-effort `lsof`/`nc` check guarded by
 `command -v`) and prints a human-readable message directing the contributor to
-free the port or set `PORT` (backend) — satisfying the "Port already in use"
-edge case. The probe is advisory (non-fatal if the detection tool is absent) so
-it never breaks startup on a minimal system.
+free the port or set `BACKEND_PORT`/`FRONTEND_PORT` — satisfying the "Port already in use"
+edge case. As shipped, a conflict is a hard error (exit 1); only an absent detection tool is skipped silently, so it never breaks startup on a minimal system.
 
 ---
 
@@ -45,7 +44,7 @@ it never breaks startup on a minimal system.
 
 **Decision**: Standardize on a **`.venv`** directory created with the project's
 current interpreter (Python 3.14+). The `install` target creates `.venv` only if
-absent, then runs `pip install -e ".[test]"` (editable install + test extras,
+absent, then runs `pip install -e ".[test]"` (editable install + test extras; now `".[test,dev,setup]"`,
 matching `docs/TESTING.md` and the now-removed `requirements.txt` workflow).
 Subsequent Python recipes invoke `.venv/bin/python` (or `.venv/bin/activate`)
 so the correct, isolated interpreter is always used.
@@ -100,6 +99,8 @@ running the suite.
   matches the documented canonical tool.
 - **Omit backend formatting entirely** — rejected: contradicts the
   "single lint command across both stacks" requirement (FR-005).
+
+> **Update (superseded by the shipped Makefile):** Black is now declared in `pyproject.toml` (the `dev` extra) and `make install` no longer runs `pip install black`. `ruff`, `mypy` and a no-`print()` check were added to `lint-backend`, and `check-file-sizes` to `lint`. The "rejected for now" decision on `ruff`/`mypy` above was reversed.
 
 > **NEEDS CLARIFICATION (resolved):** None outstanding. The approach is
 > self-contained and additive.

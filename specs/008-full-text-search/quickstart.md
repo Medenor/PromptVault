@@ -5,9 +5,10 @@ End-to-end checks that prove the feature works. Details live in [data-model.md](
 ## Prerequisites
 
 - Feature branch `008-full-text-search` checked out.
-- **Prerequisite change**: the redundant legacy dual-path in the search/list routers is collapsed to the repository path — Codeberg [#72](https://codeberg.org/medenor/promptvault/issues/72). Until then, FTS runs but is shadowed by the in-Python path and won't be observable end-to-end.
+- The legacy dual-path in the search/list routers (Codeberg [#72](https://codeberg.org/medenor/promptvault/issues/72)) is gone: both routers call `PromptRepository.search_page()`.
+- With authentication enabled, send credentials with each request (an unauthenticated search returns an empty page, spec 005); or run with `AUTH_ENABLED=false`.
 - Apply migrations: `python3 -m alembic upgrade head` (builds the FTS objects; note the one-time index build).
-- Run the app via the project script only: `python run_web.py` (never invoke uvicorn directly).
+- Run the app with `make dev` (never invoke uvicorn directly).
 
 ## Scenario 1 — Ranked results (P1, FR-001/FR-003)
 
@@ -25,7 +26,7 @@ End-to-end checks that prove the feature works. Details live in [data-model.md](
 
 ## Scenario 3 — Fallback & case-sensitive (P3, FR-009/FR-010/FR-011)
 
-1. `GET /api/prompts/search?search=API&case_sensitive=true` → case respected exactly as before (substring path); no `match_context` required.
+1. `GET /api/prompts/search?search=API&case_sensitive=true` → matches whole words with exactly that capitalization; no `match_context`. Add `&partial=true` for literal substring matching with the same capitalization (1.19.0 behavior).
 2. `GET /api/prompts/search?search=%22%2A%2A%2A%22` (operator-only junk) → **`200`** with sensible/empty results, **no** FTS syntax error (fallback).
 3. `GET /api/prompts/search?search=%22code%20review%22` (quoted phrase) → matches the phrase as a unit (FR-012).
 
@@ -33,7 +34,7 @@ End-to-end checks that prove the feature works. Details live in [data-model.md](
 
 1. Seed > `limit` matches for a term.
 2. Page through `?search=<term>&page=1..N`.
-3. **Expect**: `pagination.total_count` matches the true number of results; no prompt appears on two pages or is skipped (stable `id` tiebreaker).
+3. **Expect**: `total_count` (top-level, flat envelope) matches the true number of results; no prompt appears on two pages or is skipped (stable `id` tiebreaker).
 
 ## Scenario 5 — Performance at scale (P2 / SC-001/SC-002)
 

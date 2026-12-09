@@ -4,7 +4,7 @@
 
 **Created**: 2026-07-09
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Implement server-side offset pagination for the prompts list. Scope (from Codeberg issue #14, 'Pagination & Lazy Loading System', scoped down from the original ~23-bullet request): Backend: add page/limit query params to GET /api/prompts and GET /api/prompts/search with a standardized pagination response envelope, sensible default and max page size, existing filters continue to work in combination with pagination, changing a filter resets to page 1. Frontend: 'Load More' button pattern on the main prompts list with a loading state indicator, page size selector (25, 50, 100). Out of scope: cursor pagination, infinite scroll, virtual scrolling, scroll restoration, pre-fetching, URL sync, jump-to-page, versions/backups pagination, search analytics, i18n updates."
 
@@ -108,3 +108,7 @@ A user who wants fewer, larger batches (or smaller, faster-loading batches) sele
 - The default page size is assumed to be 50 and the maximum allowed page size is assumed to be 100, consistent with the page-size selector options (25, 50, 100). This can be adjusted during planning if the team prefers different values.
 - The underlying data store already supports efficient counting and bounded retrieval of records (this feature depends on the completed database migration, issue #13).
 - "Load More" appends results to the currently rendered list rather than replacing it, matching the ticket's described UI pattern; a full page-by-page navigation control (first/prev/next/last buttons) is not required for this scope.
+
+## Known deviations
+
+- **Visibility scoping (1.19.0)**: the listing and search endpoints no longer return the whole library to an unauthenticated caller. With authentication enabled, an unauthenticated request receives an empty page, an administrator sees everything, and any other user sees the prompts they own, those shared with them and legacy-public prompts. In anonymous mode (`AUTH_ENABLED=false`) every prompt is still visible. `total_count` and `total_pages` count only what the caller may see. See `contracts/prompts-pagination.md` and spec 007.

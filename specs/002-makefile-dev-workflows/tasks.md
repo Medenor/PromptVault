@@ -60,10 +60,10 @@
 
 ### Implementation for User Story 1
 
-- [x] T005 [US1] Implement the `install-backend` target in `Makefile`: create `.venv` with Python 3.14+ if missing, run `$(PIP) install -e ".[test]"`, then `$(PIP) install black`; idempotent (venv created only if absent) (FR-001)
+- [x] T005 [US1] Implement the `install-backend` target in `Makefile`: create `.venv` with Python 3.14+ if missing, run `$(PIP) install -e ".[test]"`, then `$(PIP) install black` (as shipped: `pip install -e ".[test,dev,setup]"`, no separate `black` step, and a venv with Python < 3.14 is recreated); idempotent (venv created only if absent) (FR-001)
 - [x] T006 [US1] Implement the `install-frontend` target in `Makefile`: run `npm ci` (reproducible install matching the Docker build) (FR-001)
 - [x] T007 [US1] Implement the aggregate `install` target in `Makefile` depending on `install-backend install-frontend` so backend deps install before frontend (FR-001, FR-008)
-- [x] T008 [US1] Implement the `dev` target in `Makefile`: invoke `check-deps` in-recipe, probe ports `BACKEND_PORT`/`FRONTEND_PORT` for conflicts with an advisory `lsof`/`nc` check (non-fatal if the tool is absent), start `$(PYTHON) run_web.py` and `npm run dev` concurrently in the background, and install a `trap` on `INT TERM EXIT` that kills the process group then `wait`s for a clean, orphan-free shutdown (FR-002, FR-010; edge cases: Port already in use, Interrupted long-running target)
+- [x] T008 [US1] Implement the `dev` target in `Makefile`: invoke `check-deps` in-recipe, probe ports `BACKEND_PORT`/`FRONTEND_PORT` for conflicts with an advisory `lsof`/`nc` check (non-fatal if the tool is absent), start `$(PYTHON) run_web.py` and `npm run dev` concurrently (as shipped: a port conflict is a hard error, `npm run build` runs first, and the ports are 7870/7873) in the background, and install a `trap` on `INT TERM EXIT` that kills the process group then `wait`s for a clean, orphan-free shutdown (FR-002, FR-010; edge cases: Port already in use, Interrupted long-running target)
 - [x] T009 [US1] Validate US1 by running quickstart scenarios 1–3 (`make help`, `make install`, `make dev` + Ctrl-C), confirming the app is reachable and `pgrep -fl "run_web.py|vite"` prints nothing after interrupt
 
 **Checkpoint**: US1 fully functional and independently testable — the MVP is shippable.
@@ -95,7 +95,7 @@
 
 ### Implementation for User Story 3
 
-- [x] T014 [US3] Implement the `lint-backend` target in `Makefile`: run `black --check src tests` followed by `$(PYTEST) --collect-only -q` (fast import/syntax sanity check) (FR-005)
+- [x] T014 [US3] Implement the `lint-backend` target in `Makefile`: run `black --check src tests` followed by `$(PYTEST) --collect-only -q` (fast import/syntax sanity check) (FR-005) (as shipped: also `ruff check`, `mypy src` and a no-`print(` check; `lint` also runs `check-file-sizes`)
 - [x] T015 [US3] Implement the `lint-frontend` target in `Makefile`: run `npm run lint`, `npm run typecheck`, and `npm run format:check` (FR-005)
 - [x] T016 [US3] Implement the aggregate `lint` target in `Makefile` depending on `lint-backend lint-frontend`; it must not modify files on a clean tree and must fail on the first violation (FR-005, FR-009)
 - [x] T017 [US3] Implement the `lint-fix` target in `Makefile`: run `black src tests`, `npm run lint:fix`, and `npm run format` to correct auto-fixable issues in place (US3 scenario 3)
@@ -126,7 +126,7 @@
 
 **Purpose**: Documentation, portability hardening, and end-to-end validation across all stories.
 
-- [x] T023 [P] Create `docs/DEVELOPMENT.md` documenting: every `make` target, supported environments (POSIX; Windows via WSL/Git Bash), prerequisites (Python 3.14+, Node 20+, Docker Compose v2), and common failure modes (missing runtime, missing deps, port conflicts, non-POSIX limitation) (FR-012)
+- [x] T023 [P] Create `docs/DEVELOPMENT.md` documenting: every `make` target, supported environments (POSIX; Windows via WSL/Git Bash), prerequisites (Python 3.14+, Node 26+ as shipped, Docker Compose v2), and common failure modes (missing runtime, missing deps, port conflicts, non-POSIX limitation) (FR-012)
 - [x] T024 [P] Add a one-line pointer in `README.md` directing contributors to `make help` and `docs/DEVELOPMENT.md`
 - [x] T025 [P] Add `docs/DEVELOPMENT.md` and the `Makefile` to the "Development Commands" / contribution notes in `docs/TESTING.md` or relevant docs if a canonical entry point exists (additive cross-reference only — do not alter existing content)
 - [x] T026 Optionally validate `Makefile` recipes with `shellcheck` (extract recipes) and fix any POSIX-`/bin/sh` portability issues (GNU-isms avoided where a portable form exists)

@@ -23,6 +23,8 @@ description: "Task list template for feature implementation"
 
 All new files live under the new top-level `docs-portal/` directory (isolated from `src/` and the app's own frontend), plus one new CI workflow file at `.forgejo/workflows/docs-portal.yml`, per plan.md's Project Structure.
 
+> **Note (2026-12-09)**: the repo moved to GitHub, so the workflow lives at `.github/workflows/docs-portal.yml`. T029a (required status check) was not kept: the job is deliberately not required because its path filter would block non-docs PRs. See spec.md Known deviations.
+
 ---
 
 ## Phase 1: Setup (Shared Infrastructure)

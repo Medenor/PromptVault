@@ -21,7 +21,7 @@ npx vitest run src/web/static/ts/utils/__tests__/placeholders.test.ts
 
 ## End-to-end validation (full app, Playwright)
 
-1. Start the app per the project's normal dev workflow (see `Makefile` / `run_web.py`).
+1. Start the app per the project's normal dev workflow (`make dev`).
 2. Run the new e2e spec:
 
 ```bash
@@ -31,12 +31,12 @@ npx playwright test tests/e2e/prompt-placeholders.spec.ts
 **Expected outcome / manual walkthrough this spec automates**:
 
 1. Create or open a prompt whose content includes `Your task is to create a [DURATION] [TYPE OF PRESENTATION] titled "[INSERT PRESENTATION TITLE]".`
-2. Click "Copy" — a modal appears with three labeled fields: `DURATION`, `TYPE OF PRESENTATION`, `INSERT PRESENTATION TITLE`.
-3. Fill in `1 hour`, `Sales`, `How to build an app`; confirm.
+2. Select the prompt in the library. The reading pane shows a "Fill in placeholders" form with three labeled fields: `DURATION`, `TYPE OF PRESENTATION`, `INSERT PRESENTATION TITLE`.
+3. Fill in `1 hour`, `Sales`, `How to build an app`, then click "Copy" (there is no separate confirm step).
 4. Read the clipboard (or an on-page echo used for test purposes) and assert it equals:
    `Your task is to create a 1 hour Sales presentation titled "How to build an app".`
-5. Repeat with all fields left blank and confirm — clipboard content equals the original raw prompt text unchanged.
-6. Open a prompt with no placeholders — confirm no modal appears and "Copy" behaves exactly as before.
+5. Repeat with all fields left blank and click "Copy" — clipboard content equals the original raw prompt text unchanged.
+6. Open a prompt with no placeholders — confirm no placeholder form appears and "Copy" behaves exactly as before.
 
 ## Regression checks (should require no code changes — validates non-breakage)
 

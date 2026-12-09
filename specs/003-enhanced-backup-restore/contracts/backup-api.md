@@ -3,7 +3,9 @@
 **Feature Branch**: `003-enhanced-backup-restore`
 **Date**: 2026-07-07
 
-All endpoints require `Authorization: Bearer <JWT>` with admin role unless noted. Responses use `application/json`.
+Responses use `application/json`. Operations that create, restore, delete, schedule, encrypt or configure providers require the administrator role. Read operations (list, stats, schedule, encryption, providers, monitoring, audit log) are open to any authenticated user. `docs/SPECS/SPEC_APP.md` section 6.2.8 is the authoritative contract; this file records the original design and flags where the shipped code differs.
+
+> **Not yet implemented, see #238**: `GET /api/backups/{backup_id}` and `GET /api/backups/{backup_id}/download` are kept below as the target contract, but no such routes exist in `src/web/routers/backup.py`. Ticket #238 builds them (admin-only, audit event `backup.download`, UI download action).
 
 ---
 
@@ -13,7 +15,7 @@ All endpoints require `Authorization: Bearer <JWT>` with admin role unless noted
 
 List all backups (newest first).
 
-**Query params**:
+**Query params** (no size filter exists, although FR-022 asks for one):
 
 - `tag` (string, optional) — filter by tag label
 - `start_date` / `end_date` (ISO-8601, optional) — filter by `created_at`
@@ -47,36 +49,40 @@ List all backups (newest first).
 }
 ```
 
+Only `full` backups are ever created through the API (scheduled runs record the schedule frequency as `backup_kind`); `kind=incremental` filters on a recorded value that nothing sets. See Known Deviations in `spec.md`.
+
 ---
 
 ### `POST /api/backups`
 
-Create a manual backup.
+Create a manual backup. Administrator only. Rate limited as expensive.
 
-**Request body**:
+**Request form fields** (form-encoded, not JSON):
 
 ```json
 {
-  "custom_name": "before-migration",
+  "name": "before-migration",
   "encrypt": false,
-  "passphrase": "optional-if-encrypt-true",
-  "cloud_provider_id": "uuid-or-null"
+  "passphrase": "required when encrypt is true",
+  "cloud_provider_id": "uuid-or-null (uploads after creation)"
 }
 ```
 
-**Response 201**:
+(The original contract named the first field `custom_name`; the shipped field is `name`.)
+
+**Response 200**:
 
 ```json
-{ "backup_id": "backup_...", "status": "created" }
+{ "success": true, "backup_id": "backup_..." }
 ```
 
-**Errors**: `409` if another backup is already running.
+**Errors**: `422` when `encrypt` is true without a `passphrase`, or when `name` is invalid; `500` when creation fails. The `409` for a concurrent backup is not returned by this endpoint; only the scheduler skips a run while another backup is in progress (FR-004).
 
 ---
 
 ### `GET /api/backups/{backup_id}`
 
-Get metadata for a single backup.
+**Not yet implemented, see #238.** Target contract: get metadata for a single backup (administrator only, `404` for an unknown ID).
 
 **Response 200**: Single backup object (same shape as list item).
 **Response 404**: Backup not found.
@@ -85,16 +91,16 @@ Get metadata for a single backup.
 
 ### `DELETE /api/backups/{backup_id}`
 
-Delete a backup and its file.
+Delete a backup and its file. Administrator only.
 
-**Response 200**: `{ "deleted": true }`
-**Response 404**: Not found.
+**Response 200**: `{ "success": true }`
+**Response 404**: `{ "error": "Backup not found" }`.
 
 ---
 
 ### `GET /api/backups/{backup_id}/download`
 
-Download the backup file directly.
+**Not yet implemented, see #238.** Target contract: download the backup file directly (encrypted backups download as stored, still encrypted).
 
 **Response 200**: `application/octet-stream` with `Content-Disposition: attachment`.
 
@@ -104,8 +110,8 @@ Download the backup file directly.
 
 Add or replace tags on a backup.
 
-**Request body**: `{ "tags": ["label1", "label2"] }`
-**Response 200**: `{ "tags": ["label1", "label2"] }`
+**Request body** (JSON): `{ "tags": ["label1", "label2"] }` (at most 20 tags of at most 64 characters)
+**Response 200**: `{ "tags": ["label1", "label2"] }`; `404` for an unknown backup; `422` for invalid tags.
 
 ---
 
@@ -115,13 +121,15 @@ Add or replace tags on a backup.
 
 Compute and return a diff of what would change if this backup were restored.
 
-**Request body**:
+**Request body** (JSON, optional):
 
 ```json
 {
   "passphrase": "optional-if-encrypted"
 }
 ```
+
+Prompt IDs in the response are integers, not UUIDs.
 
 **Response 200**:
 
@@ -150,19 +158,19 @@ Compute and return a diff of what would change if this backup were restored.
 
 Execute a restore. Optionally selective (subset of prompt IDs).
 
-**Request body**:
+**Request body** (JSON, optional):
 
 ```json
 {
   "passphrase": "optional-if-encrypted",
-  "prompt_ids": ["uuid1", "uuid2"]
+  "prompt_ids": [1, 2]
 }
 ```
 
-If `prompt_ids` is omitted or empty, full restore is performed.
+`prompt_ids` are integer prompt IDs. If omitted or empty, full restore is performed. Both forms create a pre-restore backup first.
 
-**Response 200**: `{ "restored": true, "pre_restore_backup_id": "backup_..." }`
-**Response 409**: Restore already in progress.
+**Response 200**: a full restore returns `{ "success": true }`; a selective restore returns `{ "restored": true, "pre_restore_backup_id": "backup_...", "count": 2 }`.
+**Errors**: `404` unknown backup, `400` missing or wrong passphrase, with a body `{ "error": "...", "request_id": "..." }`. There is no `409` for a concurrent restore.
 
 ---
 
@@ -206,7 +214,7 @@ Get current schedule configuration.
 
 Create or update the schedule.
 
-**Request body**: Same fields as response (omit `id`, `last_run_at`, `last_run_status`).
+**Request body** (JSON): Same fields as response (omit `id`, `last_run_at`, `last_run_status`). `encrypt_scheduled_backups: true` is refused with `422`: the passphrase is never stored, so an unattended run cannot supply it.
 **Response 200**: Updated schedule object.
 
 ---
@@ -235,10 +243,11 @@ Configure a new provider.
   "prefix": "backups/",
   "region": null,
   "access_key": "AKIAIOSFODNN7EXAMPLE",
-  "secret_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-  "credentials_passphrase": "admin-passphrase-for-encrypting-creds"
+  "secret_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 }
 ```
+
+`provider_type` must be `s3`; Google Drive and Dropbox are refused with `422` ("planned for a future release"). The `credentials_passphrase` field of the original contract is not read.
 
 **Response 201**: Provider object (without credentials).
 
@@ -246,7 +255,7 @@ Configure a new provider.
 
 Remove a provider (fails if any backup references it).
 
-**Response 200**: `{ "deleted": true }`
+**Response 200**: `{ "deleted": true }`; `404` unknown provider; `409` when a backup still references it.
 
 ### `POST /api/backup-providers/{provider_id}/test`
 
@@ -307,7 +316,7 @@ Dashboard summary statistics.
   "total_backups": 45,
   "success_rate_30d": 0.98,
   "total_size_bytes": 10485760,
-  "storage_quota_bytes": 104857600,
+  "storage_quota_bytes": 10737418240,
   "quota_warning": false,
   "last_backup_at": "2026-07-07T02:00:00Z",
   "last_backup_status": "success",
@@ -316,6 +325,8 @@ Dashboard summary statistics.
   ]
 }
 ```
+
+`storage_quota_bytes` is hard-coded to 10 GiB (10737418240) in `src/services/backup_audit_service.py` and is not configurable; `quota_warning` turns true above 90% of it. Ticket #238 plans to make it configurable.
 
 ### `GET /api/backup-audit-log`
 

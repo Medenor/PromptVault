@@ -29,9 +29,9 @@ Allow-list, applied identically in Python (page redirect) and TypeScript (`safeR
 ^/((favorites|shared)/)?prompts/[1-9][0-9]{0,17}$
 ```
 
-The value is URL-decoded once, then must match one pattern in full. Rejected (fall back to `/`): absolute URLs, `//host`, `/\host`, encoded forms of those, any `:` or `?` or `#`, `..`, admin, settings and export pages, empty values.
+The value is URL-decoded once (by the query parser, never again), then must match one pattern in full. Rejected (fall back to `/`): absolute URLs, `//host`, `/\host`, encoded forms of those, any `:` or `?` or `#`, `..`, admin, settings and export pages, empty values.
 
-Post-sign-in redirects that MUST use it: password login, two-factor login step, enforced two-factor enrolment, registration. Client-side redirects to the sign-in page on 401 (`utils/api.ts`, `app/index.ts`, `utils/auth-nav.ts`, `utils/secondary-nav.ts`) MUST pass `next=<location.pathname>` when the current path passes the allow-list.
+Post-sign-in redirects that MUST use it: password login, two-factor login step, enforced two-factor enrolment, registration. Client-side redirects to the sign-in page on 401 (`utils/api.ts`, `app/index.ts`, `utils/secondary-nav.ts`) MUST pass `next=<location.pathname>` when the current path passes the allow-list. The log-out redirect in `utils/auth-nav.ts` deliberately goes to plain `/auth/login`. A visitor who already has a valid session and opens `/auth/login?next=<allowed path>` is redirected to that path.
 
 ## 3. `GET /api/prompts/{id}` (changed)
 

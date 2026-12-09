@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-12
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Add Skills as a second, distinct content type in PromptVault: multi-file packages (a `SKILL.md` entry point with frontmatter plus optional scripts, templates, references and assets), imported and exported as `.zip`, stored alongside prompts. First cut: item-type discriminator with prompts unaffected, basic skill CRUD by zip upload, file-tree browsing, zip download. Sharing and versioning of skills are out of scope; executing bundled scripts is a non-goal."
 
@@ -91,7 +91,7 @@ The user manages skills the way they manage prompts. They assign a category and 
 3. **Given** a skill whose title, description or `SKILL.md` instructions contain a search term, **When** the user searches for that term, **Then** the skill appears in the results with its skill marker. A term that appears only in another bundled file does not match.
 4. **Given** a stored skill, **When** the user uploads a replacement zip that passes validation, **Then** the stored files are replaced in full, the title and the user-edited metadata (category, tags, note, favorite) are kept, and the description and skill identifier are refreshed from the new `SKILL.md`, even when its `name` differs from the current title.
 5. **Given** a replacement zip that fails validation, **When** the user uploads it, **Then** the existing skill stays exactly as it was.
-6. **Given** a stored skill, **When** the user deletes it and confirms, **Then** the item and all of its files are removed and no longer appear anywhere in the vault.
+6. **Given** a stored skill, **When** the user deletes it and confirms, **Then** the item and all of its files disappear from every vault view. *(Amended by 013: the skill moves to Trash with an Undo action and its files are kept until restored or purged. See Known deviations.)*
 
 ---
 
@@ -143,7 +143,7 @@ An administrator runs the existing backup feature. The backup includes every ski
 - **FR-005**: The system MUST find the skill root: either the archive root, or the single top-level folder when the archive contains exactly one. The skill root MUST contain a file named `SKILL.md`. Otherwise the upload MUST be rejected.
 - **FR-006**: The system MUST read `name` and `description` from the `SKILL.md` frontmatter and use them as the skill's initial title and description. The system MUST check the frontmatter against the Agent Skills format rules: `name` and `description` are present; `name` uses only lowercase letters, digits and hyphens, up to 64 characters; `name` equals the wrapping folder name when there is one; `description` is at most 1,024 characters. A skill that breaks any of these rules, or has missing or malformed frontmatter, MUST still be accepted. The title falls back to the archive file name if `name` is missing, and the user sees a non-blocking warning that lists each rule broken.
 - **FR-007**: The system MUST reject, without storing anything, any archive that contains: entries resolving outside the skill root; absolute paths; symbolic links (hard links cannot be represented in a zip archive, so they need no separate check); duplicate paths, including paths that differ only by letter case; or entries with names that are invalid on common operating systems.
-- **FR-008**: The system MUST enforce configurable limits on compressed upload size, total uncompressed size, number of files, folder nesting depth and size of any single file, with defaults of 10 MB, 50 MB, 500 files, 10 levels and 10 MB. `SKILL.md` itself has a separate configurable limit, 1 MB by default. It MUST check these limits before or during extraction, so that a malicious archive never uses more than the configured allowance.
+- **FR-008**: The system MUST enforce configurable limits on compressed upload size, total uncompressed size, number of files, folder nesting depth and size of any single file, with defaults of 10 MB, 50 MB, 500 files, 10 levels and 10 MB. A compression ratio limit (default 100) also applies. `SKILL.md` itself has a separate configurable limit, 1 MB by default. It MUST check these limits before or during extraction, so that a malicious archive never uses more than the configured allowance.
 - **FR-009**: The system MUST skip common operating-system clutter entries (`__MACOSX/`, `.DS_Store`, `Thumbs.db`) and MUST NOT store empty folders.
 - **FR-010**: Import MUST be all-or-nothing. A failed or interrupted import MUST leave no item and no stored files behind.
 - **FR-011**: Every rejection MUST give the user a specific reason (for example "SKILL.md not found", "archive exceeds 50 MB uncompressed", or "entry `../x` escapes the skill folder").
@@ -172,7 +172,7 @@ An administrator runs the existing backup feature. The backup includes every ski
 
 - **FR-021**: Users MUST be able to edit a skill's title, category, tags, note and favorite flag through the same controls used for prompts.
 - **FR-022**: Users MUST be able to replace a skill's files by uploading a new zip. The replacement MUST pass the same validation as an import (FR-005 to FR-011). It MUST swap the files completely or not at all, MUST keep the current title and the user-edited metadata (category, tags, note, favorite) unchanged, and MUST refresh the description and the skill identifier from the new `SKILL.md`. The title is set from `SKILL.md` only on the first import.
-- **FR-023**: Users MUST be able to delete a skill after a confirmation step that states deletion is permanent and cannot be undone. Deleting a skill MUST remove all of its stored files.
+- **FR-023**: *(Superseded by 013-prompt-skill-trash.)* Originally: users MUST be able to delete a skill after a confirmation step that states deletion is permanent, and deleting MUST remove all of its stored files. Now: deleting a skill moves it, with its files, to Trash, shows an Undo notification, and the files are removed only on permanent deletion or the 30-day purge.
 - **FR-024**: Skills MUST be findable by the existing vault search through their title, description and full `SKILL.md` instructions. Replacing a skill's files MUST update what search finds for it. Searching the contents of other bundled files is out of scope for this release.
 
 - **FR-024a**: The existing bulk prompt import/export MUST ignore skills. Bulk exports MUST contain prompts only. Bulk imports in every mode, including "Replace", MUST create, merge or clear prompts only and MUST NOT change or delete any skill. The bulk export screen MUST tell users that skills are not included and are exported one at a time from each skill's detail view.
@@ -183,7 +183,7 @@ An administrator runs the existing backup feature. The backup includes every ski
 
 **Audit**
 
-- **FR-025a**: The system MUST write an audit event for every successful skill import, replacement and deletion. Each event MUST record the acting user, the skill identifier, the file count and the total size.
+- **FR-025a**: The system MUST write an audit event for every successful skill import, replacement and deletion. Since 013, a `skill.delete` event is written when the skill moves to Trash, when it is permanently deleted and when it is purged (its `lifecycle_action` field says which), and a `skill.restore` event when it is restored. Each event MUST record the acting user, the skill identifier, the file count and the total size.
 - **FR-025b**: The system MUST write an audit event for every rejected upload (import or replacement). The event MUST record the acting user, the archive file name and the specific rejection reason from FR-011.
 - **FR-025c**: Audit events MUST NOT contain file contents or the list of bundled file names, except the single offending entry named in a rejection reason. Viewing and downloading skills or files are not audited.
 
@@ -215,7 +215,7 @@ An administrator runs the existing backup feature. The backup includes every ski
 
 - **Single-user ownership in v1**: Skills belong to the user who imported them. Sharing skills with other users is out of scope and will be a separate follow-up feature once prompt sharing (007) is stable.
 - **No versioning in v1**: Replacing a skill's contents overwrites the previous files. Keeping a version history of skills is a follow-up feature.
-- **Deletion cannot be undone in v1**: Unlike prompts, a deleted skill cannot be restored with the undo action. Because of this, the confirmation step in FR-023 is mandatory, and the confirmation message says that deletion is permanent. Backups remain the way to recover a deleted skill.
+- **Deletion cannot be undone in v1** *(Superseded by 013-prompt-skill-trash)*: this was true when 011 shipped. Skills now go to Trash and can be restored like prompts.
 - **`SKILL.md` size**: The instructions file is not held to the prompt text limit (50,000 characters). It is capped at 1 MB, so that search indexing and rendering stay fast. Other bundled files follow the general per-file limit.
 - **Zip upload only**: Creating a skill from scratch or editing its files in the browser is out of scope. Users edit skills in their own tools and upload them again.
 - **Lenient validation**: The only hard requirement is a `SKILL.md` at the skill root. A root-level `SKILL.md` with no wrapping folder is accepted on import even though the standard requires the folder, and export always produces the standard layout. Frontmatter problems produce warnings rather than rejections, so that "skill-like" packages from other tools can still be stored. Strict conformance checks and tool-specific import adapters are out of scope.
@@ -225,3 +225,12 @@ An administrator runs the existing backup feature. The backup includes every ski
 - **Storage location is a planning decision**: Where skill file contents are kept is left to planning. The constitution (Principle V) says new features must keep data in the database rather than in ad-hoc files, so storing skill file contents in the database is the expected default. Any other approach needs an explicit justification and a constitution check during planning, and must still meet FR-010, FR-014 and FR-026.
 - **Existing features reused**: Categories, tags, search, favorites, authentication and backup/restore are extended rather than duplicated.
 - **Interface languages**: All new interface text is provided in every language the interface already supports.
+
+## Known deviations
+
+Verified against the code on 2026-12-09.
+
+- **Delete is no longer permanent** (013): `DELETE /api/skills/{id}` and `DELETE /api/prompts/{id}` move the skill to Trash. The `skill_files` and `skill_packages` rows are kept until Restore, permanent deletion or the 30-day purge, and new backups exclude trashed items. The mandatory "permanent" confirmation of FR-023 was replaced by the Moved-to-Trash notification with Undo.
+- **Favourite on a skill**: `PUT /api/prompts/{id}/favorite` returns 409 `ITEM_IS_SKILL`. Skills are favourited with `PATCH /api/skills/{id}` and `{"favorite": true}`.
+- **Unauthenticated reads**: with `AUTH_ENABLED=true`, `GET` skill endpoints return 404 without a token (existence is hidden), not 401. Writes return 401.
+- **Limit defaults**: `SKILL_MAX_FILES` defaults to 500, as stated in FR-008. The `SKILL_MAX_FILES=200` in the `src/config/skill_config.py` module docstring is only an example of overriding the default, so there is no contradiction in the behaviour.
