@@ -1157,15 +1157,14 @@ test.describe('@regression-a11y Import-Export Page Accessibility Tests', () => {
         const target = labelTarget && (await labelTarget.count()) > 0 ? labelTarget : input;
         const boundingBox = await target.boundingBox();
         if (boundingBox) {
-          const description = await target.evaluate(
-            (el) =>
-              [
-                `${el.tagName.toLowerCase()}#${el.id || el.getAttribute('for') || '(no id)'}[type="${el.getAttribute('type') || ''}"]`,
-                String(el.className || ''),
-                el.textContent?.trim().slice(0, 30) || '',
-              ]
-                .filter(Boolean)
-                .join(' ')
+          const description = await target.evaluate((el) =>
+            [
+              `${el.tagName.toLowerCase()}#${el.id || el.getAttribute('for') || '(no id)'}[type="${el.getAttribute('type') || ''}"]`,
+              String(el.className || ''),
+              el.textContent?.trim().slice(0, 30) || '',
+            ]
+              .filter(Boolean)
+              .join(' ')
           );
           // Touch targets should be at least 44x44 pixels
           expect(boundingBox.width, `${description} width`).toBeGreaterThanOrEqual(44);
