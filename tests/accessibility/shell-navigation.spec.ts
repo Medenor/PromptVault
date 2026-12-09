@@ -282,6 +282,7 @@ test.describe('@regression-a11y App shell navigation', () => {
       test(`${path}: marks the Settings trigger and its menu entry, nothing in the four views`, async ({
         authenticatedPage: page,
       }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
         await gotoShellPage(page, path);
 
         await expect(page.locator('header nav[aria-label="Primary"] [aria-current]')).toHaveCount(
@@ -311,6 +312,7 @@ test.describe('@regression-a11y App shell navigation', () => {
       test(`${path}: marks Settings, the Admin entry and one Admin sections tab`, async ({
         authenticatedPage: page,
       }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
         await gotoShellPage(page, path);
 
         await expect(page.locator('header nav[aria-label="Primary"] [aria-current]')).toHaveCount(
@@ -342,6 +344,7 @@ test.describe('@regression-a11y App shell navigation', () => {
     test('the Admin entry is revealed for an admin on a library page', async ({
       authenticatedPage: page,
     }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
       await gotoShellPage(page, '/');
       await page.locator('#settings-menu-btn').click();
       await expect(page.locator('#settings-menu #admin-btn a')).toBeVisible();
