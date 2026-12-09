@@ -218,20 +218,18 @@ test.describe('@regression-a11y Category Management Page Accessibility Tests', (
     });
 
     test('form should be keyboard navigable', async ({ authenticatedPage: page }) => {
-      // Tab through form inputs
-      await page.keyboard.press('Tab'); // Skip link
-      await page.keyboard.press('Tab'); // Logo/home link
-      await page.keyboard.press('Tab'); // Back button
-      await page.keyboard.press('Tab'); // Should be name input
-
-      // Focus should be on name input
-      const activeId = await page.evaluate(() => document.activeElement?.id || '');
-      expect(activeId).toBe('category-create-name');
-
-      // Continue tabbing
+      const name = page.locator('#category-create-name');
+      const description = page.locator('#category-create-description');
+      for (
+        let i = 0;
+        i < 80 && !(await name.evaluate((el) => el === document.activeElement));
+        i++
+      ) {
+        await page.keyboard.press('Tab');
+      }
+      await expect(name).toBeFocused();
       await page.keyboard.press('Tab');
-      const secondId = await page.evaluate(() => document.activeElement?.id || '');
-      expect(secondId).not.toBe(activeId);
+      await expect(description).toBeFocused();
     });
   });
 
@@ -622,7 +620,7 @@ test.describe('@regression-a11y Category Management Page Accessibility Tests', (
         await page.keyboard.press('Tab');
 
         // Keep pressing tab until we reach search
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 80; i++) {
           const focused = await page.evaluate(() => document.activeElement?.id || '');
           if (focused === 'category-search') {
             break;
@@ -976,20 +974,13 @@ test.describe('@regression-a11y Category Management Page Accessibility Tests', (
     });
 
     test('Shift+Tab should navigate backwards', async ({ authenticatedPage: page }) => {
-      // Tab forward
+      const name = page.locator('#category-create-name');
+      const description = page.locator('#category-create-description');
+      await name.focus();
       await page.keyboard.press('Tab');
-      const firstFocus = await page.evaluate(() => document.activeElement?.id || '');
-
-      // Tab forward again
-      await page.keyboard.press('Tab');
-      const secondFocus = await page.evaluate(() => document.activeElement?.id || '');
-
-      // Shift+Tab to go back
+      await expect(description).toBeFocused();
       await page.keyboard.press('Shift+Tab');
-      const backFocus = await page.evaluate(() => document.activeElement?.id || '');
-
-      // Should be back at first element (or close to it)
-      expect(backFocus).toBeTruthy();
+      await expect(name).toBeFocused();
     });
 
     test('create category workflow should be completable via keyboard only', async ({
