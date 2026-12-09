@@ -16,7 +16,7 @@ see [data-model.md](./data-model.md).
 
 - POSIX system with `make` (macOS / Linux, or WSL / Git Bash on Windows).
 - Python **3.14+** (`python3 --version`) — the constitution's mandated runtime.
-- Node **20+** and `npm` (`node --version`).
+- Node **26+** and `npm` (`node --version`; the `engines` field of `package.json`).
 - Docker with the **Compose v2** plugin (`docker compose version`) — only for
   the build-image scenario.
 
@@ -48,7 +48,7 @@ make install
 
 - A `.venv` directory created with Python 3.14+ (`./.venv/bin/python --version`
   prints ≥ 3.14).
-- Backend deps installed via `pip install -e ".[test]"`; `black` available.
+- Backend deps installed via `pip install -e ".[test,dev,setup]"` (`black`, `ruff` and `mypy` come from the `dev` extra).
 - Frontend deps installed via `npm ci`; `node_modules/` present.
 - Exit code 0. Re-running is safe and idempotent.
 
@@ -65,8 +65,8 @@ make dev
 
 **Expected**:
 
-- Backend available at `http://localhost:8003` (or `$PORT`).
-- Vite dev server at `http://localhost:5173` proxying `/api`, `/auth`, and
+- The frontend is built first (`npm run build`), then the backend is available at `http://localhost:7870` (or `BACKEND_PORT`).
+- Vite dev server at `http://localhost:7873` (or `FRONTEND_PORT`) proxying `/api`, `/auth`, and
   `/static/locales` to the backend — the app loads in a browser.
 - Press **Ctrl-C**: both processes terminate. Verify no orphan remains:
 
@@ -106,8 +106,8 @@ own stack (FR-009).
 make lint
 ```
 
-**Expected**: backend (`black --check` + `pytest --collect-only`) and frontend
-(`eslint` + `tsc --noEmit` + `prettier --check`) all pass; clean tree is left
+**Expected**: backend (`black --check`, `ruff check`, `mypy src`, `pytest --collect-only`, and the no-`print(` check) and frontend
+(`eslint` + `tsc --noEmit` + `prettier --check`) all pass, then `check-file-sizes` lists any file over 600 lines as a warning only; clean tree is left
 unmodified. Exit 0.
 
 **Auto-fix check (US3 scenario 3)**:
@@ -151,7 +151,7 @@ only their own artifact (FR-009).
 | --------------- | ------------------------------------------------------------------------------------------------------------ |
 | Missing runtime | Unset/disable `python3` or `node` in a subshell; run a target; expect a **named** fail-fast message.         |
 | Missing deps    | Delete `.venv`/`node_modules` (in a throwaway clone); run `make dev`; expect guidance to run `make install`. |
-| Port in use     | Start something on 8003, then `make dev`; expect a clear port-conflict message.                              |
+| Port in use     | Start something on 7870, then `make dev`; expect a port-conflict error and exit 1.                            |
 | Clean interrupt | Scenario 3's `pgrep` check.                                                                                  |
 
 ---

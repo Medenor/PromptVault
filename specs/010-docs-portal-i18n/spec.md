@@ -4,7 +4,7 @@
 
 **Created**: 2026-09-17
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Add a centralized documentation portal for PromptVault, covering installation, usage, and administration of the app for end users and self-hosters. The portal must support English, French, German, and Spanish, matching the four locales already shipped in the app's own UI. It must be static, self-hosted, and kept separate from the app's runtime code. A prior rollout of a similar portal (two locales) suffered from silent translation drift — non-English content fell out of sync with English and went unnoticed because staleness checks only compared review dates, not actual structure or content. With four locales instead of two, this risk is proportionally larger, so drift must be caught before it reaches readers." (Codeberg issue #89)
 
@@ -117,3 +117,14 @@ A maintainer changes or builds the documentation portal (content, structure, or 
 - "Section heading" for parity-check purposes means Markdown-style headings within a page's content (matching the granularity used in the prior rollout referenced in issue #89).
 - The portal's release-notes section draws from the same information already tracked in the project's existing changelog process, translated into the four supported locales.
 - Unlike user guide (5 named sub-pages), the initial troubleshooting scope is a single consolidated page, not a category expected to grow multiple sub-pages at launch; splitting it into topic-specific pages is a future addition subject to the same locale-parity discipline as any other page.
+
+## Known deviations
+
+Verified against the code on 2026-12-09. The behaviour above is implemented; these points differ from the original wording.
+
+- **CI host and required check**: the repo moved from Codeberg/Forgejo to GitHub, so the workflow is `.github/workflows/docs-portal.yml` (path filter `docs-portal/**`, steps: typecheck, lint, parity, build). Its `build-and-check` job is deliberately **not** a required status check on `main`: a required check that never reports on non-docs PRs would block every other merge (see `docs/DEVELOPMENT.md`). FR-010 is met by the job running on docs PRs, not by a merge gate; look at its result before merging a portal change.
+- **FR-014**: `make docs` installs dependencies and starts the dev server only (`localhost:7876`). The static build is `cd docs-portal && npm run docs:build`, and the `docs` service in `docker-compose.yml` serves the built site on 7876. `make build` does not build the portal.
+- **FR-015**: the release-notes page is a hand-curated, per-release highlights summary in four locales. It is not generated from `docs/CHANGELOG.md`, and it points readers to that file for the full history.
+- **Content set**: the shipped set is larger than the initial list in FR-002: user-guide pages for prompt management, categories, tags, placeholders, pagination, import/export and skills, plus a "Developer / API" category (`developer-api/`). Troubleshooting is a single `troubleshooting/index.md`. The parity check currently covers 22 pages in each of fr, de and es, with 0 exemptions.
+- **Parity script details**: it skips any file or folder whose name starts with `_` (for example `_template.md`), and counts every line starting with `##` or `###`, including such lines inside code fences.
+- **Runtime**: Node.js >=26 (`.nvmrc`, `docs-portal/package.json` engines), not 18/20.

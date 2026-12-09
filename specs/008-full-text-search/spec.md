@@ -4,7 +4,7 @@
 
 **Created**: 2026-08-04
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Replace `ilike '%term%'` scans with real full-text search — relevance ranking and result snippets/highlighting; keep substring matching as a fallback. Native full-text search in both backends means zero new dependencies. Carried from ROADMAP 2026 #3 (issue #15)."
 
@@ -143,3 +143,10 @@ Certain searches — case-sensitive matching, or queries the full-text engine ca
 - Quoted-phrase support is limited to matching a contiguous sequence of words; advanced boolean operators (AND/OR/NOT syntax) are out of scope for this feature.
 - Highlighting is applied through the existing safe text-rendering path so that snippet output cannot introduce unsafe content.
 - Stemming/language-specific behavior follows each backend's default full-text configuration; no custom multilingual tuning is in scope for this version.
+
+## Known deviations
+
+- **Case-sensitive mode (1.19.0, #142)**: FR-009 and User Story 4 scenario 1 say case-sensitive queries use substring matching. Now `case_sensitive` only controls capitalization over the full-text match (whole words, no snippet). Substring matching is the separate opt-in `partial` parameter (no ranking or snippet).
+- **Explicit sort (FR-004, User Story 1 scenario 3)**: no sort option exists in the API or the UI, so there is no "explicit sort overrides ranking" behavior. The only override is `ranked=false`, which orders by `updated_at desc`.
+- **Response shape**: the pagination fields are the flat envelope from spec 005, not a nested `pagination` object (the contract is corrected).
+- **Visibility and trash**: results are scoped to what the caller may see (specs 005 and 007) and exclude trashed items (spec 013); the original spec predates both.

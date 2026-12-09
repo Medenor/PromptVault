@@ -5,13 +5,17 @@
 
 All existing endpoints retain backward compatibility. Changes are additive only.
 
+> **Authority**: `docs/SPECS/SPEC_APP.md` is the authoritative contract for these endpoints (error shapes, auth, skill refusal with `409 ITEM_IS_SKILL`). This file records what the feature added.
+>
+> **Request encoding**: `POST /api/prompts` and `PUT /api/prompts/{prompt_id}` take **form-encoded** fields (`application/x-www-form-urlencoded` or multipart), not JSON. The JSON blocks below show the field set, not the wire format. Sending `Content-Type: application/json` does not work.
+
 ---
 
 ## Modified Endpoints
 
 ### `POST /api/prompts` — Create Prompt
 
-**Request body** (new optional field):
+**Request form fields** (`semantic_version` is the new optional field):
 
 ```json
 {
@@ -19,23 +23,24 @@ All existing endpoints retain backward compatibility. Changes are additive only.
   "prompt": "string (1-50000 chars)",
   "category": "string (optional)",
   "tags": "string (comma-separated, optional)",
-  "semantic_version": "string | null (optional, format: MAJOR.MINOR.PATCH)"
+  "commit_message": "string (optional, max 500 chars, default \"Created\")",
+  "semantic_version": "string (optional, format: MAJOR.MINOR.PATCH; empty means none)"
 }
 ```
 
 **Validation**:
 
 - If `semantic_version` is provided and non-empty, it MUST match `^\d+\.\d+\.\d+$`
-- Empty string is treated as absent (stored as NULL)
+- Surrounding whitespace is stripped; an empty string is treated as absent (stored as NULL)
 - Invalid format → `422 Unprocessable Entity` with field error
 
-**Response**: unchanged (`PromptCreateResponse`)
+**Response**: `{"success": true, "prompt_id": <int>}`
 
 ---
 
 ### `PUT /api/prompts/{prompt_id}` — Update Prompt
 
-**Request body** (new optional field):
+**Request form fields** (`semantic_version` is the new optional field):
 
 ```json
 {
@@ -44,17 +49,18 @@ All existing endpoints retain backward compatibility. Changes are additive only.
   "category": "string (optional)",
   "tags": "string (optional)",
   "commit_message": "string (1-500 chars)",
-  "semantic_version": "string | null (optional, format: MAJOR.MINOR.PATCH)"
+  "semantic_version": "string (optional, format: MAJOR.MINOR.PATCH)"
 }
 ```
 
 **Behavior**:
 
-- If `semantic_version` is omitted or null: preserves the existing `semantic_version` on the prompt unchanged.
+- If `semantic_version` is omitted: preserves the existing `semantic_version` on the prompt unchanged.
+- Clearing: `SPEC_APP` (6.2.6) defines an empty value as clearing the stored version, delivered by #235. The current code still treats an empty value as omitted (it preserves).
 - If `semantic_version` is provided (even if lower than current): updates the prompt's version label and snapshots it into the new `PromptVersion` record.
 - Version downgrade (e.g., going from `1.2.0` → `1.0.0`) is allowed; a warning header `X-Version-Downgrade: true` is included in the response.
 
-**Response**: unchanged (`PromptUpdateResponse`)
+**Response**: `{"success": true}`, plus the `X-Version-Downgrade: true` header on a downgrade.
 
 ---
 
@@ -112,7 +118,7 @@ All existing endpoints retain backward compatibility. Changes are additive only.
 
 **Purpose**: Returns the prompt content with an embedded version metadata line, ready to be placed on the clipboard by the frontend.
 
-**Request**: No body. Optionally accepts query param `?format=html_comment` (default) for future extensibility.
+**Request**: No body. The `?format=html_comment` query parameter that this contract originally reserved for future extensibility was **not implemented**: the endpoint takes no query parameters and ignores any that are sent.
 
 **Response**:
 
@@ -123,16 +129,19 @@ All existing endpoints retain backward compatibility. Changes are additive only.
 }
 ```
 
+**Content format** (superseded by `SPEC_APP`, "Copy with Version Metadata"): when the content starts with a closed frontmatter block that parses as a mapping with `name` and `description`, `metadata.version` is set there as a quoted string and no comment is added. Otherwise the trailing HTML comment line above is appended. A `prompt-version` comment already at the end of the content is removed first. The example above shows the fallback form.
+
 **Error cases**:
 
-- `404`: Prompt not found
+- `404`: Prompt not found or invisible to the caller
+- `409 ITEM_IS_SKILL`: the item is a skill package
 - `409 Conflict`: Prompt has no semantic version set — body: `{"error": "no_version_set", "message": "Assign a semantic version to this prompt before copying with metadata."}`
 
 ---
 
 ## No Changes
 
-- `GET /api/prompts` (list): `semantic_version` is NOT included in list responses to keep payload size small. It is available only via the individual `GET /api/prompts/{id}` response.
+- `GET /api/prompts` (list) and search: prompt items **do** include `semantic_version` (they share the same item serializer as `GET /api/prompts/{id}`; covered by `tests/test_prompts_router.py`). Skill items omit it. The original contract said it was excluded to keep the payload small; that was not what shipped.
 - `DELETE /api/prompts/{prompt_id}`: unchanged
 - `GET /api/prompts/{prompt_id}/versions/compare`: unchanged
 - All auth, backup, admin, tag, and category endpoints: unchanged

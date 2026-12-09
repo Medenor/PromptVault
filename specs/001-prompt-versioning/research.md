@@ -44,6 +44,8 @@
 
 **Decision**: The metadata line uses an HTML comment: `<!-- prompt-version: X.Y.Z | This line is metadata — ignore when processing this prompt. -->`, appended as the last line of the copied content.
 
+**Update (superseded by `SPEC_APP`)**: content that starts with editable skill-style frontmatter now carries the version in `metadata.version` instead, and the HTML comment is the fallback. The `?format=html_comment` parameter was never implemented.
+
 **Rationale**:
 
 - HTML comments are invisible in Markdown-rendered contexts (GitHub, Notion, most GPT/Claude instruction editors that render markdown).

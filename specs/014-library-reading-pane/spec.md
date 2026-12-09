@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-08
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: [GitHub issue #151](https://github.com/Medenor/PromptVault/issues/151), structural change 1 of the UX/UI critique of 2026-11-28 (Nielsen score 22/40), answering the P1 finding "a prompt has no home".
 
@@ -272,3 +272,11 @@ Skills appear in the list beside prompts, marked as skills. Opening a skill row 
 - **Pagination**: list virtualisation stays out of scope (#54). This feature only requires that today's Load More and pagination keep working with the pane.
 - **No data changes**: no new stored data. The feature uses existing item data and access rules.
 - **Trash**: delete, Trash and Undo behave as in feature 013.
+
+## Known deviations
+
+Verified against the code on 2026-12-09.
+
+- **Return-path allow-list**: `src/web/return_path.py` and `src/web/static/ts/utils/return-path.ts` hold the same two patterns, `^/(favorites|shared|skills)?$` and `^/((favorites|shared)/)?prompts/[1-9][0-9]{0,17}$`, matched in full against the value as received. Neither side decodes a second time (the query parser has already decoded once), so encoded variants of other sites and non-library paths fall back to `/`. Both are tested against the shared fixture `tests/fixtures/return_paths.json`. The allow-list matches FR-022a.
+- **Log out does not carry `next`**: `utils/auth-nav.ts` sends the user to plain `/auth/login` after logout. Only the 401 redirects in `utils/api.ts`, `app/index.ts` and `utils/secondary-nav.ts` pass `next`. An already signed-in visitor who opens `/auth/login?next=<allowed path>` is redirected to that path.
+- **Locale key parity**: the two plural keys added here, `library.pane.promptLength` and `library.row.moreTags`, have a `_many` form in `fr.json` and `es.json` only (English and German use `_one` and `_other`). All four locales translate every string (FR-040), but `fr` and `es` hold five more keys than `en` and `de` in total; see 012 Known deviations.

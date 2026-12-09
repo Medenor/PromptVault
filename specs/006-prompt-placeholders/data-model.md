@@ -18,13 +18,13 @@ Represents one distinct placeholder found in a prompt's current content.
 
 ## PlaceholderValueSet
 
-The transient collection of values a user types into the modal form during one copy interaction.
+The transient collection of values a user types into the inline placeholder form of the reading pane for the selected prompt.
 
 | Field    | Type                  | Notes                                                                                                                                                   |
 | -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `values` | `Map<string, string>` | Keyed by `PlaceholderToken.raw`. Only tokens the user actually filled in appear as keys (FR-007 relies on "absent from map" meaning "leave unchanged"). |
 
-**Lifecycle**: Created when the modal opens, discarded when the modal closes (on cancel) or immediately after the copy action completes. Never persisted, never sent to the backend, never attached to `promptCache` (per spec Assumptions: no cross-session persistence of last-used values).
+**Lifecycle**: Created when the prompt is shown in the reading pane and discarded when the selection changes. Copying does not clear it. Never persisted, never sent to the backend, never attached to `promptCache` (per spec Assumptions: no cross-session persistence of last-used values).
 
 ## Relationships
 

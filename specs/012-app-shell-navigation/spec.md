@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "GitHub issue #150 — feat: App shell with persistent navigation. One shell on every page, admin included: primary navigation (Library, Favorites, Shared with me, Skills) as URL-addressable views of the library, a settings group (Organize, Import/Export, Backups, Profile, Admin for admins), an account menu (language, profile, log out), 'New' as the single primary action, real links with a non-colour current-location indicator, a drawer on mobile, and no more 'Back to main menu' links."
 
@@ -51,7 +51,7 @@ A signed-in user opens any page (the library, a settings page or an admin page) 
 
 1. **Given** a signed-in user on any page, including admin and settings pages, **When** the page loads, **Then** the page shows the same shell: the same primary navigation, settings group and account menu, in the same positions.
 2. **Given** the user is on a settings page, **When** they choose "Library" in the primary navigation, **Then** they arrive at the library without using a back link.
-3. **Given** any page, **When** the user looks for "Back to main menu", **Then** no such link exists on any page.
+3. **Given** any signed-in page, **When** the user looks for "Back to main menu", **Then** no such link exists on any page.
 4. **Given** an admin user, **When** they open an admin page, **Then** the header is the shared shell, not a separate "PromptVault Admin" header, and the page still makes clear that it is an admin area.
 5. **Given** "New" is available to the user, **When** they view the shell, **Then** "New" appears as the single, most prominent action and no other header item competes with it.
 
@@ -181,7 +181,7 @@ Every new or changed label (navigation items, settings group, account menu, draw
 - **FR-001**: Every page of the signed-in application, including settings and admin pages, MUST render the same shell: a shared header with primary navigation, settings group and account menu. Pages shown to signed-out visitors (sign-in, registration, two-factor and password pages) are excluded: they keep a minimal frame with no navigation, and MUST NOT show an empty or partial shell. When authentication is disabled, the application pages render the shell as usual.
 - **FR-002**: The separate "PromptVault Admin" header MUST be removed. Admin pages MUST use the shared shell and MUST still make clear to the user that they are in the admin area.
 - **FR-002a**: Within the admin area, a secondary navigation for the admin pages (for example users and sessions) MUST appear under the shared shell. It MUST use real links, the same current-page semantics and non-colour cue as the primary navigation (FR-018, FR-019), and an accessible name that distinguishes it from the primary navigation. In the mobile drawer, the admin pages appear under the Admin entry.
-- **FR-003**: All "Back to main menu" links MUST be removed from every page.
+- **FR-003**: All "Back to main menu" links MUST be removed from every signed-in page. (The four signed-out pages still render one in their mobile drawer: see Known deviations.)
 - **FR-004**: "New" MUST remain the single, visually primary action in the shell. No other shell item may use the same emphasis.
 - **FR-005**: The shell MUST NOT hold more than the primary navigation items, one settings group entry point, one account menu entry point and the "New" action as top-level controls. This replaces the current eight equal-weight buttons.
 
@@ -279,3 +279,13 @@ None. The three layout questions were settled by the approved mockup (2026-12-04
 - Documentation and any external link move to the foot of the Settings menu as an external link.
 - The admin secondary navigation is a band under the shared bar (FR-002a).
 - Shipped deviation: the labelled bar (brand name, Settings and Account labels) shows from 1280 px; from 768 to 1279 px the bar is icon-only, with the labels kept as screen-reader text (research R10).
+
+## Known deviations
+
+Verified against the code on 2026-12-09.
+
+- **"Back to Main" on signed-out pages**: `src/web/templates/macros/mobile_drawer.html` (`minimal_drawer(back_url='/')`) still renders a "Back to Main" button (`data-i18n="nav.backToMain"`) in the mobile-only (`md:hidden`) drawer of the four signed-out pages: `auth/login.html`, `auth/register.html`, `auth/forgot-password.html` and `auth/reset_password.html`. No signed-in page renders it (`tests/integration/test_shell_markup.py` and `tests/unit/web/test_app_shell_macro.py` assert this), so FR-003 holds for the shell but not for the whole application. The button goes to `/`, which sends a signed-out visitor back to sign-in, so it looks like a leftover rather than a design decision. The key `nav.backToMain` therefore still exists in all four locale files, although the contract listed it as removed.
+- **Settings menu has a Trash entry** (added by 013): `/?open=trash` sits under Organize in the Settings menu and the drawer. Categories and Tags links are shown to editors and admins only (security fix in 1.19.0).
+- **Sign-in redirect keeps the target**: a signed-out request to a library address redirects to `/auth/login?next=<path>` when the path is an allowed return path (014), not always to plain `/auth/login`. `/` still redirects to `/auth/login`.
+- **More library addresses** (014): `/prompts/{ref}`, `/favorites/prompts/{ref}` and `/shared/prompts/{ref}` also render the library with `data-library-view` and a selected prompt.
+- **Locale key parity**: `en.json` and `de.json` hold the same 1,029 keys. `fr.json` and `es.json` hold 1,034: five extra plural keys with the `_many` suffix (`library.pane.promptLength_many`, `library.row.moreTags_many`, `search.resultsCountWithTotal_many`, `search.resultsCount_many`, `views.resultCount_many`), because French and Spanish have a CLDR `many` plural category that English and German lack. `locale-parity.test.ts` checks that every template key resolves in each locale and that each locale defines every plural category its `Intl.PluralRules` reports for the two `search.*` counts. It does not require identical key sets, and it does not cover the `views.resultCount` and `library.*` plurals. The shell's own keys are complete in all four locales.

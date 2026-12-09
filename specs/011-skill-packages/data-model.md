@@ -29,6 +29,7 @@ Existing columns, as used by a skill:
 | `user_id` | The user who imported the skill. In anonymous mode, the default user. |
 | `legacy_public` | Always `false` for skills |
 | `semantic_version` | Always null for skills |
+| `trashed_at` *(added by 013)* | Null while active; set while the skill is in Trash |
 | `versions`, `branches`, `shares` | Always empty for skills (guarded, see research.md Decision 7) |
 
 ## New table: `skill_packages` (one row per skill)
@@ -67,7 +68,7 @@ Existing columns, as used by a skill:
 2. `skill_packages.file_count = COUNT(skill_files)` and `total_bytes = SUM(size)`. Both are updated in the same transaction as the files.
 3. Import inserts the `prompts`, `skill_packages` and `skill_files` rows in one transaction (FR-010).
 4. Replacement, in one transaction (FR-022): delete the old `skill_files` rows, insert the new ones, update `skill_packages`, and set `prompts.prompt` to the new `SKILL.md` text. `prompts.title`, `note`, `favorite`, `category_id` and tags are left unchanged.
-5. Delete: removing the `prompts` row cascades to `skill_packages` and `skill_files` (FR-023).
+5. Delete (amended by 013): a delete sets `prompts.trashed_at` and keeps `skill_packages` and `skill_files`. Only permanent deletion or the 30-day purge removes the `prompts` row, which then cascades to `skill_packages` and `skill_files`.
 
 ## Lifecycle
 
@@ -79,7 +80,9 @@ stateDiagram-v2
   Validating --> Stored: one transaction commits
   Stored --> Stored: edit metadata (PATCH)
   Stored --> Validating: upload replacement zip
-  Stored --> [*]: delete (cascade)
+  Stored --> Trashed: delete (013)
+  Trashed --> Stored: restore / undo
+  Trashed --> [*]: permanent delete or purge (cascade)
 ```
 
 A rejected replacement leaves the skill in its previous `Stored` state, unchanged (FR-022, Story 4 scenario 5).

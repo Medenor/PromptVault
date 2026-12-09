@@ -67,7 +67,7 @@ Admin-configured per-role enforcement (FR-014).
 | `updated_at` | `DateTime(timezone=True)` | |
 | `updated_by_user_id` | `String(36)` FK → `users.id`, nullable | Admin who last changed the policy (audit trail) |
 
-**Lifecycle**: Rows are upserted by admin policy updates; absence of a row for a role is equivalent to `required=False`. Checked at login for users without `totp_enabled` (FR-015).
+**Lifecycle**: Rows are upserted by admin policy updates; absence of a row for a role is equivalent to `required=False`. Checked at login for users without `totp_enabled` (FR-015: the login response carries `enrollment_required`) and on every authenticated request (a `403` with `X-TOTP-Enrollment-Required: true` outside a small allowlist of enrollment paths).
 
 ## Relationships
 

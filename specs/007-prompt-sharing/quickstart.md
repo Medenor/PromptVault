@@ -45,15 +45,15 @@ DATABASE_URL=postgresql://... alembic upgrade head
 
 ## 3. Manual two-user walkthrough (US1 + US2 + US3)
 
-Setup: `AUTH_ENABLED=true python run_web.py`, two accounts `alice` and `bob` (create via registration or admin panel).
+Setup: `AUTH_ENABLED=true make dev`, two accounts `alice` and `bob` (create via registration or admin panel).
 
-1. **Grant (US1)**: As `bob`, open a prompt card → Share. Type `al` in the picker → `alice` suggested. Grant `read`. Modal lists alice/read. *Expected*: 201; audit line `prompt.share.granted` in `data/logs/audit.log` with actor=bob, grantee=alice.
+1. **Grant (US1)**: As `bob`, select a prompt in the library and choose Share from the reading pane's actions menu. Type `al` in the picker → `alice` suggested. Grant `read`. Modal lists alice/read. *Expected*: 201; audit line `prompt.share.granted` in `data/logs/audit.log` with actor=bob, grantee=alice.
 2. **Recipient view (US2)**: As `alice`: the prompt appears in the list with a "Shared" badge; "Shared with me" filter shows only it; opening it works; no edit/delete/share controls; direct `PUT /api/prompts/{id}` → 403. Version history opens; revert attempt → 403.
 3. **Upgrade to edit (US1 sc.4)**: As `bob`, grant alice `edit`. *Expected*: 200 (update, not duplicate); alice can now edit content/category/tags (creates a version attributed to alice) and revert, but favorite toggle and delete still 403/absent.
 4. **Visibility scoping**: Third user `carol` sees neither bob's prompt in her list nor via direct URL (*404*). Admin sees everything.
 5. **No enumeration (SC-006)**: As `bob`, grant to `nonexistent-user` and to an email with no account. *Expected*: identical generic 400 bodies.
 6. **Revoke (US3)**: As `bob`, open Share modal → revoke alice. *Expected*: grant gone from list; alice's next list load no longer shows the prompt; direct access 404; audit `prompt.share.revoked`.
-7. **Cascade (FR-014)**: As `bob`, share a prompt with alice, then delete the prompt. *Expected*: no orphan rows in `prompt_shares` (verify via test or `sqlite3 data/prompts.db 'select count(*) from prompt_shares where prompt_id=...'`).
+7. **Cascade (FR-014)**: As `bob`, share a prompt with alice, delete the prompt (it moves to Trash; its grants are kept so Undo or Restore brings them back, spec 013), then permanently delete it from Trash. *Expected*: after the permanent delete, no orphan rows in `prompt_shares` (verify via test or `sqlite3 data/prompts.db 'select count(*) from prompt_shares where prompt_id=...'`).
 8. **i18n (FR-015)**: Switch language to fr/es/de — share modal, badge, and filter chip are translated (no raw keys).
 9. **Anonymous mode**: Restart with `AUTH_ENABLED=false`. *Expected*: no share controls in UI; `POST /api/prompts/{id}/shares` → 404; listing shows all prompts (legacy behavior).
 
@@ -64,7 +64,7 @@ Setup: `AUTH_ENABLED=true python run_web.py`, two accounts `alice` and `bob` (cr
 for i in $(seq 1 25); do curl -s -o /dev/null -w "%{http_code} " -X POST \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"identifier":"alice","permission":"read"}' \
-  http://localhost:8003/api/prompts/1/shares; done
+  http://localhost:7870/api/prompts/1/shares; done
 ```
 
 ## 5. Performance sanity (SC-004, advisory)

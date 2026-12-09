@@ -47,9 +47,10 @@ No columns are added to `prompts` on SQLite. On Postgres, one **generated** colu
 | Field | Type | Meaning |
 |-------|------|---------|
 | `query` | `str \| None` | raw user text; may include `"quoted phrases"` |
-| `case_sensitive` | `bool` | when true → substring fallback path (FR-009) |
-| `ranked` | `bool` (default `true`) | relevance ordering unless an explicit sort is chosen (FR-004) |
-| plus existing | `category`, `tags`, `favorite`, `limit`, `offset` | unchanged filters |
+| `case_sensitive` | `bool` | when true → index hits narrowed to whole words with the same capitalization (changed in 1.19.0; was a substring fallback, FR-009) |
+| `partial` | `bool` (default `false`) | added in 1.19.0: literal substring match, no ranking or snippet |
+| `ranked` | `bool` (default `true`) | relevance ordering; `false` orders by `updated_at desc` (FR-004; no explicit sort option exists) |
+| plus existing | `category`, `tags`, `favorite`, `limit`, `offset` | unchanged filters; `visible_to_user_id`, `shared_only` and `item_type` were added by specs 007 and 011 |
 
 **Sanitization** (`sanitize_fts_query`): strips operator-only tokens; extracts quoted phrases; joins remaining bare terms with **OR** (not AND) so partial multi-word matches are included and ranked below all-word matches (FR-003); yields a safe query object or signals "empty → fallback" (FR-010/FR-011).
 
@@ -67,5 +68,6 @@ Rank is used for ordering only and is **not** exposed in the response (implement
 
 - `count()` MUST build the **same** FTS predicate as `search()` so totals match the ranked list (FR-008).
 - Ranked ordering MUST include a deterministic tiebreaker (`id`) so OFFSET/LIMIT pagination never duplicates or skips a row (FR-014).
-- Case-sensitive fallback filtering MUST be applied in the SQL predicate **before** `OFFSET`/`LIMIT`, not in Python after the page is fetched, so `count()` and the returned page stay consistent under case-sensitive mode (FR-014).
+- Case-sensitive narrowing MUST be applied before `OFFSET`/`LIMIT`, so `count()` and the returned page stay consistent under case-sensitive mode (FR-014). The shipped code narrows the full set of index hits in Python and then slices the page, with the total taken from the narrowed set.
+- Trashed prompts (`trashed_at IS NOT NULL`, spec 013) are excluded from both FTS structures' results.
 - The frontend MUST convert `[[MATCH]]`/`[[/MATCH]]` to `<mark>` **only after** `escapeHtml()` on the whole string (FR-007/SC-006).

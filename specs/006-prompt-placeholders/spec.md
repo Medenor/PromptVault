@@ -4,7 +4,7 @@
 
 **Created**: 2026-07-15
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Add dynamic placeholder support to prompts. Users can write placeholders in prompt content using square-bracket syntax like [DURATION] or [TYPE OF PRESENTATION] (curly-brace {DURATION} syntax also supported). When viewing/using a prompt containing placeholders, PromptVault auto-detects them and shows a form with an input field per unique placeholder. The user fills in values, and when copying the prompt, all placeholder tokens are replaced with the user-provided values in the copied text, preserving the rest of the prompt formatting. Placeholders must integrate with existing prompt versioning, search, filtering, and export features without breaking them."
 
@@ -119,3 +119,9 @@ A user edits a prompt's content (adding, removing, or renaming placeholders), vi
 - Placeholder detection and substitution are a client-facing/use-time concern only — no schema changes to how prompt content is stored are required, since the raw text (including tokens) is exactly what's already persisted today.
 - Nested or nested-looking placeholders (a bracket/brace inside another) are not supported; such content is left untouched as plain text rather than erroring.
 - This spec does not require persisting the last-used placeholder values across sessions; each time a user opens a prompt for use, the form starts blank. Persisting recent values per prompt is a reasonable future enhancement but not required here.
+
+## Known deviations
+
+- **Fill-in surface superseded by spec 014 (`specs/014-library-reading-pane`)**: the Copy-click modal described in User Story 1, FR-003, FR-008 and the Clarifications no longer exists. The library card grid and the placeholder dialog were removed (014 FR-039). The placeholder form is now an inline "Fill in placeholders" panel in the reading pane, shown as soon as a prompt with placeholders is selected. Copy acts immediately on the current values: there is no confirm or cancel step, and Copy with blank fields still copies the raw content (FR-007, FR-008 outcome unchanged). The values stay transient and are cleared when the selection changes.
+- Detection and substitution (FR-001, FR-002, FR-006, FR-007, FR-013), the version-history exclusion (FR-004a) and the no-change guarantees for versioning, search and export (FR-010 to FR-012) are implemented as specified in `src/web/static/ts/utils/placeholders.ts`.
+- `research.md`, `plan.md` and `tasks.md` describe the original modal and `app.ts` implementation and are kept as a historical record.

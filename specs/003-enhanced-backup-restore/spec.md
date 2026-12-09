@@ -4,7 +4,7 @@
 
 **Created**: 2026-07-07
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Extend the existing backup system with scheduled automatic backups, cloud storage integration (S3, Google Drive, Dropbox), incremental backups, backup verification, restore preview, and backup encryption for enhanced data protection and disaster recovery."
 
@@ -198,6 +198,20 @@ An administrator views a monitoring dashboard showing backup history, success/fa
 - Email notification support is out of scope for v1; in-app notifications are the initial delivery mechanism (FR-026 minimum).
 - Point-in-time recovery (PITR) is out of scope for v1 and noted as a future enhancement.
 - Backup migration between storage providers is out of scope for v1.
+
+## Known Deviations
+
+The authoritative contract is `docs/SPECS/SPEC_APP.md` section 6.2.8. The feature is shipped, with these gaps and differences:
+
+- **FR-027 download (US: export)**: no download route and no UI action exist. `GET /api/backups/{id}` and `GET /api/backups/{id}/download` in `contracts/backup-api.md` are the target and are tracked as #238.
+- **FR-025 quota**: the quota is hard-coded to 10 GiB in `backup_audit_service.py`, not configurable ("configured quota limit"). #238 plans to make it configurable.
+- **FR-005, FR-006 incremental backups**: not delivered. No code writes `delta_payload` or `parent_backup_id`; the API creates only `full` backups, and `backup_kind` is only a recorded value (scheduled runs record the schedule frequency).
+- **FR-013 cloud providers**: only S3-compatible providers are accepted. Google Drive and Dropbox are rejected as unsupported.
+- **FR-022 filtering**: the list API filters by tag, kind and date range; there is no size filter, and the backup page has no filter controls.
+- **FR-026 notifications**: no in-app notification mechanism was found; outcomes show in the monitoring dashboard and the audit log.
+- **Scheduled encryption**: scheduled backups cannot be encrypted (the passphrase is never stored); `encrypt_scheduled_backups: true` is refused with `422`.
+- **Create and restore contracts**: `POST /api/backups` is form-encoded with a `name` field and returns `{"success": true, "backup_id"}`; a full restore returns `{"success": true}`; there is no `409` for concurrent manual backups or restores. See `contracts/backup-api.md`.
+- **Read access**: read endpoints are open to any authenticated user; FR-029 (admin only) holds for create, restore and configuration.
 - The backup diff viewer compares prompt-level changes (title, content, tags) — not binary file diffs.
 - All authentication and access control follow existing patterns (Constitution §III — JWT ES256, `AUTH_ENABLED` flag).
 - Tests must be written alongside implementation and coverage must meet the ≥ 85% threshold (Constitution §II).

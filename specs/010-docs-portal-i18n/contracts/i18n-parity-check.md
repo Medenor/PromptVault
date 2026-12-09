@@ -5,9 +5,9 @@ The only interface this feature exposes to another system (CI) is the i18n struc
 ## Invocation
 
 ```bash
-npm run docs:check-parity
-# or directly:
-node docs-portal/scripts/check-i18n-parity.ts
+cd docs-portal && npm run docs:check-parity
+# or directly (the script is TypeScript, run through tsx):
+cd docs-portal && npx tsx scripts/check-i18n-parity.ts
 ```
 
 ## Inputs
@@ -15,6 +15,8 @@ node docs-portal/scripts/check-i18n-parity.ts
 - Reads `docs-portal/docs/**/*.md` (English, authoritative tree).
 - Reads `docs-portal/i18n/{fr,de,es}/docusaurus-plugin-content-docs/current/**/*.md` (mirrored trees).
 - Reads each Markdown file's frontmatter for `translation_exempt: true`/`false` (default `false`).
+- Skips any file or folder whose name starts with `_` (for example `_template.md`).
+- Counts every line that starts with `##` or `###` as a section heading, including such lines inside code fences.
 - No network access, no environment variables required.
 
 ## Output
@@ -30,7 +32,7 @@ node docs-portal/scripts/check-i18n-parity.ts
 - stdout/stderr: one line per finding, machine-parseable and human-readable, in this shape:
 
   ```text
-  [fr] MISSING: docs/troubleshooting/common-errors.md has no i18n/fr counterpart
+  [fr] MISSING: docs/user-guide/skills.md has no i18n/fr counterpart
   [de] HEADING_MISMATCH: docs/user-guide/backups.md — en has 5 sections (##/###), de has 3
   [es] HEADING_MISMATCH: docs/user-guide/search.md — en has 4 sections (##/###), es has 6 (extra/untranslated content, not just missing)
   ```
@@ -44,9 +46,9 @@ node docs-portal/scripts/check-i18n-parity.ts
 1. **Deterministic**: given the same file tree, always produces the same findings (no flakiness, no network calls, no timestamps compared).
 2. **Complete enumeration**: does not stop at the first failure — reports every missing page and every heading-count mismatch across all three non-English locales in a single run, so a maintainer can fix everything before re-running (this is the direct fix for the prior project's failure mode, where the checker never even opened the non-English tree).
 3. **Exemption-aware**: a page with `translation_exempt: true` produces zero findings for that page, in any locale, and is not silently miscounted as "passing" — it's excluded from the denominator entirely.
-4. **CI-friendly**: non-zero exit code on any finding, so `docs-portal.yml` can gate merges on this command's result without additional parsing (FR-010).
+4. **CI-friendly**: non-zero exit code on any finding, so `docs-portal.yml` can fail on this command's result without additional parsing (FR-010).
 
 ## Consumers
 
-- `.forgejo/workflows/docs-portal.yml` — runs this as a required step before the Docusaurus build step, blocking merge on failure (once configured as a required status check per tasks.md T029a).
+- `.github/workflows/docs-portal.yml` — runs this as a step before the Docusaurus build step and fails the job on any finding. The job is not a required status check on `main` (the path filter means it never reports on non-docs PRs), so it informs the merge decision rather than blocking it; see spec.md Known deviations.
 - Local development — a maintainer translating a page runs the same command manually to self-check before opening a PR.
