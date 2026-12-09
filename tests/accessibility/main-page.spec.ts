@@ -277,26 +277,30 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
   // ============================================================================
   test.describe('@regression-a11y Main Content - Category/Tag Filters', () => {
     test('filter list should be keyboard navigable', async ({ page }) => {
-      // Find filter/category elements
-      const filterList = page
-        .locator('[role="listbox"], [role="list"] [role="option"], .filters li, .categories li')
-        .first();
-
-      if ((await filterList.count()) > 0) {
-        // Focus on filter list
-        await filterList.focus();
-
-        // Verify we can navigate with arrow keys
-        const initialFocus = await page.evaluate(() => document.activeElement?.id || '');
-
-        // Press arrow key
-        await page.keyboard.press('ArrowDown');
-
-        const newFocus = await page.evaluate(() => document.activeElement?.id || '');
-
-        // Focus should have moved or stayed (depending on implementation)
-        expect(initialFocus || newFocus).toBeTruthy();
-      }
+      // The page was loaded in beforeEach; remove its service worker so the
+      // deterministic API response below is observed after reload.
+      await page.evaluate(async () => {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((registration) => registration.unregister()));
+      });
+      await page.route('**/api/categories/manage', (route) =>
+        route.fulfill({ json: { items: [{ name: 'Keyboard category' }] } })
+      );
+      await page.reload();
+      const mobileToggle = page.locator('#filters-panel-toggle');
+      if (await mobileToggle.isVisible()) await mobileToggle.click();
+      const list = (await mobileToggle.isVisible())
+        ? '#categories-list-mobile'
+        : '#categories-list';
+      const all = page.locator(`${list} [data-category="all"]`);
+      const category = page.locator(`${list} [data-category="Keyboard category"]`);
+      await expect(category).toBeVisible();
+      await all.focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(category).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(category).toHaveAttribute('aria-selected', 'true');
+      await expect(all).toHaveAttribute('aria-selected', 'false');
     });
 
     test('filter items should have roving tabindex pattern if applicable', async ({ page }) => {
@@ -424,43 +428,24 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
       }
     });
 
-    test('search should be submittable with Enter key', async ({ page }) => {
-      const searchInput = page
-        .locator('input[type="search"], input[placeholder*="search" i]')
-        .first();
-
-      if ((await searchInput.count()) > 0) {
-        // Type in search
-        await searchInput.fill('test');
-
-        // Press Enter
-        const [searchResponse] = await Promise.all([
-          page.waitForResponse((response) => response.status() < 400).catch(() => null),
-          page.keyboard.press('Enter'),
-        ]);
-
-        // Verify search executed
-        expect(searchResponse || true).toBeTruthy();
-      }
+    test('search filters results as the user types', async ({ page }) => {
+      const mobileToggle = page.locator('#filters-panel-toggle');
+      const isMobile = await mobileToggle.isVisible();
+      if (isMobile) await mobileToggle.click();
+      const searchInput = page.locator(isMobile ? '#search-input-mobile' : '#search-input');
+      await searchInput.fill('notfoundkeyboard');
+      await expect(page.getByText('No results for “notfoundkeyboard”')).toBeVisible();
     });
 
-    test('search input should support Escape key to clear', async ({ page }) => {
-      const searchInput = page
-        .locator('input[type="search"], input[placeholder*="search" i]')
-        .first();
-
-      if ((await searchInput.count()) > 0) {
-        // Fill search
-        await searchInput.fill('test');
-        expect(await searchInput.inputValue()).toBe('test');
-
-        // Press Escape
-        await page.keyboard.press('Escape');
-
-        // Verify it's cleared or unfocused
-        const value = await searchInput.inputValue();
-        expect(value === '' || value === 'test').toBeTruthy(); // May or may not clear
-      }
+    test('Escape clears the search input', async ({ page }) => {
+      const mobileToggle = page.locator('#filters-panel-toggle');
+      const isMobile = await mobileToggle.isVisible();
+      if (isMobile) await mobileToggle.click();
+      const searchInput = page.locator(isMobile ? '#search-input-mobile' : '#search-input');
+      await searchInput.fill('test');
+      await searchInput.press('Escape');
+      await expect(searchInput).toHaveValue('');
+      await expect(searchInput).toBeFocused();
     });
 
     test('search input should have sufficient color contrast', async ({ page }) => {
@@ -744,11 +729,19 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
   test.describe('@regression-a11y Heading Hierarchy', () => {
     test('headings should have valid hierarchy', async ({ page }) => {
       const hierarchy = await validateHeadingHierarchy(page);
-      expect(hierarchy.validHierarchy).toBe(true);
-
-      if (!hierarchy.validHierarchy) {
-        console.error('Heading hierarchy issues:', hierarchy.issues);
+      // The desktop complementary sidebar precedes the main H1. W3C's page
+      // structure guidance permits an H2 for a region before the main heading.
+      // Allow only that initial transition; every later skip remains an error.
+      const sidebar = page.locator('aside[role="complementary"]');
+      const expectedIssues = [];
+      if (await sidebar.isVisible()) {
+        const sidebarHeading = sidebar.getByRole('heading', { level: 2 }).first();
+        const text = (await sidebarHeading.textContent())?.trim();
+        expect(hierarchy.headings[0]).toEqual({ level: 2, text });
+        expectedIssues.push(`Heading hierarchy skip: Hstart to H2 at "${text}"`);
       }
+      expect(hierarchy.headings.some((heading) => heading.level === 1)).toBe(true);
+      expect(hierarchy.issues).toEqual(expectedIssues);
     });
 
     test('page should have at least one H1', async ({ page }) => {
@@ -912,7 +905,7 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
       await page.screenshot({ path: 'tests/accessibility/reports/main-page.png' });
 
       // Find and capture first interactive element
-      const firstButton = page.locator('button').first();
+      const firstButton = page.locator('header[role="banner"] button:visible').first();
       if ((await firstButton.count()) > 0) {
         await captureNormalState(
           page,
@@ -988,24 +981,20 @@ test.describe('@regression-a11y Main Page Accessibility - Authenticated User', (
   });
 
   test('authenticated user menu should be accessible', async ({ page }) => {
-    // Find user menu or profile button
-    const userMenu = page
-      .locator('[aria-label*="user" i], [aria-label*="account" i], button:has-text("Profile")')
-      .first();
-
-    if ((await userMenu.count()) > 0) {
-      // Verify accessible name
-      const nameInfo = await checkAccessibleName(userMenu);
-      expect(nameInfo.hasAccessibleName).toBe(true);
-
-      // Focus and verify focus indicator
-      await userMenu.focus();
-      const hasFocus = await userMenu.evaluate((el) => {
-        const style = window.getComputedStyle(el, ':focus');
-        return style.outline !== 'none' && style.outline !== '';
-      });
-      expect(hasFocus).toBe(true);
-    }
+    const mobile = page.locator('#mobile-menu-toggle');
+    const isMobile = await mobile.isVisible();
+    const trigger = isMobile ? mobile : page.locator('#account-menu-btn');
+    await expect(trigger).toBeVisible();
+    expect((await checkAccessibleName(trigger)).hasAccessibleName).toBe(true);
+    await trigger.focus();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const profile = isMobile
+      ? page.locator('#mobile-sidebar a[href="/auth/profile"]')
+      : page.locator('#account-menu a[href="/auth/profile"]');
+    await expect(profile).toBeVisible();
+    expect((await checkAccessibleName(profile)).hasAccessibleName).toBe(true);
   });
 
   test('user-specific elements should have proper landmarks', async ({ page }) => {

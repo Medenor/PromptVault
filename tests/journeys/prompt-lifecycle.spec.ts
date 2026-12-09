@@ -25,6 +25,10 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await page.goto('/');
   await page.locator('#new-menu-btn').click();
   await page.locator('#new-prompt-btn').click();
+  const tagsInput = page.locator('#prompt-tags-input');
+  await expect(tagsInput).toHaveAccessibleName(/tags/i);
+  await page.locator('label[for="prompt-tags-input"]').click();
+  await expect(tagsInput).toBeFocused();
   await title.fill(originalTitle);
   await content.fill(originalContent);
   await note.fill(originalNote);

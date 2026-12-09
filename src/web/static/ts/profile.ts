@@ -211,7 +211,9 @@ function setupPasswordToggle(toggleButtonId: string, passwordInputId: string): v
 
   if (toggleButton && passwordInput) {
     toggleButton.addEventListener('click', () => {
-      passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+      const showPassword = passwordInput.type === 'password';
+      passwordInput.type = showPassword ? 'text' : 'password';
+      toggleButton.setAttribute('aria-pressed', String(showPassword));
     });
   }
 }
@@ -656,19 +658,6 @@ function setupChangePasswordForm(): void {
 function initializeProfilePage(): void {
   updateStaticTranslations();
   initSecondaryNav({ component: 'profile', requireAuth: true });
-
-  // Button keyboard activation (Enter and Space keys)
-  // Enables keyboard accessibility for all buttons
-  document.addEventListener('keydown', (e) => {
-    if (document.activeElement instanceof HTMLButtonElement) {
-      const button = document.activeElement;
-      // Enter and Space keys should activate buttons (standard keyboard behavior)
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        button.click();
-      }
-    }
-  });
 
   void loadUserInfo();
   setupChangePasswordForm();

@@ -247,7 +247,7 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
           return focused || hasOutline;
         });
 
-      expect(table.locator('th, td').count()).toBeGreaterThan(0);
+      expect(await table.locator('th, td').count()).toBeGreaterThan(0);
     });
 
     test('table should not create keyboard traps', async ({ authenticatedPage: page }) => {
@@ -469,7 +469,7 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
         // Test contrast on first few headers
         for (let i = 0; i < Math.min(await headers.count(), 3); i++) {
           const header = headers.nth(i);
-          const contrast = await testUIContrast(header);
+          const contrast = await testUIContrast(page, header, 'AA');
           expect(contrast).toBeDefined();
         }
       }
@@ -479,7 +479,7 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
       const cells = page.locator('table tbody td').first();
 
       if ((await cells.count()) > 0) {
-        const contrast = await testUIContrast(cells);
+        const contrast = await testUIContrast(page, cells, 'AA');
         expect(contrast).toBeDefined();
       }
     });
@@ -490,7 +490,7 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
       const buttons = page.locator('button[class*="btn"], button[class*="button"]').first();
 
       if ((await buttons.count()) > 0) {
-        const contrast = await testUIContrast(buttons);
+        const contrast = await testUIContrast(page, buttons, 'AA');
         expect(contrast).toBeDefined();
       }
     });
@@ -499,7 +499,7 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
       const links = page.locator('a[href]').first();
 
       if ((await links.count()) > 0) {
-        const contrast = await testUIContrast(links);
+        const contrast = await testUIContrast(page, links, 'AA');
         expect(contrast).toBeDefined();
       }
     });
@@ -512,7 +512,7 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
         .first();
 
       if ((await badges.count()) > 0) {
-        const contrast = await testUIContrast(badges);
+        const contrast = await testUIContrast(page, badges, 'AA');
         expect(contrast).toBeDefined();
       }
     });
@@ -653,36 +653,15 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
     test('modal should move focus inside and close on Escape', async ({
       authenticatedPage: page,
     }) => {
-      const trigger = page
-        .locator(
-          'button:has-text("Create"), button:has-text("Add"), button[aria-label*="create" i], button[aria-label*="add" i]'
-        )
-        .first();
-
-      if ((await trigger.count()) > 0) {
-        await trigger.focus();
-        await trigger.click();
-
-        await expect.poll(async () => await hasVisibleDialog(page), { timeout: 5000 }).toBe(true);
-        await expect
-          .poll(async () => await focusIsInsideVisibleDialog(page), { timeout: 5000 })
-          .toBe(true);
-
-        await page.keyboard.press('Escape');
-        await expect.poll(async () => await hasVisibleDialog(page), { timeout: 5000 }).toBe(false);
-
-        const focusRecovered = await page.evaluate(() => {
-          const activeElement = document.activeElement;
-          return Boolean(
-            activeElement &&
-            activeElement.tagName !== 'BODY' &&
-            activeElement.tagName !== 'HTML' &&
-            activeElement.matches('button, a, input, select, textarea, [tabindex]')
-          );
-        });
-
-        expect(focusRecovered).toBe(true);
-      }
+      const trigger = page.locator('#add-user-btn');
+      const dialog = page.locator('#create-user-modal');
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator(':focus')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
     });
   });
 
@@ -691,7 +670,11 @@ test.describe('@regression-a11y Admin Users Page Accessibility', () => {
   // ============================================================================
   test.describe('@regression-a11y Visual State Verification', () => {
     test('should capture page in default state', async ({ authenticatedPage: page }) => {
-      await captureNormalState(page, 'tests/accessibility/reports/admin-users-default.png');
+      await captureNormalState(
+        page,
+        page.locator('body'),
+        'tests/accessibility/reports/admin-users-default.png'
+      );
       await expect(page.locator('body')).toBeVisible();
     });
 
@@ -845,11 +828,21 @@ test.describe('@regression-a11y Admin Sessions Page Accessibility', () => {
   // ============================================================================
   test.describe('@regression-a11y Keyboard-Only Workflows', () => {
     test('should navigate sessions table with keyboard', async ({ authenticatedPage: page }) => {
-      const table = page.locator('table').first();
-
-      if ((await table.count()) > 0) {
-        await table.focus();
-        await expect(table).toBeFocused();
+      const actions = page.locator('#sessions-table-body [data-revoke-session-id]');
+      await expect(actions.first()).toBeVisible();
+      await page.locator('#user-filter').focus();
+      // Firefox includes the scrollable table wrapper in its sequential tab order.
+      for (
+        let i = 0;
+        i < 3 && !(await actions.first().evaluate((el) => el === document.activeElement));
+        i++
+      ) {
+        await page.keyboard.press('Tab');
+      }
+      await expect(actions.first()).toBeFocused();
+      if ((await actions.count()) > 1) {
+        await page.keyboard.press('Tab');
+        await expect(actions.nth(1)).toBeFocused();
       }
     });
 
@@ -890,7 +883,7 @@ test.describe('@regression-a11y Admin Sessions Page Accessibility', () => {
       if ((await headers.count()) > 0) {
         for (let i = 0; i < Math.min(await headers.count(), 3); i++) {
           const header = headers.nth(i);
-          const contrast = await testUIContrast(header);
+          const contrast = await testUIContrast(page, header, 'AA');
           expect(contrast).toBeDefined();
         }
       }
@@ -902,7 +895,7 @@ test.describe('@regression-a11y Admin Sessions Page Accessibility', () => {
       const buttons = page.locator('button').first();
 
       if ((await buttons.count()) > 0) {
-        const contrast = await testUIContrast(buttons);
+        const contrast = await testUIContrast(page, buttons, 'AA');
         expect(contrast).toBeDefined();
       }
     });
@@ -911,7 +904,7 @@ test.describe('@regression-a11y Admin Sessions Page Accessibility', () => {
       const status = page.locator('[class*="status"], [class*="badge"]').first();
 
       if ((await status.count()) > 0) {
-        const contrast = await testUIContrast(status);
+        const contrast = await testUIContrast(page, status, 'AA');
         expect(contrast).toBeDefined();
       }
     });
@@ -967,7 +960,11 @@ test.describe('@regression-a11y Admin Sessions Page Accessibility', () => {
   // ============================================================================
   test.describe('@regression-a11y Visual State Verification', () => {
     test('should capture page in default state', async ({ authenticatedPage: page }) => {
-      await captureNormalState(page, 'tests/accessibility/reports/admin-sessions-default.png');
+      await captureNormalState(
+        page,
+        page.locator('body'),
+        'tests/accessibility/reports/admin-sessions-default.png'
+      );
       await expect(page.locator('body')).toBeVisible();
     });
 

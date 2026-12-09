@@ -110,9 +110,10 @@ test.describe('Drawer content', () => {
     const drawer = page.locator('#mobile-sidebar');
     const hrefs = await hrefsOf(page, '#mobile-sidebar a');
     expect(hrefs.slice(0, 4)).toEqual(['/', '/favorites', '/shared', '/skills']);
-    expect(hrefs.slice(4, 9)).toEqual([
+    expect(hrefs.slice(4, 10)).toEqual([
       '/manage-categories',
       '/manage-tags',
+      '/?open=trash',
       '/import-export',
       '/backup-management',
       '/auth/profile',
@@ -221,6 +222,24 @@ test.describe('Drawer keyboard, focus and scroll lock', () => {
     }
   });
 
+  test('Tab reaches the final link and wraps in both directions', async ({ page }) => {
+    await openPage(page, '/');
+    await openDrawer(page);
+
+    const logout = page.locator('#logout-btn-mobile');
+    const docs = page.locator('#mobile-sidebar [data-docs-portal-link]');
+    const close = page.locator('#sidebar-close');
+    await logout.focus();
+    await page.keyboard.press('Tab');
+    await expect(docs).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(docs).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(logout).toBeFocused();
+  });
+
   test('Escape closes the drawer and returns focus to the trigger', async ({ page }) => {
     await openPage(page, '/');
     await openDrawer(page);
@@ -283,6 +302,7 @@ test.describe('Drawer keyboard, focus and scroll lock', () => {
     await openDrawer(page);
 
     await page.setViewportSize({ width: 900, height: 800 });
+    await expect(page.locator('#mobile-sidebar')).toHaveAttribute('inert', '');
     await expect(page.locator('#mobile-sidebar')).toBeHidden();
     await expect(page.locator('nav[aria-label="Primary"]')).toBeVisible();
     const overflow = await page.evaluate(() => getComputedStyle(document.body).overflow);
@@ -379,6 +399,14 @@ test.describe('Focus is never hidden behind a sticky or fixed bar', () => {
       const covered: string[] = [];
       for (let i = 0; i < 60; i += 1) {
         await page.keyboard.press('Tab');
+        // WebKit can apply its focus scroll after the key event returns. Measure
+        // after rendering the resulting scroll, without moving focus ourselves.
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+            )
+        );
         const verdict = await page.evaluate(() => {
           const active = document.activeElement as HTMLElement | null;
           if (!active || active === document.body) return null;

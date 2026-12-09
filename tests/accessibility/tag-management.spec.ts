@@ -946,11 +946,12 @@ test.describe('@regression-a11y Tag Management Page Accessibility Tests', () => 
       const exists = await searchInput.count();
 
       if (exists > 0) {
+        const tabOrder = await extractTabOrder(page);
         // Tab to search input
         await page.keyboard.press('Tab');
 
         // Keep pressing tab until we reach search
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < tabOrder.length; i++) {
           const focused = await page.evaluate(() => document.activeElement?.id || '');
           if (focused === 'tag-search') {
             break;
@@ -1430,16 +1431,25 @@ test.describe('@regression-a11y Tag Management Page Accessibility Tests', () => 
     });
 
     test('Shift+Tab should navigate backwards', async ({ authenticatedPage: page }) => {
-      await page.keyboard.press('Tab');
-      const firstFocus = await page.evaluate(() => document.activeElement?.id || '');
+      const focusSignature = () =>
+        page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el) return '';
+          return [el.tagName, el.id, el.getAttribute('href'), el.getAttribute('name')].join('|');
+        });
 
       await page.keyboard.press('Tab');
-      const secondFocus = await page.evaluate(() => document.activeElement?.id || '');
+      const firstFocus = await focusSignature();
+      expect(firstFocus).not.toBe('');
+
+      await page.keyboard.press('Tab');
+      const secondFocus = await focusSignature();
+      expect(secondFocus).not.toBe(firstFocus);
 
       await page.keyboard.press('Shift+Tab');
-      const backFocus = await page.evaluate(() => document.activeElement?.id || '');
+      const backFocus = await focusSignature();
 
-      expect(backFocus).toBeTruthy();
+      expect(backFocus).toBe(firstFocus);
     });
 
     test('keyboard-only navigation of tag list should work', async ({
@@ -1450,14 +1460,19 @@ test.describe('@regression-a11y Tag Management Page Accessibility Tests', () => 
         return;
       }
 
+      const tabOrder = await extractTabOrder(page);
       // Tab to first checkbox
-      for (let i = 0; i < 10; i++) {
+      let foundCheckbox = false;
+      for (let i = 0; i < tabOrder.length; i++) {
         await page.keyboard.press('Tab');
         const focused = await page.evaluate(() => {
           const el = document.activeElement as HTMLElement;
           return el?.getAttribute('type') === 'checkbox' && el?.closest('tbody') !== null;
         });
-        if (focused) break;
+        if (focused) {
+          foundCheckbox = true;
+          break;
+        }
       }
 
       // Verify we're in the list
@@ -1466,7 +1481,7 @@ test.describe('@regression-a11y Tag Management Page Accessibility Tests', () => 
         return el?.closest('tbody') !== null;
       });
 
-      expect(inList).toBe(true);
+      expect(foundCheckbox && inList).toBe(true);
     });
   });
 
@@ -1561,7 +1576,7 @@ test.describe('@regression-a11y Tag Management Page Accessibility Tests', () => 
   // ============================================================================
   test.describe('@regression-a11y Visual Accessibility Tests', () => {
     test('should capture page in normal state', async ({ authenticatedPage: page }) => {
-      await capturePageWithHighlight(page, 'tests/accessibility/reports/tag-management-normal.png');
+      await page.screenshot({ path: 'tests/accessibility/reports/tag-management-normal.png' });
     });
 
     test('should capture focused form input', async ({ authenticatedPage: page }) => {
@@ -1587,7 +1602,11 @@ test.describe('@regression-a11y Tag Management Page Accessibility Tests', () => 
 
       if (exists > 0) {
         await firstCheckbox.focus();
-        await capturePageWithHighlight(page, 'tests/accessibility/reports/tag-table-focus.png');
+        await capturePageWithHighlight(
+          page,
+          '#tags-table-body',
+          'tests/accessibility/reports/tag-table-focus.png'
+        );
       }
     });
 
@@ -1600,7 +1619,11 @@ test.describe('@regression-a11y Tag Management Page Accessibility Tests', () => 
       // Select first item
       await checkboxes[0].click();
 
-      await capturePageWithHighlight(page, 'tests/accessibility/reports/tag-table-selected.png');
+      await capturePageWithHighlight(
+        page,
+        '#tags-table-body',
+        'tests/accessibility/reports/tag-table-selected.png'
+      );
 
       // Unselect for cleanup
       await checkboxes[0].click();

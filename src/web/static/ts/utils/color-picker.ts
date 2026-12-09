@@ -68,6 +68,9 @@ export class ColorPicker {
   }
 
   private buildEnhancedUI(): void {
+    // Preserve the existing label before replacing the original control.
+    const label = this.colorInput.labels?.[0];
+
     // Clear container
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
     this.container.innerHTML = '';
@@ -92,6 +95,13 @@ export class ColorPicker {
     hexInputWrapper.className = 'flex-1';
 
     this.hexInput = document.createElement('input');
+    this.hexInput.id = `${this.config.colorInputId}-hex`;
+    if (label) {
+      label.id ||= `${this.config.colorInputId}-label`;
+      label.htmlFor = this.hexInput.id;
+      // The original input remains in the DOM to submit the chosen color.
+      this.colorInput.setAttribute('aria-labelledby', label.id);
+    }
     this.hexInput.type = 'text';
     this.hexInput.value = this.currentColor.toUpperCase();
     this.hexInput.placeholder = '#000000';

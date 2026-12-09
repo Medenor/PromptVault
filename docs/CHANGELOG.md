@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The library is a list with a reading pane instead of a card grid. Placeholders are filled in the pane, replacing the copy dialog and "Read more". Between 1024 and 1279 px the filters move to a toolbar, and below 1024 px a prompt opens full screen. Favourite a skill from its **Edit details** form (#151).
 
+### Fixed
+
+- Keyboard focus stays inside the mobile drawer and the Create User dialog. Escape returns focus to the Create User button.
+- Password visibility buttons have larger touch targets, and the category and tag color fields have accessible labels.
+
 ## [1.19.0] - 2026-12-08
 
 ### Added

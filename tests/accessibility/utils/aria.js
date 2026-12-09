@@ -317,35 +317,28 @@ export async function validateButtonLabels(page) {
  * }>} Heading hierarchy validation
  */
 export async function validateHeadingHierarchy(page) {
-  return await page.evaluate(() => {
-    const headings = [];
-    const issues = [];
-
-    document.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
-      const level = parseInt(heading.tagName[1]);
-      headings.push({
-        level,
+  // Role locators exclude headings hidden from the accessibility tree, such as
+  // the closed mobile drawer and modal dialogs. Keep native headings in DOM order.
+  const headings = await page.getByRole('heading').evaluateAll((elements) =>
+    elements
+      .filter((heading) => /^H[1-6]$/.test(heading.tagName) && !heading.closest('[inert]'))
+      .map((heading) => ({
+        level: parseInt(heading.tagName[1]),
         text: heading.textContent?.trim() || '',
-      });
-    });
-
-    // Check hierarchy
-    let previousLevel = 0;
-    for (const heading of headings) {
-      if (heading.level > previousLevel + 1) {
-        issues.push(
-          `Heading hierarchy skip: H${previousLevel || 'start'} to H${heading.level} at "${heading.text}"`
-        );
-      }
-      previousLevel = heading.level;
+      }))
+  );
+  const issues = [];
+  let previousLevel = 0;
+  for (const heading of headings) {
+    if (heading.level > previousLevel + 1) {
+      issues.push(
+        `Heading hierarchy skip: H${previousLevel || 'start'} to H${heading.level} at "${heading.text}"`
+      );
     }
+    previousLevel = heading.level;
+  }
 
-    return {
-      validHierarchy: issues.length === 0,
-      headings,
-      issues,
-    };
-  });
+  return { validHierarchy: issues.length === 0, headings, issues };
 }
 
 /**

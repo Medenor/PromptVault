@@ -157,8 +157,8 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     });
 
     test('retention days input should have label', async ({ authenticatedPage: page }) => {
-      const input = page.locator('#schedule-retention-days').first();
-      const label = page.locator('label[for="schedule-retention-days"]').first();
+      const input = page.locator('#cleanup-retention-days').first();
+      const label = page.locator('label[for="cleanup-retention-days"]').first();
 
       expect(await input.count()).toBeGreaterThan(0);
       expect(await label.count()).toBeGreaterThan(0);
@@ -170,7 +170,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     test('retention days input should have numeric constraints', async ({
       authenticatedPage: page,
     }) => {
-      const input = page.locator('#schedule-retention-days').first();
+      const input = page.locator('#cleanup-retention-days').first();
       const type = await input.getAttribute('type');
       const min = await input.getAttribute('min');
       const max = await input.getAttribute('max');
@@ -237,8 +237,15 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       expect(tabOrder.length).toBeGreaterThan(0);
 
       // Should have multiple form-related elements
-      const formElements = tabOrder.filter(
-        (el) => el.selector.includes('input') || el.selector.includes('button')
+      const formControlIds = await page
+        .locator('input:not([type="hidden"]), select, textarea')
+        .evaluateAll((controls) =>
+          controls
+            .filter((control) => control.getClientRects().length > 0 && control.id)
+            .map((control) => control.id)
+        );
+      const formElements = tabOrder.filter((element) =>
+        formControlIds.includes(element.selector.slice(1))
       );
       expect(formElements.length).toBeGreaterThan(1);
     });
@@ -376,7 +383,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       authenticatedPage: page,
     }) => {
       // Buttons should exist in hidden modal
-      const cancelBtn = page.locator('#restore-modal button[onclick="hideRestoreModal()"]').first();
+      const cancelBtn = page.locator('#restore-modal button[data-i18n="actions.cancel"]').first();
       const confirmBtn = page.locator('#confirm-restore-btn').first();
 
       expect(await cancelBtn.count()).toBeGreaterThan(0);
@@ -392,7 +399,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     test('delete modal buttons should have accessible names', async ({
       authenticatedPage: page,
     }) => {
-      const cancelBtn = page.locator('#delete-modal button[onclick="hideDeleteModal()"]').first();
+      const cancelBtn = page.locator('#delete-modal button[data-i18n="actions.cancel"]').first();
       const confirmBtn = page.locator('#confirm-delete-btn').first();
 
       expect(await cancelBtn.count()).toBeGreaterThan(0);
@@ -498,8 +505,8 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     });
 
     test('backup statistics should be accessible', async ({ authenticatedPage: page }) => {
-      const totalBackups = page.locator('#total-backups').first();
-      const totalSize = page.locator('#total-size').first();
+      const totalBackups = page.locator('#monitoring-total-backups').first();
+      const totalSize = page.locator('#monitoring-total-size').first();
       const compressedCount = page.locator('#compressed-count').first();
       const newestBackup = page.locator('#newest-backup').first();
       const oldestBackup = page.locator('#oldest-backup').first();
@@ -552,7 +559,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       const nameInfo = await checkAccessibleName(cleanupBtn);
 
       expect(nameInfo.hasAccessibleName).toBe(true);
-      expect(nameInfo.name).toMatch(/cleanup/i);
+      expect(nameInfo.name).toMatch(/delete old backups|retention/i);
     });
 
     test('compress button should have accessible name', async ({ authenticatedPage: page }) => {
@@ -564,21 +571,14 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     });
 
     test('all buttons should be keyboard accessible', async ({ authenticatedPage: page }) => {
-      const buttons = await page.locator('button[type="button"], button[type="submit"]').all();
-      expect(buttons.length).toBeGreaterThan(0);
+      const buttons = page.locator('button[type="button"], button[type="submit"]');
+      const count = await buttons.count();
+      expect(count).toBeGreaterThan(0);
 
-      const tabOrder = await extractTabOrder(page);
-      for (const button of buttons) {
-        const selector = await button.evaluate((el) => {
-          if (el.id) return `#${el.id}`;
-          if (el.className) return `.${el.className.split(/\s+/)[0]}`;
-          return el.tagName.toLowerCase();
-        });
-
-        // Button should be in tab order or have onclick (which makes it focusable)
-        const hasOnclick = await button.getAttribute('onclick');
-        const inTabOrder = tabOrder.some((el) => el.selector.includes(selector));
-        expect(inTabOrder || hasOnclick).toBe(true);
+      for (let index = 0; index < count; index++) {
+        const button = buttons.nth(index);
+        const isKeyboardFocusable = await button.evaluate((el) => !el.disabled && el.tabIndex >= 0);
+        expect(isKeyboardFocusable).toBe(true);
       }
     });
   });
@@ -676,15 +676,20 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
         .all();
 
       if (focusableElements.length > 0) {
-        const element = focusableElements[0]!;
-        await element.focus();
+        await page.keyboard.press('Tab');
 
-        const focusOutlineColor = await element.evaluate((el) => {
-          const style = window.getComputedStyle(el, ':focus');
-          return style.outlineColor || style.boxShadow || '';
-        });
+        const hasFocusIndicator = await page
+          .locator(':focus-visible')
+          .first()
+          .evaluate((el) => {
+            const style = window.getComputedStyle(el);
+            return (
+              (style.outlineStyle !== 'none' && style.outlineWidth !== '0px') ||
+              style.boxShadow !== 'none'
+            );
+          });
 
-        expect(focusOutlineColor).toBeTruthy();
+        expect(hasFocusIndicator).toBe(true);
       }
     });
 
@@ -1071,9 +1076,13 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       for (const input of inputs) {
         const boundingBox = await input.boundingBox();
         if (boundingBox) {
+          const description = await input.evaluate(
+            (el) =>
+              `${el.tagName.toLowerCase()}#${el.id || '(no id)'}[type="${el.getAttribute('type') || ''}"]`
+          );
           // Touch targets should be at least 44x44 pixels
-          expect(boundingBox.width).toBeGreaterThanOrEqual(44);
-          expect(boundingBox.height).toBeGreaterThanOrEqual(44);
+          expect(boundingBox.width, `${description} width`).toBeGreaterThanOrEqual(44);
+          expect(boundingBox.height, `${description} height`).toBeGreaterThanOrEqual(44);
         }
       }
 

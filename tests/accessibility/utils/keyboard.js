@@ -14,6 +14,7 @@
  * @param {import('@playwright/test').Page} page - Page to analyze
  * @returns {Promise<Array<{
  *   selector: string,
+ *   uniqueSelector: string,
  *   text: string,
  *   tabIndex: number,
  *   isNaturallyFocusable: boolean
@@ -31,14 +32,36 @@ export async function extractTabOrder(page) {
     ];
 
     const focusableElements = [];
+    const uniqueSelector = (element) => {
+      const parts = [];
+      for (let node = element; node; node = node.parentElement) {
+        if (node.id) {
+          parts.unshift(`#${CSS.escape(node.id)}`);
+          break;
+        }
+        const tag = node.tagName.toLowerCase();
+        const siblings = node.parentElement
+          ? Array.from(node.parentElement.children).filter(
+              (child) => child.tagName === node.tagName
+            )
+          : [node];
+        parts.unshift(`${tag}:nth-of-type(${siblings.indexOf(node) + 1})`);
+      }
+      return parts.join(' > ');
+    };
 
     for (const selector of focusableSelectors) {
       document.querySelectorAll(selector).forEach((el) => {
         // Skip if already added
         if (focusableElements.find((item) => item.element === el)) return;
 
-        // Skip if hidden
-        if (!el.offsetParent && el.style.display !== 'none') return;
+        // A closed inert drawer can still have layout boxes but cannot receive focus.
+        if (el.closest('[inert]')) return;
+
+        // Hidden controls are not in the tab order, even when their inline
+        // display style is "none". Layout rectangles also handle fixed elements.
+        const style = window.getComputedStyle(el);
+        if (el.getClientRects().length === 0 || style.visibility !== 'visible') return;
 
         const tabIndex = parseInt(el.getAttribute('tabindex') || '0');
         const isNaturallyFocusable = ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(
@@ -47,6 +70,7 @@ export async function extractTabOrder(page) {
 
         focusableElements.push({
           element: el,
+          uniqueSelector: uniqueSelector(el),
           selector: el.id
             ? `#${el.id}`
             : el.className
@@ -69,6 +93,7 @@ export async function extractTabOrder(page) {
 
     return focusableElements.map((item) => ({
       selector: item.selector,
+      uniqueSelector: item.uniqueSelector,
       text: item.text,
       tabIndex: item.tabIndex,
       isNaturallyFocusable: item.isNaturallyFocusable,
@@ -157,7 +182,7 @@ export async function verifyFocusIndicators(page) {
   for (const element of focusableElements) {
     try {
       // Focus the element first
-      await page.focus(element.selector);
+      await page.focus(element.uniqueSelector);
 
       // NOW check if it has visible focus indicators
       const focusInfo = await page.evaluate((selector) => {
@@ -183,10 +208,10 @@ export async function verifyFocusIndicators(page) {
           hasFocus: hasFocusIndicator,
           outline: outline,
         };
-      }, element.selector);
+      }, element.uniqueSelector);
 
       details.push({
-        selector: element.selector,
+        selector: element.uniqueSelector,
         hasFocus: focusInfo.hasFocus,
         outline: focusInfo.outline,
       });
@@ -199,7 +224,7 @@ export async function verifyFocusIndicators(page) {
     } catch (error) {
       // Element not focusable or other error - count as missing focus indicator
       details.push({
-        selector: element.selector,
+        selector: element.uniqueSelector,
         hasFocus: false,
         outline: `Error: ${error.message}`,
       });

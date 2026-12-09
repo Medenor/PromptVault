@@ -4,6 +4,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+import { createFocusTrap } from '@/utils/focus-management';
+
 import { reportError } from '@/telemetry';
 import { t, updateStaticTranslations } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
@@ -34,6 +36,7 @@ export interface CreateUserFormCallbacks {
 }
 
 let createUserModalTrigger: HTMLElement | null = null;
+let removeCreateUserFocusTrap: (() => void) | null = null;
 let refreshCallbacks: CreateUserFormCallbacks | null = null;
 
 export function setCreateUserFormCallbacks(callbacks: CreateUserFormCallbacks): void {
@@ -43,7 +46,7 @@ export function setCreateUserFormCallbacks(callbacks: CreateUserFormCallbacks): 
 export function setupCreateUserForm(): void {
   const addUserBtn = document.getElementById('add-user-btn');
   if (addUserBtn) {
-    addUserBtn.addEventListener('click', openCreateUserModal);
+    addUserBtn.addEventListener('click', () => openCreateUserModal(addUserBtn));
   }
 
   const cancelBtn = document.getElementById('create-user-cancel-btn');
@@ -135,15 +138,34 @@ export function setupCreateUserForm(): void {
   confirmInput?.addEventListener('input', passwordConfirmCheck);
 }
 
-export function openCreateUserModal(): void {
+export function openCreateUserModal(trigger?: HTMLElement): void {
   // Store trigger element for focus return
-  createUserModalTrigger = (event as unknown as { target: HTMLElement }).target || null;
+  createUserModalTrigger =
+    trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
   showModal('create-user-modal');
+  const modal = document.getElementById('create-user-modal');
+  if (modal) {
+    removeCreateUserFocusTrap?.();
+    removeCreateUserFocusTrap = createFocusTrap(modal);
+    modal.addEventListener('keydown', handleCreateUserKeydown);
+  }
   clearCreateUserForm();
   updateStaticTranslations();
 }
 
+function handleCreateUserKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeCreateUserModal();
+  }
+}
+
 export function closeCreateUserModal(): void {
+  removeCreateUserFocusTrap?.();
+  removeCreateUserFocusTrap = null;
+  document
+    .getElementById('create-user-modal')
+    ?.removeEventListener('keydown', handleCreateUserKeydown);
   hideModal('create-user-modal', createUserModalTrigger);
   clearCreateUserForm();
 }
