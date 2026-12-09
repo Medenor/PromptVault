@@ -211,7 +211,9 @@ function setupPasswordToggle(toggleButtonId: string, passwordInputId: string): v
 
   if (toggleButton && passwordInput) {
     toggleButton.addEventListener('click', () => {
-      passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+      const showPassword = passwordInput.type === 'password';
+      passwordInput.type = showPassword ? 'text' : 'password';
+      toggleButton.setAttribute('aria-pressed', String(showPassword));
     });
   }
 }

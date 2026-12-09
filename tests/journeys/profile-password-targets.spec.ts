@@ -19,10 +19,13 @@ test('profile password visibility controls remain usable on mobile', async ({ pa
       await input.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight))
     ).toBeGreaterThanOrEqual(box!.width);
     await expect(input).toHaveAttribute('type', 'password');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await toggle.click();
     await expect(input).toHaveAttribute('type', 'text');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await toggle.press('Enter');
     await expect(input).toHaveAttribute('type', 'password');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await toggle.press('Space');
     await expect(input).toHaveAttribute('type', 'text');
   }
