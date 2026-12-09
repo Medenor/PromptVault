@@ -853,27 +853,11 @@ test.describe('@regression-a11y Import-Export Page Accessibility Tests', () => {
       expect(visited.size).toBeGreaterThan(1);
     });
 
-    test('all interactive elements should be reachable via Tab', async ({
-      authenticatedPage: page,
-    }) => {
-      const allInteractiveElements = await page
-        .locator('button, a[href], input, select, textarea, [role="button"], [role="link"]')
-        .all();
-
+    test('import and export inputs are in the tab order', async ({ authenticatedPage: page }) => {
       const tabOrder = await extractTabOrder(page);
-
-      // Most interactive elements should be in tab order
-      const inTabOrder = allInteractiveElements.filter(async (el) => {
-        const selector = await el.evaluate((element) => {
-          if (element.id) return `#${element.id}`;
-          if (element.className) return `.${element.className.split(/\s+/)[0]}`;
-          return element.tagName.toLowerCase();
-        });
-
-        return tabOrder.some((tabEl) => tabEl.selector.includes(selector));
-      });
-
-      expect(inTabOrder.length).toBeGreaterThan(0);
+      expect(tabOrder.map(({ selector }) => selector)).toEqual(
+        expect.arrayContaining(['#export-format', '#import-file'])
+      );
     });
 
     test('should have visible focus indicators during keyboard navigation', async ({
