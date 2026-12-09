@@ -400,7 +400,7 @@ async function loadSessions(): Promise<void> {
                 <button
                   data-revoke-session-id="${sessionId}"
                   ${raw(session.is_current ? 'disabled' : '')}
-                  class="px-3 py-1 text-sm ${raw(
+                  class="min-h-11 min-w-11 px-3 py-1 text-sm ${raw(
                     session.is_current
                       ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                       : 'bg-red-700 hover:bg-red-800 text-white'

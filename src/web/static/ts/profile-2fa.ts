@@ -78,7 +78,7 @@ function renderIdle(container: HTMLElement): void {
     <button
       type="button"
       id="totp-start-enrollment"
-      class="px-4 py-2 bg-blue-800 text-white rounded-md hover:bg-blue-900 font-medium"
+      class="min-h-11 px-4 py-2 bg-blue-800 text-white rounded-md hover:bg-blue-900 font-medium"
     >
       ${tf('auth.profile.twoFactor.startButton', 'Set up two-factor authentication')}
     </button>

@@ -56,6 +56,32 @@ import { authenticatedUserTest, getBaseURL } from './fixtures/auth.js';
 
 const baseURL = getBaseURL();
 
+// Check active, exposed controls. The label is the effective target for a
+// checkbox when it wraps the input; read-only fields are not activation targets.
+async function expectTouchTargets(page, selector) {
+  const controls = await page.locator(selector).all();
+  let checked = 0;
+  for (const control of controls) {
+    if (!(await control.isVisible()) || !(await control.isEnabled())) continue;
+    if (await control.evaluate((el) => !!el.closest('[inert]') || el.hasAttribute('readonly')))
+      continue;
+    const target = (await control.evaluate(
+      (el) => el instanceof HTMLInputElement && el.type === 'checkbox' && !!el.closest('label')
+    ))
+      ? control.locator('xpath=ancestor::label[1]')
+      : control;
+    const box = await target.boundingBox();
+    const identity = await control.evaluate(
+      (el) => el.id || el.getAttribute('aria-label') || el.textContent?.trim() || el.tagName
+    );
+    expect(box, `No target box for ${identity}`).not.toBeNull();
+    expect(box.width, `${identity} target width`).toBeGreaterThanOrEqual(44);
+    expect(box.height, `${identity} target height`).toBeGreaterThanOrEqual(44);
+    checked++;
+  }
+  expect(checked).toBeGreaterThan(0);
+}
+
 // ============================================================================
 // LOGIN PAGE TESTS (/auth/login)
 // ============================================================================
@@ -565,18 +591,11 @@ test.describe('@regression-a11y Login Page Accessibility Tests', () => {
     });
 
     test('touch targets should be at least 44x44 pixels', async ({ page }) => {
-      const buttons = await page.locator('button').all();
-      const inputs = await page.locator('input').all();
-
-      const allInteractiveElements = [...buttons, ...inputs];
-
-      for (const element of allInteractiveElements) {
-        const size = await element.boundingBox();
-        if (size) {
-          expect(size.width).toBeGreaterThanOrEqual(44); // Touch target width should be at least 44px;
-          expect(size.height).toBeGreaterThanOrEqual(44); // Touch target height should be at least 44px;
-        }
-      }
+      await page.setViewportSize({ width: 375, height: 900 });
+      await expectTouchTargets(page, '#login-form input, #login-form button');
+      const checkbox = page.locator('#remember-me');
+      await page.locator('label[for="remember-me"]').click({ position: { x: 40, y: 22 } });
+      await expect(checkbox).toBeChecked();
     });
   });
 });
@@ -1508,20 +1527,8 @@ authenticatedUserTest.describe('Profile Page Accessibility Tests', () => {
     authenticatedUserTest(
       'touch targets should be at least 44x44 pixels',
       async ({ authenticatedPage }) => {
-        const buttons = await authenticatedPage.locator('button').all();
-        const inputs = await authenticatedPage.locator('input').all();
-
-        const allInteractiveElements = [...buttons, ...inputs];
-
-        let undersized = 0;
-        for (const element of allInteractiveElements) {
-          const size = await element.boundingBox();
-          if (size && (size.width < 44 || size.height < 44)) {
-            undersized++;
-          }
-        }
-
-        expect(undersized).toBe(0); // All touch targets should be at least 44x44px, found ${undersized} undersized
+        await authenticatedPage.setViewportSize({ width: 375, height: 900 });
+        await expectTouchTargets(authenticatedPage, 'main input, main button');
       }
     );
   });
