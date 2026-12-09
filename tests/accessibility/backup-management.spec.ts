@@ -577,9 +577,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
 
       for (let index = 0; index < count; index++) {
         const button = buttons.nth(index);
-        const isKeyboardFocusable = await button.evaluate(
-          (el) => !el.disabled && el.tabIndex >= 0
-        );
+        const isKeyboardFocusable = await button.evaluate((el) => !el.disabled && el.tabIndex >= 0);
         expect(isKeyboardFocusable).toBe(true);
       }
     });
@@ -680,13 +678,16 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       if (focusableElements.length > 0) {
         await page.keyboard.press('Tab');
 
-        const hasFocusIndicator = await page.locator(':focus-visible').first().evaluate((el) => {
-          const style = window.getComputedStyle(el);
-          return (
-            (style.outlineStyle !== 'none' && style.outlineWidth !== '0px') ||
-            style.boxShadow !== 'none'
-          );
-        });
+        const hasFocusIndicator = await page
+          .locator(':focus-visible')
+          .first()
+          .evaluate((el) => {
+            const style = window.getComputedStyle(el);
+            return (
+              (style.outlineStyle !== 'none' && style.outlineWidth !== '0px') ||
+              style.boxShadow !== 'none'
+            );
+          });
 
         expect(hasFocusIndicator).toBe(true);
       }
@@ -1076,7 +1077,8 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
         const boundingBox = await input.boundingBox();
         if (boundingBox) {
           const description = await input.evaluate(
-            (el) => `${el.tagName.toLowerCase()}#${el.id || '(no id)'}[type="${el.getAttribute('type') || ''}"]`
+            (el) =>
+              `${el.tagName.toLowerCase()}#${el.id || '(no id)'}[type="${el.getAttribute('type') || ''}"]`
           );
           // Touch targets should be at least 44x44 pixels
           expect(boundingBox.width, `${description} width`).toBeGreaterThanOrEqual(44);
