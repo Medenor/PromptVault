@@ -55,8 +55,13 @@ export async function extractTabOrder(page) {
         // Skip if already added
         if (focusableElements.find((item) => item.element === el)) return;
 
-        // Skip if hidden
-        if (!el.offsetParent && el.style.display !== 'none') return;
+        // A closed inert drawer can still have layout boxes but cannot receive focus.
+        if (el.closest('[inert]')) return;
+
+        // Hidden controls are not in the tab order, even when their inline
+        // display style is "none". Layout rectangles also handle fixed elements.
+        const style = window.getComputedStyle(el);
+        if (el.getClientRects().length === 0 || style.visibility !== 'visible') return;
 
         const tabIndex = parseInt(el.getAttribute('tabindex') || '0');
         const isNaturallyFocusable = ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(
