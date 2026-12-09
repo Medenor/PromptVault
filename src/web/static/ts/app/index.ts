@@ -536,7 +536,7 @@ function setupEventListeners(): void {
     if (state?.modal === 'version-history') history.back();
     else hideVersionHistoryModal();
   };
-  const closeVersionHistoryBtns = document.querySelectorAll('#close-version-history-btn');
+  const closeVersionHistoryBtns = document.querySelectorAll('[data-close-version-history]');
   closeVersionHistoryBtns.forEach((btn) => {
     btn.addEventListener('click', closeVersionHistory);
   });

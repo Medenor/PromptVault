@@ -1391,7 +1391,7 @@ Save
 <p id="version-history-prompt-title" class="text-sm text-gray-700 dark:text-gray-300"></p>
 </div>
 <button
-id="close-version-history-btn"
+data-close-version-history
 type="button"
 class="text-gray-400 hover:text-gray-700 dark:text-gray-300 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
 aria-label="Close modal"
@@ -1457,7 +1457,7 @@ data-i18n="[aria-label]version.nextVersion"
 <div class="flex items-center justify-end gap-2 p-6 border-t border-gray-200 dark:border-gray-700">
 <button
 type="button"
-id="close-version-history-btn"
+data-close-version-history
 class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
 data-i18n="actions.close"
 >
