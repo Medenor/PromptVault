@@ -49,6 +49,7 @@ async function hasVisibleDialog(page) {
     return dialogs.some((dialog) => {
       const style = window.getComputedStyle(dialog);
       return (
+        !dialog.hasAttribute('inert') &&
         !dialog.classList.contains('hidden') &&
         style.display !== 'none' &&
         style.visibility !== 'hidden'
@@ -63,6 +64,7 @@ async function focusInsideVisibleDialog(page) {
     const visibleDialog = dialogs.find((dialog) => {
       const style = window.getComputedStyle(dialog);
       return (
+        !dialog.hasAttribute('inert') &&
         !dialog.classList.contains('hidden') &&
         style.display !== 'none' &&
         style.visibility !== 'hidden'

@@ -1157,3 +1157,30 @@
     display: none;
   }
 }
+
+/* Preserve 44px touch targets on the backup and import/export forms on phones. */
+@media (max-width: 640px) {
+  .backup-management-page #main-content input:not([type='checkbox']):not([type='radio']),
+  .backup-management-page #main-content select,
+  .backup-management-page #main-content button,
+  .backup-management-page #main-content label:has(input[type='checkbox']),
+  .backup-management-page #main-content label[for='schedule-enabled'],
+  .backup-management-page #main-content label[for='encryption-enabled'],
+  .import-export-page #main-content input:not([type='checkbox']):not([type='radio']),
+  .import-export-page #main-content select,
+  .import-export-page #main-content button,
+  .import-export-page #main-content label:has(input[type='checkbox']) {
+    min-height: 44px;
+  }
+
+  .backup-management-page #main-content select,
+  .import-export-page #main-content select {
+    height: 44px;
+  }
+
+  .backup-management-page #main-content label[for='schedule-enabled'],
+  .backup-management-page #main-content label[for='encryption-enabled'] {
+    display: inline-flex;
+    align-items: center;
+  }
+}
