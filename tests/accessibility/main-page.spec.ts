@@ -924,7 +924,7 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
       await page.screenshot({ path: 'tests/accessibility/reports/main-page.png' });
 
       // Find and capture first interactive element
-      const firstButton = page.locator('button').first();
+      const firstButton = page.locator('header[role="banner"] button:visible').first();
       if ((await firstButton.count()) > 0) {
         await captureNormalState(
           page,
