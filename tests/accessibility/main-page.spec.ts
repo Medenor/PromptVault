@@ -1000,24 +1000,20 @@ test.describe('@regression-a11y Main Page Accessibility - Authenticated User', (
   });
 
   test('authenticated user menu should be accessible', async ({ page }) => {
-    // Find user menu or profile button
-    const userMenu = page
-      .locator('[aria-label*="user" i], [aria-label*="account" i], button:has-text("Profile")')
-      .first();
-
-    if ((await userMenu.count()) > 0) {
-      // Verify accessible name
-      const nameInfo = await checkAccessibleName(userMenu);
-      expect(nameInfo.hasAccessibleName).toBe(true);
-
-      // Focus and verify focus indicator
-      await userMenu.focus();
-      const hasFocus = await userMenu.evaluate((el) => {
-        const style = window.getComputedStyle(el, ':focus');
-        return style.outline !== 'none' && style.outline !== '';
-      });
-      expect(hasFocus).toBe(true);
-    }
+    const mobile = page.locator('#mobile-menu-toggle');
+    const isMobile = await mobile.isVisible();
+    const trigger = isMobile ? mobile : page.locator('#account-menu-btn');
+    await expect(trigger).toBeVisible();
+    expect((await checkAccessibleName(trigger)).hasAccessibleName).toBe(true);
+    await trigger.focus();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const profile = isMobile
+      ? page.locator('#mobile-sidebar a[href="/auth/profile"]')
+      : page.locator('#account-menu a[href="/auth/profile"]');
+    await expect(profile).toBeVisible();
+    expect((await checkAccessibleName(profile)).hasAccessibleName).toBe(true);
   });
 
   test('user-specific elements should have proper landmarks', async ({ page }) => {

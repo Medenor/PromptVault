@@ -381,42 +381,19 @@ authenticatedUserTest.describe('@a11y-keyboard Keyboard Events - Space Key', () 
   });
 });
 
-authenticatedUserTest.describe('@a11y-keyboard Keyboard Events - Escape Key', () => {
-  authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
-    await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+authenticatedAdminTest.describe('@a11y-keyboard Keyboard Events - Escape Key', () => {
+  authenticatedAdminTest('Escape closes the create-user dialog', async ({ authenticatedPage }) => {
+    await authenticatedPage.goto(`${baseURL}/admin/users`, { waitUntil: 'networkidle' });
+    const trigger = authenticatedPage.locator('#add-user-btn');
+    const dialog = authenticatedPage.locator('#create-user-modal');
+    await trigger.focus();
+    await authenticatedPage.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await authenticatedPage.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
   });
-
-  authenticatedUserTest(
-    'Escape key should close modals if present',
-    async ({ authenticatedPage }) => {
-      // First, try to open a modal (e.g., by clicking a button)
-      const createButton = authenticatedPage
-        .locator('button:has-text("Create"), button:has-text("Add")')
-        .first();
-
-      if ((await createButton.count()) === 0) {
-        authenticatedUserTest.skip();
-        return;
-      }
-
-      await createButton.click();
-      await authenticatedPage.waitForLoadState('networkidle').catch(() => {});
-
-      // Check if modal appeared
-      const modal = authenticatedPage.locator('[role="dialog"], .modal, .dialog').first();
-      const modalOpen = (await modal.count()) > 0;
-
-      if (modalOpen) {
-        // Press Escape
-        await authenticatedPage.keyboard.press('Escape');
-        await authenticatedPage.waitForLoadState('networkidle').catch(() => {});
-
-        // Modal should be closed or hidden
-        const isStillVisible = await modal.isVisible().catch(() => false);
-        expect(isStillVisible).toBe(false);
-      }
-    }
-  );
 });
 
 authenticatedUserTest.describe('@a11y-keyboard Keyboard Events - Arrow Keys', () => {
