@@ -173,8 +173,11 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
         const isFocused = await page.evaluate(() => {
           const el = document.activeElement;
           if (!el) return false;
-          const style = window.getComputedStyle(el, ':focus');
-          return style.outline !== 'none' && style.outline !== '';
+          const style = window.getComputedStyle(el);
+          return (
+            (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) ||
+            style.boxShadow !== 'none'
+          );
         });
         if (isFocused) focusedCount++;
       }
@@ -606,7 +609,7 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
       }
     });
 
-    test('focus indicators should have sufficient contrast', async ({ page }) => {
+    test('a keyboard focus indicator should be visible', async ({ page }) => {
       const focusableElements = await page
         .locator('a[href], button, input, select, textarea')
         .all();
@@ -618,8 +621,12 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
 
         // Get focus outline color
         const focusOutlineColor = await element.evaluate((el) => {
-          const style = window.getComputedStyle(el, ':focus');
-          return style.outlineColor || style.boxShadow || '';
+          const style = window.getComputedStyle(el);
+          return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+            ? style.outlineColor
+            : style.boxShadow !== 'none'
+              ? style.boxShadow
+              : '';
         });
 
         // Verify focus indicator exists and is not invisible

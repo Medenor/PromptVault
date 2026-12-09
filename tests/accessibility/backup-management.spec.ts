@@ -1074,11 +1074,21 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
       const inputs = await page.locator('input, select, button').all();
 
       for (const input of inputs) {
-        const boundingBox = await input.boundingBox();
+        const type = await input.getAttribute('type');
+        const id = await input.getAttribute('id');
+        const labelTarget =
+          type === 'checkbox' && id ? page.locator(`label[for="${id}"]`).first() : null;
+        const target = labelTarget && (await labelTarget.count()) > 0 ? labelTarget : input;
+        const boundingBox = await target.boundingBox();
         if (boundingBox) {
-          const description = await input.evaluate(
-            (el) =>
-              `${el.tagName.toLowerCase()}#${el.id || '(no id)'}[type="${el.getAttribute('type') || ''}"]`
+          const description = await target.evaluate((el) =>
+            [
+              `${el.tagName.toLowerCase()}#${el.id || el.getAttribute('for') || '(no id)'}[type="${el.getAttribute('type') || ''}"]`,
+              String(el.className || ''),
+              el.textContent?.trim().slice(0, 30) || '',
+            ]
+              .filter(Boolean)
+              .join(' ')
           );
           // Touch targets should be at least 44x44 pixels
           expect(boundingBox.width, `${description} width`).toBeGreaterThanOrEqual(44);

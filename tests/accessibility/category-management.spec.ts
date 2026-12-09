@@ -43,38 +43,6 @@ import { authenticatedAdminTest, navigateToProtectedRoute, getBaseURL } from './
 const test = authenticatedAdminTest;
 const baseURL = getBaseURL();
 
-async function hasVisibleDialog(page) {
-  return await page.evaluate(() => {
-    const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
-    return dialogs.some((dialog) => {
-      const style = window.getComputedStyle(dialog);
-      return (
-        !dialog.classList.contains('hidden') &&
-        style.display !== 'none' &&
-        style.visibility !== 'hidden'
-      );
-    });
-  });
-}
-
-async function focusInsideVisibleDialog(page) {
-  return await page.evaluate(() => {
-    const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
-    const visibleDialog = dialogs.find((dialog) => {
-      const style = window.getComputedStyle(dialog);
-      return (
-        !dialog.classList.contains('hidden') &&
-        style.display !== 'none' &&
-        style.visibility !== 'hidden'
-      );
-    });
-    if (!visibleDialog) {
-      return false;
-    }
-    return Boolean(document.activeElement && visibleDialog.contains(document.activeElement));
-  });
-}
-
 // Define test suites organized by feature
 test.describe('@regression-a11y Category Management Page Accessibility Tests', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
@@ -562,37 +530,18 @@ test.describe('@regression-a11y Category Management Page Accessibility Tests', (
       authenticatedPage: page,
     }) => {
       const deleteTrigger = page
-        .locator(
-          'button:has-text("Delete"), button[aria-label*="delete" i], button[aria-label*="remove" i]'
-        )
+        .locator('#categories-table-container [data-action="delete"]')
         .first();
-
-      if ((await deleteTrigger.count()) === 0) {
-        test.skip();
-        return;
-      }
-
+      await expect(deleteTrigger).toBeVisible();
       await deleteTrigger.focus();
-      await deleteTrigger.click();
+      await page.keyboard.press('Enter');
 
-      await expect.poll(async () => await hasVisibleDialog(page), { timeout: 5000 }).toBe(true);
-      await expect
-        .poll(async () => await focusInsideVisibleDialog(page), { timeout: 5000 })
-        .toBe(true);
-
+      const dialog = page.locator('[role="dialog"][id^="pv-modal-"]');
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator(':focus')).toHaveCount(1);
       await page.keyboard.press('Escape');
-      await expect.poll(async () => await hasVisibleDialog(page), { timeout: 5000 }).toBe(false);
-
-      const focusRecovered = await page.evaluate(() => {
-        const active = document.activeElement;
-        return Boolean(
-          active &&
-          active.tagName !== 'BODY' &&
-          active.tagName !== 'HTML' &&
-          active.matches('button, a, input, select, textarea, [tabindex]')
-        );
-      });
-      expect(focusRecovered).toBe(true);
+      await expect(dialog).toHaveCount(0);
+      await expect(deleteTrigger).toBeFocused();
     });
   });
 

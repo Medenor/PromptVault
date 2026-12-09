@@ -20,7 +20,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
 <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
 </head>
-<body class="bg-gray-50 min-h-screen dark:bg-gray-900">
+<body class="backup-management-page bg-gray-50 min-h-screen dark:bg-gray-900">
 <div class="min-h-screen flex flex-col">
 <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
 <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">

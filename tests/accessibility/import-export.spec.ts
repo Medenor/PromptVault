@@ -853,27 +853,11 @@ test.describe('@regression-a11y Import-Export Page Accessibility Tests', () => {
       expect(visited.size).toBeGreaterThan(1);
     });
 
-    test('all interactive elements should be reachable via Tab', async ({
-      authenticatedPage: page,
-    }) => {
-      const allInteractiveElements = await page
-        .locator('button, a[href], input, select, textarea, [role="button"], [role="link"]')
-        .all();
-
+    test('import and export inputs are in the tab order', async ({ authenticatedPage: page }) => {
       const tabOrder = await extractTabOrder(page);
-
-      // Most interactive elements should be in tab order
-      const inTabOrder = allInteractiveElements.filter(async (el) => {
-        const selector = await el.evaluate((element) => {
-          if (element.id) return `#${element.id}`;
-          if (element.className) return `.${element.className.split(/\s+/)[0]}`;
-          return element.tagName.toLowerCase();
-        });
-
-        return tabOrder.some((tabEl) => tabEl.selector.includes(selector));
-      });
-
-      expect(inTabOrder.length).toBeGreaterThan(0);
+      expect(tabOrder.map(({ selector }) => selector)).toEqual(
+        expect.arrayContaining(['#export-format', '#import-file'])
+      );
     });
 
     test('should have visible focus indicators during keyboard navigation', async ({
@@ -1150,11 +1134,21 @@ test.describe('@regression-a11y Import-Export Page Accessibility Tests', () => {
       const inputs = await page.locator('input, select, button').all();
 
       for (const input of inputs) {
-        const boundingBox = await input.boundingBox();
+        const type = await input.getAttribute('type');
+        const id = await input.getAttribute('id');
+        const labelTarget =
+          type === 'checkbox' && id ? page.locator(`label[for="${id}"]`).first() : null;
+        const target = labelTarget && (await labelTarget.count()) > 0 ? labelTarget : input;
+        const boundingBox = await target.boundingBox();
         if (boundingBox) {
-          const description = await input.evaluate(
-            (el) =>
-              `${el.tagName.toLowerCase()}#${el.id || '(no id)'}[type="${el.getAttribute('type') || ''}"]`
+          const description = await target.evaluate((el) =>
+            [
+              `${el.tagName.toLowerCase()}#${el.id || el.getAttribute('for') || '(no id)'}[type="${el.getAttribute('type') || ''}"]`,
+              String(el.className || ''),
+              el.textContent?.trim().slice(0, 30) || '',
+            ]
+              .filter(Boolean)
+              .join(' ')
           );
           // Touch targets should be at least 44x44 pixels
           expect(boundingBox.width, `${description} width`).toBeGreaterThanOrEqual(44);
