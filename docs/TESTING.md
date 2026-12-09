@@ -754,8 +754,10 @@ Pass Playwright options with `E2E_ARGS`, for example
 `e2e` (desktop Chromium). Reports are written to `playwright-report/` and
 `test-results/`.
 
-Code-changing pull requests run the desktop journeys as the advisory `e2e`
-check and retain HTML reports and traces on failure. The **Nightly browser
+The `e2e` check is required to merge into `main`. On code-changing pull
+requests it runs the desktop journeys and retains HTML reports and traces on
+failure. On docs-only pull requests the CI workflow reports `e2e` as skipped,
+which satisfies branch protection. The **Nightly browser
 tests** workflow runs iPhone and Pixel projects and the accessibility suite on
 desktop Chromium, Firefox and WebKit and mobile Chrome and Safari. It can also
 be run manually from GitHub Actions. Each job uses a separate disposable
