@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from fixtures.auth_sessions import open_session
 from sqlalchemy.orm import sessionmaker
 
 from src.db.models.prompt import Prompt
@@ -96,6 +97,7 @@ def auth_headers(api_client_context) -> dict[str, str]:
         username="e2e_history_user",
         email="e2e_history_user@example.com",
         role="editor",
+        family_id=open_session("e2e-history-user-id"),
     )
     return {"Authorization": f"Bearer {access_token}"}
 

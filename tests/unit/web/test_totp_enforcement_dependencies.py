@@ -15,6 +15,7 @@ from unittest.mock import Mock
 
 import pytest
 from fastapi import HTTPException, Request
+from fixtures.auth_sessions import open_session
 from sqlalchemy.orm import Session
 
 from src.db.models.user import User
@@ -62,6 +63,7 @@ def viewer(test_db_session: Session) -> User:
     )
     test_db_session.add(user)
     test_db_session.flush()
+    open_session(user.id, family_id="fam", session=test_db_session)
     return user
 
 

@@ -1,9 +1,9 @@
 ---
 id: spec-security-authentication
 title: PromptVault Authentication & Authorization Specification
-version: 2.0.0
+version: 2.1.0
 date_created: 2025-11-29
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 owner: medenor
 tags: [security, authentication, authorization, jwt, rbac, 2fa, sharing, app]
 status: published
@@ -48,7 +48,7 @@ The purpose of this specification is to define:
 - Time-based one-time-password (TOTP) two-factor authentication: enrollment, two-step login, recovery codes, disabling
 - Administrator policy requiring 2FA per role
 - Role-based access control (`viewer`, `editor`, `admin`)
-- Ownership-based authorization on application data, extended by prompt share grants and grandfathered-public prompts (this specification states how those grants interact with authentication; the full per-operation matrix belongs to the authorization and visibility specification (to be added))
+- Ownership-based authorization on application data, extended by prompt share grants and grandfathered-public prompts (this specification states how those grants interact with authentication; the full per-operation matrix belongs to [SPEC_AUTHORIZATION](SPEC_AUTHORIZATION.md))
 - Behaviour of unauthenticated requests when authentication is enabled
 - Password reset mechanism
 - Account self-deletion
@@ -145,6 +145,7 @@ The purpose of this specification is to define:
 - **SEC-AUTH-013**: Wrong codes submitted during the login challenge exchange, and failed re-authentication when disabling 2FA or regenerating recovery codes, must count toward the same account lockout counter as wrong passwords (SEC-AUTH-007). Failures must not reveal whether the password or the code was wrong.
 - **SEC-AUTH-014**: When authentication is enabled, an Unauthenticated Request must never obtain prompt or skill content, metadata, or existence information; see §4.5.
 - **SEC-AUTH-015**: An access token belonging to a locked-out account must be refused, even if it was issued before the lockout.
+- **SEC-AUTH-016**: An access token belonging to a revoked session (sign-out, revocation or eviction) must be refused immediately on every operation. Other sessions of the same account are unaffected.
 
 ### 3.3 Constraints
 
@@ -278,7 +279,7 @@ An admin cannot deactivate (`PUT` with `is_active=false`) or delete their own ac
 | `/api/admin/2fa/policy` | GET    | Get the 2FA-required flag for every role; roles with no explicit setting report `required: false`   | admin |
 | `/api/admin/2fa/policy` | PUT    | Set the flag for one role; request carries `role` and `required`; unknown roles return `422`        | admin |
 
-Enforcement (REQ-AUTH-016) applies to every authenticated endpoint in both strict and anonymous-friendly variants. The endpoints exempt from it, so a user can complete enrollment, are: profile retrieval, logout, enrollment start and confirmation, the policy endpoint, and the profile pages. Refusals carry the header `X-TOTP-Enrollment-Required: true`.
+Enforcement (REQ-AUTH-016) applies to every authenticated endpoint in both strict and anonymous-friendly variants. The endpoints exempt from it, so a user can complete enrollment, are: profile retrieval and update (the `/api/auth/me` path), logout, enrollment start and confirmation, the policy endpoint, and the profile pages. Refusals carry the header `X-TOTP-Enrollment-Required: true`. See §4.6 for the detailed rules.
 
 ---
 
@@ -343,13 +344,13 @@ When `AUTH_ENABLED=true`, a user's Permission Level on a prompt is the first mat
 
 An operation requiring a higher level than the user holds returns `403`. Read operations and share management on an invisible prompt return `404` (PAT-AUTH-003). Prompt listings and searches are scoped to the prompts the user owns, holds a grant on, or that are legacy-public; admins see all. A `shared-with-me` filter narrows to explicit grants only. Sharing is owner-or-admin only, including for `edit` grantees. Deactivating a user changes no share data; permanently deleting a user removes grants naming them as grantee.
 
-The complete per-operation rules (bulk operations, trash visibility, skills, backups) are defined in the authorization and visibility specification (to be added); this matrix is its authentication-side summary.
+The complete per-operation rules (bulk operations, trash visibility, skills, backups) are defined in [SPEC_AUTHORIZATION](SPEC_AUTHORIZATION.md); this matrix is its authentication-side summary.
 
 ---
 
 ### 4.5 Unauthenticated and Stale-Credential Requests (`AUTH_ENABLED=true`)
 
-These rules apply to the release that introduced them (1.19.0) and later.
+These rules were introduced in 1.19.0. The empty list and search result for Legacy-public prompts, and the refusal of revoked sessions, apply from 1.20.0.
 
 | Request                                                                        | Unauthenticated Request                     | Invalid or expired credentials             |
 | ------------------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------ |
@@ -363,9 +364,57 @@ These rules apply to the release that introduced them (1.19.0) and later.
 
 - Legacy-public means readable by *signed-in* users only. It never makes a prompt readable to an Unauthenticated Request.
 - On prompt list, search, detail and copy-with-version, invalid or expired credentials return `401` with `WWW-Authenticate: Bearer error="invalid_token"`, rather than being treated as anonymous, so that clients can discard the stale credential and sign in again.
+- A token of a revoked session counts as an invalid credential (SEC-AUTH-016).
 - A locked-out account's tokens are refused (`401`), and a user subject to the 2FA enrollment requirement receives `403` (REQ-AUTH-016); neither silently degrades to anonymous access.
 - Responses for an invisible prompt must be identical to those for a non-existent prompt and must not contain prompt content.
 - Skills follow their own rule: readable by their owner and by admins only, and not affected by share grants or the legacy-public flag.
+
+---
+
+### 4.6 Two-Factor Authentication Behaviour
+
+The routes are listed in §4.2 and the stored tables in the [data-model addendum](SPEC_DATA_MODEL_ADDENDUM.md) (§5.4 to §5.7).
+
+#### Codes and secrets
+
+- **REQ-AUTH-018**: TOTP codes use six digits, a 30-second time-step and HMAC-SHA-1. The secret is 160 random bits in base32. The provisioning URI uses the issuer `PromptVault` and the user's email (or username) as account name. The QR code is returned as inline SVG.
+- **REQ-AUTH-019**: A TOTP code is accepted for the previous, current or next time-step, and only if its time-step is later than the last one accepted for that user. The check and the update of the last accepted step are one atomic operation, so concurrent requests cannot both use a code.
+- **REQ-AUTH-020**: A set of recovery codes holds ten codes of the form `xxxx-xxxx` (lowercase letters and digits), generated with a cryptographically secure source and stored as Argon2id hashes. Input is trimmed and case-insensitive. Each code works once, even under concurrent requests. Only the latest set is valid. A recovery code is accepted wherever a code is requested, except at enrollment confirmation.
+- **SEC-AUTH-016**: TOTP secrets are encrypted with AES-256-GCM using a random 12-byte nonce per encryption. The 32-byte key is derived from the `TOTP_ENCRYPTION_KEY` setting with HKDF-SHA256, salt `promptvault-totp-v1` and info `promptvault-totp-secret-encryption`. Ciphertext is stored in base64 and the nonce in hexadecimal. Without the setting, 2FA operations and the login of 2FA-enabled accounts fail, while other accounts are unaffected. There is no key rotation: changing the key makes existing secrets unreadable.
+
+#### Enrollment, disabling and regeneration
+
+| State | Meaning | Transitions |
+| --- | --- | --- |
+| Not enrolled | No credential | Start enrollment: pending |
+| Pending | Unconfirmed secret; login is unchanged | Start again: new secret replaces it. Valid code: enabled |
+| Enabled | Login requires a second factor | Disable: not enrolled; the secret and all recovery codes are deleted |
+
+- `enroll` answers `201` with `secret`, `provisioning_uri` and `qr_svg`. Two simultaneous first-time starts yield one success and one `409`.
+- `verify` answers `200` with `enabled` and `recovery_codes`; the accepted time-step counts as used. A wrong code changes nothing and does not count toward lockout.
+- `disable` answers `204`; `regenerate` answers `200` with `enabled` and `recovery_codes`. A failed re-authentication that reaches the lockout threshold returns `423`.
+- Enabling or disabling 2FA does not revoke existing sessions. No administrator operation resets another user's 2FA: a user who has lost both the authenticator and the recovery codes cannot sign in.
+
+#### Login challenge
+
+- **REQ-AUTH-021**: For a 2FA-enabled account, `/api/auth/login` answers a correct password with `challenge_token` and `expires_in` (120 seconds), and sets no cookies. The token is signed like the other JWTs, identifies the user and a single server-side challenge record, carries `typ: "2fa_challenge"` and the "remember me" choice, and MUST be rejected as an access or refresh token. A wrong code does not consume the challenge. A successful exchange consumes it atomically, then creates the session with the remembered lifetime. Expired records are purged when a new challenge is created.
+- There are no remembered or trusted devices: every password login of a 2FA-enabled account requires a second factor. "Remember me" only lengthens the session. Refreshing tokens does not ask for a code again.
+
+#### Lockout and rate limits
+
+- A correct password on a 2FA-enabled account neither resets the failed-attempt counter nor updates the last-login time; both happen after a successful exchange.
+- The threshold and duration are those of password lockout (by default 5 attempts and 15 minutes). The exchange returns `423` when the account is or becomes locked.
+- Default rate limits are those of login (5 per 15 minutes) for `/api/auth/login/2fa`, and 10 per minute for enrollment, confirmation, disabling and regeneration.
+
+#### Administrator policy
+
+- The policy is checked on every authenticated request, so a change applies to existing sessions at once. A user with 2FA enabled is never restricted. A user in a required role MAY disable 2FA, and is then restricted until enrolled again.
+- Login of a non-enrolled user in a required role issues normal tokens with `enrollment_required: true`; the UI then opens the mandatory enrollment screen, which MUST be usable with a keyboard and a screen reader.
+- The exempt paths are `/api/auth/me`, `/api/auth/logout`, `/api/auth/2fa/enroll`, `/api/auth/2fa/verify`, `/api/admin/2fa/policy` (still admin only), `/auth/profile` and `/profile`. A trailing slash or a deployment path prefix does not change the match. An administrator who is not enrolled can therefore lift the policy.
+
+#### Audit events
+
+The system records `2fa.enroll_started`, `2fa.enabled`, `2fa.disabled`, `2fa.disable_failed`, `2fa.recovery_codes_regenerated`, `2fa.recovery_codes_regenerate_failed`, `2fa.challenge_succeeded`, `2fa.recovery_code_used`, `2fa.challenge_failed` and `2fa.policy_updated`. Events never contain secrets or codes.
 
 ---
 
@@ -393,19 +442,21 @@ These rules apply to the release that introduced them (1.19.0) and later.
 - **AC-AUTH-020**: With `AUTH_ENABLED=true`, an Unauthenticated Request receives an empty prompt list, `404` for prompt detail, copy-with-version and version routes (including for legacy-public prompts), and `401` for writes, the favourites filter, tag and category endpoints; and invalid or expired credentials on prompt list, search, detail and copy-with-version return `401` with `WWW-Authenticate: Bearer error="invalid_token"`.
 - **AC-AUTH-021**: Granting a user `read` access to a private prompt makes it visible to them and appears in their `shared-with-me` listing; revoking the grant ends that access immediately; granting is limited to the owner or an admin and rejects self-sharing, unknown users, and inactive users with a generic error.
 - **AC-AUTH-022**: A token issued before an account lockout is refused (`401`) while the account is locked.
+- **AC-AUTH-023**: A TOTP code that was accepted once is refused afterwards; a challenge token presented as a bearer token is refused; a correct password alone does not reset the failed-attempt counter of a 2FA-enabled account.
 
 ### 5.1 Traceability
 
 | Requirement                                       | Acceptance criteria        | Verified by (test suite)                                   |
 | ------------------------------------------------- | -------------------------- | ---------------------------------------------------------- |
 | REQ-AUTH-001, 002, 003, 006, 007, 008             | AC-AUTH-001 to 006, 010    | authentication API and service suites                      |
-| REQ-AUTH-004, 005, PAT-AUTH-003                   | AC-AUTH-008, 018, 021      | prompt access, sharing API, copy-with-version access; viewer edit/delete of own prompts has no dedicated test yet |
+| REQ-AUTH-004, 005, PAT-AUTH-003                   | AC-AUTH-008, 018, 021      | prompt access, sharing API, copy-with-version access; viewer edit/delete of own prompts: `test_authorization_matrix.py`  |
 | REQ-AUTH-009                                      | AC-AUTH-007                | to be added with the implementation                        |
 | REQ-AUTH-010                                      | AC-AUTH-009                | admin API suite                                            |
 | REQ-AUTH-011 (MAY)                                | none while not implemented | n/a                                                        |
 | REQ-AUTH-012, SEC-AUTH-011                        | AC-AUTH-013                | optional-authentication suite                              |
 | REQ-AUTH-013 to 016, SEC-AUTH-012, 013            | AC-AUTH-014 to 017         | TOTP endpoint contract, TOTP flow, enrollment-enforcement dependency suites |
 | REQ-AUTH-017                                      | AC-AUTH-018, 019           | taxonomy access suite                                      |
+| REQ-AUTH-018 to 021, SEC-AUTH-016                 | AC-AUTH-014, 015, 023      | TOTP service, endpoint contract and flow suites            |
 | SEC-AUTH-006, 007, 015                            | AC-AUTH-011, 012, 022      | authentication security and dependency suites              |
 | SEC-AUTH-014                                      | AC-AUTH-020                | taxonomy access, copy-with-version access, skills auth-mode suites |
 
@@ -502,6 +553,7 @@ Aligned with SPEC_APP.
 
 - [SPEC_APP](SPEC_APP.md)
 - [SPEC_DATABASE](SPEC_DATABASE.md)
+- [SPEC_DATA_MODEL_ADDENDUM](SPEC_DATA_MODEL_ADDENDUM.md)
 - [SECURITY](../SECURITY.md)
 - [AUTHENTICATION_DEPLOYMENT](../AUTHENTICATION_DEPLOYMENT.md)
 - [AUTHENTICATION_API](../AUTHENTICATION_API.md)

@@ -27,8 +27,9 @@ from sqlalchemy.orm import Session
 
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
+from src.db.repositories.session_repository import SessionRepository
 from src.db.repositories.user_repository import UserRepository
-from src.db.session import get_db
+from src.db.session import get_db, get_db_session
 from src.services.auth.jwt_service import JWTService
 from src.web.dependencies.token import (
     _extract_bearer_or_cookie_token,
@@ -70,6 +71,11 @@ def _active_user_from_token(
         user_repo = UserRepository(session)
         user = user_repo.get_by_id(user_id)
         if not user or not user.is_active:
+            return None
+
+        if not SessionRepository(session).has_live_session(
+            user_id, claims.get("family_id")
+        ):
             return None
 
         # Attach family_id from token for session identification (request-scoped,
@@ -217,32 +223,29 @@ async def get_user_or_bypass(
 
 
 def has_valid_auth_cookie(request: Request) -> bool:
-    """Best-effort check for a valid access token in the request cookie.
+    """Whether the request's access token cookie is valid and its session live.
 
-    Validates the ``access_token`` cookie signature/expiration without
-    performing a database lookup, so it is cheap and stateless. It is
-    intentionally optimistic: any failure (missing cookie, expired, invalid
-    signature) simply means "not authenticated".
-
-    Note this does not check for session revocation (that requires a DB
-    lookup) — callers relying on this for privacy-sensitive gating must pair
-    it with a client-side check against an endpoint that does check revocation
-    (e.g. ``/api/auth/me``).
+    Gates the server-rendered pages. It is intentionally lenient about errors:
+    any failure (missing cookie, expired, invalid signature, revoked session)
+    simply means "not authenticated". Account checks (active, locked, 2FA
+    enrollment) are left to the API calls the page then makes.
 
     Args:
         request: FastAPI request object
 
     Returns:
-        bool: True if the access_token cookie contains a valid JWT
+        bool: True if the access_token cookie may still be used
     """
     token = request.cookies.get("access_token")
     if not token:
         return False
 
     try:
-        jwt_service = JWTService(auth_settings)
-        jwt_service.validate_access_token(token)
-        return True
+        claims = JWTService(auth_settings).validate_access_token(token)
+        with get_db_session() as session:
+            return SessionRepository(session).has_live_session(
+                claims["sub"], claims.get("family_id")
+            )
     except Exception:
         return False
 

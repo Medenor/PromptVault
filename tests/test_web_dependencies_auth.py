@@ -173,7 +173,14 @@ class TestUserRetrieval:
         """Test successful user retrieval."""
         token_data = {"sub": "user123"}
 
-        with patch("src.web.dependencies.token.UserRepository") as mock_repo_class:
+        with (
+            patch("src.web.dependencies.token.UserRepository") as mock_repo_class,
+            patch(
+                "src.db.repositories.session_repository.SessionRepository."
+                "has_live_session",
+                return_value=True,
+            ),
+        ):
             mock_repo = Mock()
             mock_repo.get_by_id.return_value = self.user
             mock_repo_class.return_value = mock_repo

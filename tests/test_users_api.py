@@ -10,6 +10,7 @@ GET /api/users/search — recipient picker for the share modal (US1).
 from datetime import UTC, datetime
 
 import pytest
+from fixtures.auth_sessions import open_session
 
 
 @pytest.fixture
@@ -59,6 +60,7 @@ def searcher_auth_headers(api_client_context) -> dict[str, str]:
         username="searcher",
         email="searcher@example.com",
         role="editor",
+        family_id=open_session("search-user-id"),
     )
     return {"Authorization": f"Bearer {access_token}"}
 

@@ -593,7 +593,7 @@ Delete moves the item to Trash (REQ-CRUD-007) and returns the Trash operation id
 
 ### 6.3 Persisted Entities Beyond the Core Resources
 
-This section lists the entities that exist in the shipped schema in addition to those in 6.1. The full data model (every column, type, index and constraint) will live in the data-model addendum specification (to be added); the tables below fix only each entity's purpose and key fields. Identifiers of accounts, sessions and tokens are opaque 36-character strings (UUIDs); all timestamps are timezone-aware (UTC).
+This section lists the entities that exist in the shipped schema in addition to those in 6.1. The full data model (every column, type, index and constraint) lives in [SPEC_DATA_MODEL_ADDENDUM](SPEC_DATA_MODEL_ADDENDUM.md); the tables below fix only each entity's purpose and key fields. Identifiers of accounts, sessions and tokens are opaque 36-character strings (UUIDs); all timestamps are timezone-aware (UTC).
 
 #### 6.3.1 Attributes of the core entities not shown in 6.1
 

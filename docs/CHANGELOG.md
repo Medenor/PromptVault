@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The library is a list with a reading pane instead of a card grid. Placeholders are filled in the pane, replacing the copy dialog and "Read more". Between 1024 and 1279 px the filters move to a toolbar, and below 1024 px a prompt opens full screen. Favourite a skill from its **Edit details** form (#151).
 
+### Security
+
+These apply when authentication is enabled (GHSA-7gw6-rf8v-pjm5). With authentication disabled, access is unchanged.
+
+- Signed-out callers no longer receive legacy-public prompts from the list and search routes. Fetching one by id already required sign-in.
+- Signing out or revoking a session now ends its access token immediately. Before, the token kept working until it expired. Other sessions stay signed in.
+- The code used to turn on two-factor authentication can no longer be accepted a second time at sign-in (GHSA-cgjr-j887-2536).
+
 ### Fixed
 
 - Keyboard focus stays inside the mobile drawer and the Create User dialog. Escape returns focus to the Create User button.

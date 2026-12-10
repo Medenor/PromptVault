@@ -139,6 +139,27 @@ class SessionRepository(BaseRepository[UserSession]):
 
         return query.count()
 
+    def has_live_session(self, user_id: str, family_id: str | None) -> bool:
+        """Whether the session behind an access token has not been revoked.
+
+        Args:
+            user_id: User's UUID (the token's ``sub``)
+            family_id: The token's session family. A token without one cannot
+                be tied to a session, so any live session of the user counts.
+
+        Returns:
+            True if the token may still be used
+        """
+        if not family_id:
+            return self.count_user_sessions(user_id, active_only=True) > 0
+
+        session = self.get_by_family_id(family_id)
+        return (
+            session is not None
+            and session.user_id == user_id
+            and not session.is_revoked
+        )
+
     def update_session_token(self, family_id: str, new_jti: str) -> UserSession | None:
         """Rotate token (update JTI and last_used_at).
 

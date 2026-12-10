@@ -439,13 +439,9 @@ def _library_page(
             },
         )
 
-    # Validate the access token cookie's signature/expiration statelessly (no
-    # DB lookup). This catches the common cases (missing/expired/tampered
-    # cookie) before any HTML is sent, avoiding the redirect flash. It does
-    # NOT catch admin-revoked-but-unexpired sessions — that requires a DB
-    # lookup and is handled by the client-side /api/auth/me check instead
-    # (see the inline skeleton in index.html), preserving the privacy
-    # guarantee that revoked sessions never see prompt data.
+    # Refuse a missing, expired, tampered or revoked token before any HTML is
+    # sent. Account checks (active, locked, 2FA) stay with the client-side
+    # /api/auth/me call (see the inline skeleton in index.html).
     if not has_valid_auth_cookie(request):
         # No/invalid authentication, redirect to login.
         # Mark the redirect as non-cacheable so that browser history
@@ -468,9 +464,8 @@ def _library_page(
         return redirect
 
     # User is authenticated, show the main app. The client-side /api/auth/me
-    # check (see index.ts checkAdminAccess) still runs to catch
-    # admin-revoked-but-unexpired sessions; until it resolves, the prompt
-    # grid shows a skeleton placeholder rather than real data.
+    # check (see index.ts checkAdminAccess) still runs; until it resolves, the
+    # prompt list shows a skeleton placeholder rather than real data.
     assert data_service is not None, "configure_services() must run before requests"
     prompts = data_service.load_prompts()
     categories = data_service.get_categories()

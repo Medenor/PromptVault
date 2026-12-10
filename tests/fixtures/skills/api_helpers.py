@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
+from fixtures.auth_sessions import open_session
 from fixtures.skills import build_fixtures as bf
 
 DEFAULT_SKILL_FILES: dict[str, bytes] = {
@@ -66,7 +67,11 @@ class SkillApi:
         finally:
             session.close()
         token = JWTService(auth_config.auth_settings).generate_access_token(
-            user_id=user_id, username=username, email=email, role=role
+            user_id=user_id,
+            username=username,
+            email=email,
+            role=role,
+            family_id=open_session(user_id),
         )
         return {"Authorization": f"Bearer {token}"}
 

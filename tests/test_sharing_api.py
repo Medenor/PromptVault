@@ -15,6 +15,7 @@ list/revoke grants, un-grandfathering) — see tasks.md T031/T040/T041.
 from datetime import UTC, datetime
 
 import pytest
+from fixtures.auth_sessions import open_session
 
 
 @pytest.fixture
@@ -28,7 +29,11 @@ def _make_auth_headers(user_id: str, username: str, email: str, role: str = "edi
 
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
-        user_id=user_id, username=username, email=email, role=role
+        user_id=user_id,
+        username=username,
+        email=email,
+        role=role,
+        family_id=open_session(user_id),
     )
     return {"Authorization": f"Bearer {access_token}"}
 
