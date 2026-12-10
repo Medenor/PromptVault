@@ -9,6 +9,13 @@ Aspectos destacados de las versiones recientes de PromptVault. Para el historial
 
 Consulte [Actualizar PromptVault](../installation/update.md) para ver los pasos de actualización.
 
+## 1.20.0
+
+- **Correcciones de seguridad** (con la autenticación activada): un visitante sin sesión podía listar y buscar los prompts marcados como «Público (antiguo)»; ahora no ve nada. Al cerrar sesión o revocar una sesión, su token de acceso deja de valer de inmediato. El código usado para activar la autenticación de dos factores ya no puede reutilizarse. Actualice lo antes posible.
+- **Biblioteca**: la cuadrícula de tarjetas es ahora una lista con un panel de lectura. Los marcadores de posición se rellenan en el panel, y cada prompt tiene su propia dirección, que se conserva tras recargar o iniciar sesión.
+- **Teclado y táctil**: recorra la biblioteca con las flechas; se han mejorado las zonas táctiles y la gestión del foco.
+- **Actualización**: haga una copia de seguridad, reconstruya las imágenes y reinicie. No se necesita ninguna migración de base de datos.
+
 ## 1.19.0
 
 - **Corrección de seguridad**: con la autenticación activada, Copiar con etiqueta de versión requiere ahora acceso al prompt, y crear prompts requiere iniciar sesión. Solo los editores y los administradores pueden gestionar categorías y etiquetas; los visores ya no pueden. Los scripts que llamen a estas rutas deben autenticarse. Actualice lo antes posible.

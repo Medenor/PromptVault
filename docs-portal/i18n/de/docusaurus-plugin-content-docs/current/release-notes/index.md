@@ -9,6 +9,13 @@ Highlights der letzten PromptVault-Releases. Die vollständige, ungekürzte Hist
 
 Die Schritte zum Aktualisieren finden Sie unter [PromptVault aktualisieren](../installation/update.md).
 
+## 1.20.0
+
+- **Sicherheitskorrekturen** (bei aktivierter Authentifizierung): Nicht angemeldete Besucher konnten die als „Öffentlich (alt)“ markierten Prompts auflisten und durchsuchen; jetzt sehen sie nichts. Abmelden oder das Widerrufen einer Sitzung macht deren Zugriffstoken sofort ungültig. Der Code zum Aktivieren der Zwei-Faktor-Authentifizierung kann nicht mehr wiederverwendet werden. Aktualisieren Sie so bald wie möglich.
+- **Bibliothek**: Das Kartenraster ist jetzt eine Liste mit Lesebereich. Platzhalter werden im Lesebereich ausgefüllt, und jeder Prompt hat eine eigene Adresse, die Neuladen und Anmeldung übersteht.
+- **Tastatur und Touch**: Navigieren Sie mit den Pfeiltasten durch die Bibliothek; Touch-Ziele und Fokusführung wurden verbessert.
+- **Aktualisierung**: Sichern, Images neu bauen und neu starten. Eine Datenbankmigration ist nicht erforderlich.
+
 ## 1.19.0
 
 - **Sicherheitskorrektur**: Bei aktivierter Authentifizierung erfordert „Mit Versionslabel kopieren“ jetzt Zugriff auf den Prompt, und das Erstellen von Prompts erfordert eine Anmeldung. Nur Bearbeiter und Administratoren können Kategorien und Tags verwalten; Betrachter können das nicht mehr. Skripte, die diese Routen aufrufen, müssen sich authentifizieren. Aktualisieren Sie so bald wie möglich.

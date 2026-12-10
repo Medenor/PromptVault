@@ -9,6 +9,13 @@ Points forts des versions récentes de PromptVault. Pour l'historique complet et
 
 Pour les étapes de mise à jour, consultez [Mettre à jour PromptVault](../installation/update.md).
 
+## 1.20.0
+
+- **Correctifs de sécurité** (authentification activée) : un visiteur non connecté pouvait lister et rechercher les prompts marqués « Public (ancien) » ; il ne voit plus rien. La déconnexion ou la révocation d'une session invalide désormais immédiatement son jeton d'accès. Le code utilisé pour activer l'authentification à deux facteurs ne peut plus être réutilisé. Mettez à jour dès que possible.
+- **Bibliothèque** : la grille de cartes devient une liste avec un volet de lecture. Les variables se remplissent dans le volet, et chaque prompt a sa propre adresse, conservée après un rechargement ou une connexion.
+- **Clavier et tactile** : parcourez la bibliothèque avec les flèches ; les zones tactiles et la gestion du focus sont améliorées.
+- **Mise à jour** : sauvegardez, reconstruisez les images et redémarrez. Aucune migration de base de données n'est nécessaire.
+
 ## 1.19.0
 
 - **Correctif de sécurité** : lorsque l'authentification est activée, Copier avec le numéro de version exige désormais l'accès au prompt, et la création de prompts exige une connexion. Seuls les éditeurs et les administrateurs peuvent gérer les catégories et les étiquettes ; les visualiseurs ne le peuvent plus. Les scripts qui appellent ces routes doivent s'authentifier. Mettez à jour dès que possible.
