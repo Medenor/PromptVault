@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-10
+
 ### Added
 
 - Each prompt now has its own address (`/prompts/42`, also under `/favorites` and `/shared`). It survives reloads, works with Back and Forward, and signing in returns you to it (#151).
@@ -14,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The specifications match the shipped application again, with new ones for authorization and visibility, Trash and Undo, search and the data model, and a `GLOSSARY.md` of domain terms (#223).
 - The library is a list with a reading pane instead of a card grid. Placeholders are filled in the pane, replacing the copy dialog and "Read more". Between 1024 and 1279 px the filters move to a toolbar, and below 1024 px a prompt opens full screen. Favourite a skill from its **Edit details** form (#151).
 
 ### Security

@@ -9,6 +9,13 @@ Highlights from recent PromptVault releases. For the complete, unabridged histor
 
 For upgrade steps, see [Update PromptVault](../installation/update.md).
 
+## 1.20.0
+
+- **Security fixes** (with authentication enabled): signed-out visitors could list and search the prompts marked Public (legacy); they now see nothing. Signing out or revoking a session now ends its access token at once. The code used to turn on two-factor authentication can no longer be reused. Update as soon as possible.
+- **Library**: the card grid is now a list with a reading pane. Placeholders are filled in the pane, and each prompt has its own address that survives reloads and sign-in.
+- **Keyboard and touch**: browse the library with the arrow keys; touch targets and focus handling are improved.
+- **Upgrade**: back up, rebuild the images and restart. No database migration is needed.
+
 ## 1.19.0
 
 - **Security fix**: with authentication enabled, Copy with version label now requires access to the prompt, and creating prompts requires sign-in. Only editors and admins can manage categories and tags; viewers can no longer do so. Scripts that call these routes must authenticate. Update as soon as possible.
