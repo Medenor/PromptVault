@@ -198,14 +198,14 @@ def _validate_access_token_claims(jwt_service: JWTService, token: str) -> dict:
         ) from e
 
 
-def _resolve_active_user(session: Session, user_id: str) -> User:
-    """Look up a user by id and verify they have at least one active session.
+def _resolve_active_user(session: Session, claims: dict) -> User:
+    """Look up the token's user and verify that its session is still live.
 
     Shared by dependencies that must raise 401 on missing user / revoked
     sessions (as opposed to the bypass variants, which swallow failures).
     """
-    user_repo = UserRepository(session)
-    user = user_repo.get_by_id(user_id)
+    user_id = claims["sub"]
+    user = UserRepository(session).get_by_id(user_id)
 
     if not user:
         raise HTTPException(
@@ -216,17 +216,14 @@ def _resolve_active_user(session: Session, user_id: str) -> User:
             },
         )
 
-    # Check if user has at least one active (non-revoked) session
-    # This ensures revoked sessions invalidate access tokens
     from src.db.repositories.session_repository import SessionRepository
 
-    session_repo = SessionRepository(session)
-    active_session_count = session_repo.count_user_sessions(user_id, active_only=True)
-
-    if active_session_count == 0:
+    if not SessionRepository(session).has_live_session(
+        user_id, claims.get("family_id")
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="All sessions have been revoked. Please log in again.",
+            detail="This session has been revoked. Please log in again.",
             headers={
                 "WWW-Authenticate": 'Bearer error="invalid_token", error_description="Session revoked"'
             },
@@ -343,7 +340,7 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    user = _resolve_active_user(session, user_id)
+    user = _resolve_active_user(session, token_data)
 
     # Attach family_id from token for session identification (request-scoped,
     # not a persisted column on the User model).
@@ -565,7 +562,7 @@ def get_optional_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-        user = _resolve_active_user(session, user_id)
+        user = _resolve_active_user(session, claims)
 
         # Optionally check if user is active (recommended)
         if not user.is_active:

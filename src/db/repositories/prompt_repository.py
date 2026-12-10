@@ -15,7 +15,7 @@ from itertools import batched
 from time import monotonic, sleep
 from typing import NamedTuple
 
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import false, func, or_, select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session, joinedload
 
@@ -47,6 +47,10 @@ _RANK_WEIGHT_NOTE = 1.0
 _REPLACEMENT_LOCK_TIMEOUT_SECONDS = 10.0
 _REPLACEMENT_LOCK_RETRY_SECONDS = 0.05
 _LOCK_NOT_AVAILABLE = "55P03"
+
+# ``visible_to_user_id`` for a request with authentication on and no user: it
+# sees nothing. ``None`` already means "unscoped" (admin, authentication off).
+SIGNED_OUT_VIEWER = "__signed_out__"
 
 
 class RankedMatch(NamedTuple):
@@ -235,6 +239,11 @@ class PromptRepository(BaseRepository[Prompt]):
         """
         if visible_to_user_id is None:
             return q
+
+        # Legacy-public means public to signed-in users, so this must not
+        # fall through to the branch below.
+        if visible_to_user_id == SIGNED_OUT_VIEWER:
+            return q.filter(false())
 
         shared_subquery = select(PromptShare.prompt_id).where(
             PromptShare.grantee_user_id == visible_to_user_id

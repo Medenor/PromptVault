@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
-from src.db.repositories.prompt_repository import PromptRepository
+from src.db.repositories.prompt_repository import SIGNED_OUT_VIEWER, PromptRepository
 from src.db.session import get_db
 from src.web.routers.prompts_shared import (
     DEFAULT_PAGE_SIZE,
@@ -40,7 +40,7 @@ def _visibility_scope(user: User | None) -> str | None:
     if not auth_settings.auth_enabled:
         return None
     if user is None:
-        return "__no_such_user__"
+        return SIGNED_OUT_VIEWER
     if user.role == "admin":
         return None
     return user.id

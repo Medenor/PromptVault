@@ -159,7 +159,9 @@ class SkillService:
             owns = user is not None and prompt.user_id == user.id
             allowed = owns if access == "write" else owns or _is_admin(user)
             if prompt.item_type != "skill":
-                visible = owns or _is_admin(user) or bool(prompt.legacy_public)
+                visible = user is not None and (
+                    owns or _is_admin(user) or bool(prompt.legacy_public)
+                )
                 if visible:
                     raise ItemIsPromptError(context={"prompt_id": skill_id})
                 raise not_found

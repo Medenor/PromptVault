@@ -149,7 +149,7 @@ A prompt owner wants to see who currently has access to each of their prompts an
 ## Known deviations
 
 - **Delete semantics (spec 013)**: deleting a prompt now moves it to Trash and keeps its grants; Undo and Restore bring the grants back. FR-014's "deleting a prompt removes all grants" holds only for permanent deletion (from Trash or by the 30-day purge), which records a share-destruction audit event.
-- **Unauthenticated read visibility (1.19.0)**: FR-016's unauthenticated-listing rule is enforced as written: with authentication enabled an unauthenticated listing is empty.
+- **Unauthenticated read visibility (1.19.0, completed in 1.20.0)**: FR-016's unauthenticated-listing rule is enforced as written: with authentication enabled an unauthenticated listing is empty, legacy-public prompts included.
 - **Admin favorites**: the favorites filter is restricted to owned prompts only for non-administrators; an administrator's unscoped favorites filter matches every favorited prompt.
 - **Un-grandfather route**: the contract's section 4b is a dedicated `PATCH /api/prompts/{id}` route, not a field on the update endpoint. A body that omits `legacy_public` is not rejected.
 - Ownership of prompts owned by a hard-deleted user is tracked separately (issue #237); the "ownerless prompts" clarification describes the current behavior.
