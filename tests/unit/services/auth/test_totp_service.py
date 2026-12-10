@@ -339,6 +339,22 @@ class TestConfirm:
         assert user.totp_enabled is True
         assert len(confirm_result.recovery_codes) == 10
 
+    @pytest.mark.parametrize("offset", [-1, 0, 1])
+    def test_confirm_marks_the_matched_step_as_used(
+        self, totp_service, totp_repository, offset
+    ):
+        """A code from any step of the window must not pass the replay guard again."""
+        user = make_user()
+        secret = totp_service.enroll(user).secret
+        totp = pyotp.totp.TOTP(secret)
+        step = 60_000_000
+        now = step * totp.interval + 1
+
+        with patch("src.services.auth.totp_service.time.time", return_value=float(now)):
+            totp_service.confirm(user, totp.at((step + offset) * totp.interval))
+
+        assert totp_repository.get_credential(user.id).last_used_step == step + offset
+
     def test_confirm_issues_unique_recovery_codes_in_expected_format(
         self, totp_service
     ):

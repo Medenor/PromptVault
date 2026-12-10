@@ -22,6 +22,7 @@ These apply when authentication is enabled (GHSA-7gw6-rf8v-pjm5). With authentic
 
 - Signed-out callers no longer receive legacy-public prompts from the list and search routes. Fetching one by id already required sign-in.
 - Signing out or revoking a session now ends its access token immediately. Before, the token kept working until it expired. Other sessions stay signed in.
+- The code used to turn on two-factor authentication can no longer be accepted a second time at sign-in (GHSA-cgjr-j887-2536).
 
 ### Fixed
 

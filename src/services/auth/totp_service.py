@@ -223,15 +223,17 @@ class TotpService:
             credential.secret_ciphertext, credential.secret_nonce
         )
         totp = pyotp.totp.TOTP(secret)
-        if not totp.verify(code, valid_window=1):
+        matched_step = self._matching_totp_step(totp, code, credential.last_used_step)
+        if matched_step is None:
             logger.info(
                 "TOTP confirmation failed (invalid code) for user_id=%s", user.id
             )
             raise TotpCodeInvalidError(context={"user_id": user.id})
 
         self.totp_repository.confirm_credential(credential)
-        current_step = int(time.time()) // totp.interval
-        self.totp_repository.update_last_used_step(credential, current_step)
+        # The step the code belongs to, not "now": a next-step code would
+        # otherwise pass the replay guard a second time.
+        self.totp_repository.update_last_used_step(credential, matched_step)
         user.totp_enabled = True
 
         plaintext_codes = self._generate_recovery_codes()
