@@ -48,7 +48,7 @@ This specification covers:
 The following topics are **explicitly out of scope** for this spec and are (or will be) covered by separate specifications:
 
 - Authentication, authorization, RBAC, and user management  
-  → see [SPEC_AUTHENTICATION](SPEC_AUTHENTICATION.md) and the authorization and visibility specification (to be added). Role requirements stated in this document summarize the observable behavior of each operation; they are not the authoritative access-control model.
+  → see [SPEC_AUTHENTICATION](SPEC_AUTHENTICATION.md) and [SPEC_AUTHORIZATION](SPEC_AUTHORIZATION.md). Role requirements stated in this document summarize the observable behavior of each operation; they are not the authoritative access-control model.
 - Detailed database schema and migration behavior  
   → see [SPEC_DATABASE](SPEC_DATABASE.md).
 - Deployment, infrastructure, and container orchestration details.
@@ -1086,5 +1086,5 @@ Expected:
 - [SPEC_AUTHENTICATION](SPEC_AUTHENTICATION.md) — Authentication & authorization spec (login, sessions, RBAC).
 - [SPEC_DATABASE](SPEC_DATABASE.md) — Database schema and persistence behavior specification.
 - Feature specifications referenced above: [007 prompt sharing](../../specs/007-prompt-sharing/spec.md), [008 full-text search](../../specs/008-full-text-search/spec.md), [011 skill packages](../../specs/011-skill-packages/spec.md), [013 prompt and skill trash](../../specs/013-prompt-skill-trash/spec.md) (supersedes the delete wording of earlier revisions of this document).
-- The authorization and visibility specification and the trash/undo specification (to be added) will become the authoritative references for the access rules and the lifecycle summarized here.
+- [SPEC_AUTHORIZATION](SPEC_AUTHORIZATION.md) and [SPEC_TRASH](SPEC_TRASH.md) are the authoritative references for the access rules and the lifecycle summarized here; [SPEC_SEARCH](SPEC_SEARCH.md) is the one for search.
 - Security policy and project overview documents as defined in the repository ([SECURITY](../SECURITY.md), [README](../../README.md), [ROADMAP](../ROADMAP.md)).
