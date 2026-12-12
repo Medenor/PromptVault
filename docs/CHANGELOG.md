@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Invalid import modes now return HTTP 422 and list the accepted modes instead of returning a server error (#250).
+
 ## [1.20.0] - 2026-12-10
 
 ### Added

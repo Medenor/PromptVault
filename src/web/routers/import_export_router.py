@@ -250,9 +250,8 @@ async def import_prompts(
 
     temp_file_path = None
     try:
-        validated_params = ImportRequest(
-            mode=ImportMode(mode.lower()),
-            validate_data=validate_data,
+        validated_params = ImportRequest.model_validate(
+            {"mode": mode.lower(), "validate_data": validate_data}
         )
 
         # user is None only when authentication is disabled

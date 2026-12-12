@@ -555,11 +555,12 @@ Version operations apply to prompts only (`409 ITEM_IS_SKILL` for a skill). Read
 - **Content Type**: `multipart/form-data`
 - Fields:
   - `file`: the uploaded file (`.csv`, `.json`, `.md`, `.markdown`; at most 10 MB; allowed media types `text/csv`, `application/json`, `text/markdown`, `text/plain`). The format is taken from the extension. JSON may be an export envelope, a list or a single object.
-  - `mode`: `append` (default), `merge` or `replace` (case-insensitive).
+  - `mode`: `append` (default when omitted or empty), `merge` or `replace` (case-insensitive).
   - `validate_data`: boolean, default true; drops records that lack a title or a prompt body.
 
 **Behavior:**
 
+- An unknown mode returns `422` with `{"error": "Validation failed", "details": [...]}` listing the allowed modes before the handler reads the upload or creates a temporary file.
 - There is no preview mode; a rejected file changes nothing.
 - `replace` follows REQ-007: administrator only, non-empty file, automatic backup first, displaced prompts moved to Trash in the same transaction.
 - Imported prompts belong to the importer. A record's note is kept (trimmed to 10,000 characters).

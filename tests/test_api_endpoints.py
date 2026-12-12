@@ -9,6 +9,7 @@ Integration-style tests for FastAPI endpoints covering CRUD, filters, and import
 import io
 import json
 from datetime import UTC
+from unittest.mock import patch
 
 import pytest
 
@@ -680,15 +681,43 @@ class TestImportEndpoints:
         assert response.status_code == 200
         return response.json()
 
-    def test_import_csv_append_mode(self, api_client, api_data_service):
+    @pytest.mark.parametrize(("mode", "status"), [("bogus", 422), ("replace", 403)])
+    def test_rejected_import_mode_skips_upload(
+        self, api_client, api_auth_headers, mode, status
+    ):
+        router = "src.web.routers.import_export_router"
+        with (
+            patch(f"{router}.validate_upload_file") as validate,
+            patch(f"{router}.create_secure_temp_file") as create_temp,
+        ):
+            response = api_client.post(
+                "/api/import",
+                headers=api_auth_headers,
+                data={"mode": mode},
+                files={"file": ("test.csv", b"title,prompt\nOne,Body\n", "text/csv")},
+            )
+        assert response.status_code == status
+        validate.assert_not_called()
+        create_temp.assert_not_called()
+        if status == 422:
+            error = response.json()
+            assert error["error"] == "Validation failed"
+            detail = error["details"][0]
+            assert detail["loc"] == ["mode"]
+            for choice in ("append", "merge", "replace"):
+                assert choice in detail["msg"]
+
+    @pytest.mark.parametrize("mode", ["append", ""])
+    def test_import_csv_append_mode(self, api_client, api_data_service, mode):
         csv_content = (
             "title,prompt,note,category,tags,favorite\n"
             'Imported Prompt,Body,,Imported,"tag1, tag2",Yes\n'
         )
         result = self._post_import(
-            api_client, "append.csv", csv_content.encode("utf-8"), mode="append"
+            api_client, "append.csv", csv_content.encode("utf-8"), mode=mode
         )
         assert result["added_count"] == 1
+        assert result["mode"] == "append"
 
         api_data_service.load_prompts()
         assert any(
@@ -696,7 +725,8 @@ class TestImportEndpoints:
             for prompt in api_data_service.prompts.values()
         )
 
-    def test_import_csv_merge_mode(self, api_client, api_data_service):
+    @pytest.mark.parametrize("mode", ["merge", "Merge", "MERGE"])
+    def test_import_csv_merge_mode(self, api_client, api_data_service, mode):
         csv_content = (
             "title,prompt,note,category,tags,favorite\n"
             "API Prompt 1,Duplicate,,Testing,,No\n"
@@ -704,7 +734,7 @@ class TestImportEndpoints:
             "Unique Merge Prompt,Repeated in upload,,Docs,,No\n"
         )
         result = self._post_import(
-            api_client, "merge.csv", csv_content.encode("utf-8"), mode="merge"
+            api_client, "merge.csv", csv_content.encode("utf-8"), mode=mode
         )
         assert result["added_count"] == 1
 
