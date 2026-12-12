@@ -343,6 +343,29 @@ class TestFallbackSanitizationAndPhrases:
 
         assert total == len(results)
 
+    @pytest.mark.parametrize("case_sensitive", [False, True])
+    @pytest.mark.parametrize(
+        ("query", "joined"),
+        [("code-review", "codereview"), ("std::vector", "stdvector")],
+    )
+    def test_punctuation_inside_a_term_preserves_word_boundaries(
+        self, fts_dialect_matrix: Session, query: str, joined: str, case_sensitive: bool
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        hit = _make_prompt(session, user, category, title=query)
+        _make_prompt(session, user, category, title=joined)
+        _make_prompt(session, user, category, title="code only or vector only")
+        session.commit()
+
+        items, total = PromptRepository(session).search_page(
+            query=query, case_sensitive=case_sensitive
+        )
+
+        assert [p.id for p, _ in items] == [hit.id]
+        assert total == 1
+
     def test_quoted_phrase_matches_as_a_unit(self, fts_dialect_matrix: Session):
         session = fts_dialect_matrix
         user = _make_user(session)
