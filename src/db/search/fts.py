@@ -103,7 +103,17 @@ def sanitize_fts_query(raw: str | None) -> SafeQuery | None:
         # two independent OR clauses. Neither engine sees the operator.
         cleaned = _OPERATOR_RE.sub(" ", token).strip()
         if " " in cleaned:
-            phrases.append(cleaned)
+            # A leading apostrophe in foo-'bar would open a tsquery quote.
+            # Leave combining marks and tokens like 1.2 to the index tokenizer.
+            parts = [
+                part
+                for part in cleaned.replace("'", " ").split()
+                if _WORD_RE.search(part)
+            ]
+            if len(parts) > 1:
+                phrases.append(" ".join(parts))
+            else:
+                terms.extend(parts)
         elif cleaned:
             terms.append(cleaned)
 

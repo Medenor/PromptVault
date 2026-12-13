@@ -375,7 +375,7 @@ is not a reliable carrier of the ranking (KD-002).
 | AC-SRC-001 | Given a word in one title and another body, when searched, both are returned and the title match is first.                | REQ-001, REQ-010         |
 | AC-SRC-002 | Given Items holding one or both of two words in comparable text, both are returned, the one with both first.              | REQ-003, REQ-011         |
 | AC-SRC-003 | A quoted phrase returns only Items holding the words contiguously and in order.                                           | REQ-004                  |
-| AC-SRC-004 | An operator-only or operator-embedded Query returns normally; an engine failure still returns Fallback rows and total.    | REQ-005, REQ-006, ERR-001 |
+| AC-SRC-004 | Operator-only Queries return normally. `code-review` finds `code review`. Engine failures return Fallback rows and total. | REQ-005, REQ-006, ERR-001 |
 | AC-SRC-005 | A word fragment matches only in partial search; `%` and `_` are literal there.                                            | REQ-002, REQ-008         |
 | AC-SRC-006 | Case-sensitive mode excludes other capitalisations, with consistent pages and total.                                      | REQ-009, REQ-021, REQ-022 |
 | AC-SRC-007 | Turning relevance off keeps the same set, orders by update time and omits Snippets.                                       | REQ-012                  |
@@ -552,11 +552,12 @@ These describe the shipped engines. They bind an implementation that keeps these
   must recreate them.
 - Backups made from SQLite remove trashed rows and then rebuild the index.
 - Sanitising treats runs of `" * ^ : ( ) - + ~ | & ! < > @` inside a Term as word boundaries.
-  The resulting words must match in sequence, so `code-review` matches `code review` but not
-  `codereview`. Separately typed Terms still combine with OR. Quoted Phrases are not cleaned.
+  Operators at either end are dropped (`C++` becomes `C`). The words of a split Term must be
+  adjacent and in order: `code-review` matches `code review`, not `codereview` or `review code`.
+  Separately typed Terms still combine with OR. Quoted Phrases are not cleaned.
 - Consequences of the tokenizer difference: on SQLite `orchidee` finds "orchidée", on PostgreSQL it
-  does not. In case-sensitive mode accents must match exactly on both. PostgreSQL may also keep
-  addresses and similar strings as single tokens.
+  does not. In case-sensitive mode accents must match exactly on both. PostgreSQL can index
+  `user@example.com` as a single token, so a sequence of its words may not match the address.
 - A failed PostgreSQL search statement runs inside a savepoint so that Fallback can still query.
 - All index hits are read and ordered in the application before the page is cut, so cost grows with
   the number of matches, including matches the caller cannot see.
