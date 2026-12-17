@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On PostgreSQL, a NUL (U+0000) character in a prompt, category, tag, search query, skill file path or login username, and a numeric ID beyond the 32-bit range in a URL (such as `/api/prompts/99999999999999999999`), returned HTTP 500 with a traceback. A NUL now returns 422 saying it cannot be stored, an out-of-range ID returns 404, and nothing is written. Any other value the database refuses also returns 422 (#315).
+
 ### Security
 
 - Startup warns when `AUTH_ENABLED=false` and the database contains accounts beyond the built-in system account, because anonymous visitors can access private prompts and backups (#311).
