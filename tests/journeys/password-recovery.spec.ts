@@ -73,7 +73,18 @@ test('operator-issued password requires a change before app access', async ({ pa
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('reset link can be opened twice before changing the password', async ({ page }) => {
+test('reset link can be opened twice and confirming it revokes existing sessions', async ({
+  page,
+  request,
+}) => {
+  const existingSession = await request.post('/api/auth/login', {
+    data: {
+      username_or_email: 'e2e_email_recovery',
+      password: 'E2e-Initial-Password123!',
+    },
+  });
+  expect(existingSession.ok()).toBeTruthy();
+  expect((await request.get('/api/auth/me')).status()).toBe(200);
   const link = '/auth/reset-password#token=synthetic-e2e-recovery-link';
   for (let attempt = 0; attempt < 2; attempt++) {
     // Navigate anew so the browser runs the reset form initialization both times.
@@ -88,6 +99,7 @@ test('reset link can be opened twice before changing the password', async ({ pag
   await page.locator('#confirm-password').fill('E2e-Changed-Email-Password123!');
   await page.locator('#reset-password-form button[type=submit]').press('Enter');
   await expect(page.locator('#success-message')).toBeVisible();
+  expect((await request.get('/api/auth/me')).status()).toBe(401);
   await page.goto('/auth/login');
   await page.locator('#username-or-email').fill('e2e_email_recovery');
   await page.locator('#password').fill('E2e-Changed-Email-Password123!');
