@@ -143,7 +143,12 @@ export function validateExportForm(filename: string): FormValidationError[] {
 
   const trimmed = filename.trim();
   if (!trimmed) {
-    addFieldError(errors, 'export-filename', 'export-filename-error', 'Filename is required.');
+    addFieldError(
+      errors,
+      'export-filename',
+      'export-filename-error',
+      t('validation.filenameRequired')
+    );
     return errors;
   }
 
@@ -153,7 +158,7 @@ export function validateExportForm(filename: string): FormValidationError[] {
       errors,
       'export-filename',
       'export-filename-error',
-      'Use letters, numbers, "_" or "-" only.'
+      t('validation.filenameInvalid')
     );
   }
 

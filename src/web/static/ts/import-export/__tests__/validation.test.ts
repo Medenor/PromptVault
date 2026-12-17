@@ -6,6 +6,9 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import i18next from 'i18next';
+import fr from '../../../locales/fr.json';
+
 vi.mock('i18next', () => ({
   default: {
     t: vi.fn((key: string) => key),
@@ -52,9 +55,17 @@ describe('validateExportForm', () => {
     expect(errors[0]?.inputId).toBe('export-filename');
   });
 
-  it('rejects filenames with disallowed characters', () => {
+  it('shows the translated filename error inline and in the summary', () => {
+    vi.mocked(i18next.t).mockReturnValueOnce(fr.validation.filenameInvalid);
     const errors = validateExportForm('bad name!.csv');
-    expect(errors).toHaveLength(1);
+    renderErrorSummary('export-error-summary', errors);
+
+    expect(document.getElementById('export-filename-error')?.textContent).toBe(
+      fr.validation.filenameInvalid
+    );
+    expect(document.querySelector('#export-error-summary a')?.textContent).toBe(
+      fr.validation.filenameInvalid
+    );
   });
 
   it('accepts a valid filename', () => {
