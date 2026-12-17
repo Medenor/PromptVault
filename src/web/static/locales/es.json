@@ -979,6 +979,7 @@
       "LIMIT_SKILL_MD_SIZE": "SKILL.md supera el tamaño permitido.",
       "LIMIT_UPLOAD_SIZE": "El archivo subido supera el tamaño permitido.",
       "SKILL_NOT_FOUND": "Este skill ya no existe, o no tienes acceso a él.",
+      "SKILL_IDENTIFIER_CONFLICT": "Otro skill de tu biblioteca ya usa este identificador. Puede estar en la papelera: reemplaza el archivo de ese skill, restáuralo o elimínalo definitivamente para liberar el identificador.",
       "FILE_NOT_FOUND": "Este fichero no forma parte del skill.",
       "ITEM_IS_SKILL": "Esta acción no está disponible para los skills.",
       "ITEM_IS_PROMPT": "Este elemento es un prompt, no un skill.",

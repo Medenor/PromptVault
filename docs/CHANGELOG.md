@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Password reset requests now direct users to their administrator or support team when email recovery is disabled (#302).
 
+- Importing a skill whose identifier another of your skills already uses (including one in Trash) now returns `409 SKILL_IDENTIFIER_CONFLICT` instead of creating a duplicate, and replacing a skill's archive with one that would take a used identifier is refused the same way. The error names the existing skill and says to replace its archive, restore it from Trash or delete it permanently. Existing duplicates are kept and a replacement may keep its current identifier. Rejections appear in the existing `skill.import.rejected` and `skill.replace.rejected` audit events (#303).
+
 - Opening a protected page with a missing or expired session sends you to sign-in and returns you to that page afterwards (#319).
 
 - Registration and admin account creation now reject usernames that differ only by letter case. Upgrades list existing conflicts and pause until an administrator resolves them. Username login still requires the stored spelling (#317).

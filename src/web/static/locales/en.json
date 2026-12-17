@@ -1013,6 +1013,7 @@
       "LIMIT_SKILL_MD_SIZE": "SKILL.md is larger than the allowed limit.",
       "LIMIT_UPLOAD_SIZE": "The upload is larger than the allowed limit.",
       "SKILL_NOT_FOUND": "This skill no longer exists, or you do not have access to it.",
+      "SKILL_IDENTIFIER_CONFLICT": "Another skill in your library already uses this identifier. It may be in Trash: replace that skill's archive, restore it, or delete it permanently to free the identifier.",
       "FILE_NOT_FOUND": "This file is not part of the skill.",
       "ITEM_IS_SKILL": "This action is not available for skills.",
       "ITEM_IS_PROMPT": "This item is a prompt, not a skill.",
