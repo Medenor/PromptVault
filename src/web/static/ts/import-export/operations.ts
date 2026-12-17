@@ -7,7 +7,7 @@
 import { t, tUnsafe } from '@/utils/i18n';
 import { hideElement, showElement } from '@/utils/dom';
 import { reportError } from '@/telemetry';
-import { apiGet, apiPostForm, handleApiError } from '@/utils/api';
+import { APIRequestError, apiGet, apiPostForm, handleApiError } from '@/utils/api';
 import { generateExportPreview, generateImportPreview, hidePreview, showPreview } from './preview';
 import { renderErrorSummary, validateExportForm, validateImportForm } from './validation';
 
@@ -220,6 +220,8 @@ export async function previewImport(): Promise<void> {
 
     showPreview(currentOperation, previewContent);
     hideProgress('import');
+    const status = document.getElementById('import-status');
+    if (status) status.textContent = '';
   } catch (error) {
     reportError(IMPORT_EXPORT_COMPONENT, 'previewImport', error, { filename: selectedFile.name });
     showStatus('import', 'importFailed', 'error');
@@ -394,7 +396,15 @@ export async function performImport(): Promise<void> {
       validate,
       filename: selectedFile.name,
     });
-    showStatus('import', handleApiError(error, 'importFailed'), 'error');
+    const message =
+      error instanceof APIRequestError &&
+      error.error.code === 'import_row_limit_exceeded' &&
+      typeof error.error.max_rows === 'number'
+        ? t('importExport.rowLimitExceeded', {
+            limit: String(error.error.max_rows),
+          })
+        : handleApiError(error, 'importFailed');
+    showStatus('import', message, 'error');
   } finally {
     hideProgress('import');
   }

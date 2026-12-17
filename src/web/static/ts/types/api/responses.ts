@@ -24,6 +24,8 @@ export interface MessageResponse {
 export interface APIError {
   detail: string | ValidationErrorDetail[];
   error?: string;
+  code?: string;
+  max_rows?: number;
 }
 
 /**
