@@ -19,6 +19,10 @@ if TYPE_CHECKING:
 logger = logging_service.get_logger(__name__)
 
 
+class ImportRowLimitExceeded(Exception):
+    """The import contains too many records."""
+
+
 class PromptImportExportService:
     """Service for handling prompt import and export operations."""
 
@@ -195,7 +199,9 @@ class PromptImportExportService:
                 context={"file_path": file_path},
             ) from exc
 
-    def import_from_csv(self, file_path: str) -> list[dict[str, Any]]:
+    def import_from_csv(
+        self, file_path: str, *, max_rows: int | None = None
+    ) -> list[dict[str, Any]]:
         """
         Import prompts from CSV format.
 
@@ -209,7 +215,9 @@ class PromptImportExportService:
         try:
             with open(file_path, newline="", encoding="utf-8") as csvfile:
                 reader = csv.DictReader(csvfile)
-                for row in reader:
+                for row_number, row in enumerate(reader, 1):
+                    if max_rows is not None and row_number > max_rows:
+                        raise ImportRowLimitExceeded
                     try:
                         title = (row.get("title") or "").strip()
                         prompt_text = (row.get("prompt") or "").strip()
@@ -251,6 +259,8 @@ class PromptImportExportService:
                             exc_info=row_error,
                         )
                         continue
+        except ImportRowLimitExceeded:
+            raise
         except FileNotFoundError as exc:
             logger.error(
                 "CSV import file not found",
@@ -273,7 +283,9 @@ class PromptImportExportService:
             ) from exc
         return prompts
 
-    def import_from_markdown(self, file_path: str) -> list[dict[str, Any]]:
+    def import_from_markdown(
+        self, file_path: str, *, max_rows: int | None = None
+    ) -> list[dict[str, Any]]:
         """
         Import prompts from Markdown format.
 
@@ -289,10 +301,14 @@ class PromptImportExportService:
                 content = mdfile.read()
                 # Split by '---' separator, then process each block
                 blocks = content.split("---")
+                row_count = 0
                 for block in blocks:
                     if not block.strip():
                         continue
 
+                    row_count += 1
+                    if max_rows is not None and row_count > max_rows:
+                        raise ImportRowLimitExceeded
                     lines = block.strip().split("\n")
                     current_prompt: dict[str, Any] = {
                         "title": "",
@@ -349,6 +365,8 @@ class PromptImportExportService:
                         "prompt"
                     ):  # Only add if it has some content
                         prompts.append(current_prompt)
+        except ImportRowLimitExceeded:
+            raise
         except FileNotFoundError as exc:
             logger.error(
                 "Markdown import file not found",

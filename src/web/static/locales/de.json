@@ -238,6 +238,7 @@
     "exportComplete": "Export erfolgreich abgeschlossen!",
     "importComplete": "Import erfolgreich abgeschlossen!",
     "exportFailed": "Export fehlgeschlagen",
+    "rowLimitExceeded": "Diese Datei überschreitet das Limit von {{limit}} Zeilen pro Import.",
     "importFailed": "Import fehlgeschlagen",
     "confirmExport": "{count} Prompts exportieren?",
     "confirmImport": "{count} Prompts importieren?",

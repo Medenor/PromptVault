@@ -255,6 +255,7 @@
     "exportComplete": "Export completed successfully!",
     "importComplete": "Import completed successfully!",
     "exportFailed": "Export failed",
+    "rowLimitExceeded": "This file exceeds the limit of {{limit}} rows per import.",
     "importFailed": "Import failed",
     "confirmExport": "Export {count} prompts?",
     "confirmImport": "Import {count} prompts?",
