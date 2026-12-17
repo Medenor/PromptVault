@@ -69,6 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `POST /api/export` and `POST /api/backups` answer 422 instead of 500 when the filename or backup name is rejected, for example `a/b`, a quote, a line break or a non-ASCII character. The same error handling covers import and version revert (#313).
+
 - Administrators can no longer change their own role to Viewer or Editor through the admin user API (#306).
 
 - Prompt imports run in a worker thread so other requests can respond during an import. CSV, JSON, and Markdown uploads exceeding 1,000 records are rejected before any changes, with a translated error in the import page (#314).
