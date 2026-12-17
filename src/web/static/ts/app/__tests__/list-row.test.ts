@@ -115,6 +115,18 @@ describe('row content', () => {
     expect(star?.getAttribute('aria-label')).toBe('tr:library.row.favorite');
   });
 
+  it('draws a category as a squarer badge with a folder icon and a tag as a plain pill', () => {
+    const row = createListRow(prompt(), 'library', false);
+    const category = row.querySelector<HTMLElement>('[data-category-pill]')!;
+    const tag = row.querySelector<HTMLElement>('[data-tag-pill]')!;
+    expect(category.classList.contains('rounded-md')).toBe(true);
+    expect(category.classList.contains('rounded-full')).toBe(false);
+    expect(category.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(category.textContent).toBe('General');
+    expect(tag.classList.contains('rounded-full')).toBe(true);
+    expect(tag.querySelector('svg')).toBeNull();
+  });
+
   it('omits the category chip when there is none', () => {
     const row = createListRow(prompt({ category: '' }), 'library', false);
     expect(row.querySelector('[data-category-pill]')).toBeNull();

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Library's "All" item-type filter, its arrow and its focus ring now stay inside the list column in a narrow column. The sort and type controls move together onto a second line when space is tight (#312).
+
+- In Organize, "Details", "Rename" and "Delete" now stay on one line when they fit and wrap together, below the name and usage count, when they don't. Long names and labels no longer push them out of the row (#312).
+
+- In the Library list and reading pane, a category is now a squarer badge with a folder icon and a tag keeps its rounded pill, so the two are distinct in light and dark themes even with similar colours (#312).
+
 - A selective backup restore that names prompt IDs missing from the backup now returns 404 listing those IDs. It no longer reports `restored: true` with a count of 0 or creates a pre-restore backup (#301).
 
 - Password reset requests now direct users to their administrator or support team when email recovery is disabled (#302).
