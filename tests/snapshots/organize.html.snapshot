@@ -19,9 +19,6 @@ content="Organize - Rename, recolour and merge categories and tags in one place.
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="theme-color" content="#3B82F6" />
-<script src="https://unpkg.com/i18next@23.7.6/i18next.min.js"></script>
-<script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
-<script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
 </head>
 <body class="bg-gray-50 min-h-screen dark:bg-gray-900">
 <div class="min-h-screen flex flex-col">

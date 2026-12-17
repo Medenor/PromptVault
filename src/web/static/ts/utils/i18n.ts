@@ -110,6 +110,9 @@ export function initI18n(callback: InitCallback): void {
         detection: {
           order: ['localStorage', 'navigator', 'htmlTag'],
           caches: ['localStorage'],
+          // i18next accepts only exact `supportedLngs` matches while any detected code
+          // is supported, so `fr-FR` lost to the `<html lang="en">` tag. Reduce to the base language.
+          convertDetectedLanguage: (language: string) => language.split('-')[0] ?? language,
         },
       },
       (err: Error | null) => {

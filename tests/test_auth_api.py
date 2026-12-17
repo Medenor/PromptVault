@@ -40,6 +40,7 @@ Execution time: < 20 seconds
 
 import logging
 from datetime import UTC
+from pathlib import Path
 from typing import Any
 from unittest.mock import Mock, patch
 
@@ -1902,6 +1903,36 @@ class TestSecurityHeaders:
 
         assert response.status_code == 401
         assert "WWW-Authenticate" in response.headers
+
+    def test_csp_allows_no_third_party_hosts(self, api_client: TestClient):
+        """Scripts and fonts are served locally, so no CDN host is allowed (#323)."""
+        response = api_client.get("/auth/login")
+
+        csp = response.headers["Content-Security-Policy"]
+        for host in (
+            "unpkg.com",
+            "cdn.jsdelivr.net",
+            "fonts.googleapis.com",
+            "fonts.gstatic.com",
+        ):
+            assert host not in csp
+
+    def test_templates_load_no_third_party_scripts_or_fonts(self):
+        """No template or stylesheet may pull i18next or Outfit from a CDN (#323)."""
+        root = Path(__file__).resolve().parent.parent / "src" / "web"
+        offenders = [
+            str(path.relative_to(root))
+            for path in [
+                *root.glob("templates/**/*.html"),
+                root / "static/css/tailwind-globals.css",
+            ]
+            if any(
+                host in path.read_text(encoding="utf-8")
+                for host in ("unpkg.com", "cdn.jsdelivr.net", "fonts.googleapis.com")
+            )
+        ]
+
+        assert offenders == []
 
 
 # ============================================================================

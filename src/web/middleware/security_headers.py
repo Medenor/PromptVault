@@ -81,12 +81,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # TODO: Refactor HTML to use event listeners for production hardening
         csp_header = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
+            "script-src 'self' 'unsafe-inline'; "
             "script-src-attr 'unsafe-inline'; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: https:; "
-            "font-src 'self' data: https://fonts.gstatic.com; "
-            "connect-src 'self' https://fonts.gstatic.com; "
+            "font-src 'self' data:; "
+            "connect-src 'self'; "
             "object-src 'none'; "
             "frame-ancestors 'none'; "
             "base-uri 'self'; "
@@ -97,12 +97,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             and os.getenv("USE_VITE_ASSETS", "false").lower() == "true"
         ):
             csp_header = csp_header.replace(
-                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com;",
-                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com http://localhost:5173;",
+                "script-src 'self' 'unsafe-inline';",
+                "script-src 'self' 'unsafe-inline' http://localhost:5173;",
             )
             csp_header = csp_header.replace(
-                "connect-src 'self' https://fonts.gstatic.com;",
-                "connect-src 'self' https://fonts.gstatic.com http://localhost:5173 ws://localhost:5173;",
+                "connect-src 'self';",
+                "connect-src 'self' http://localhost:5173 ws://localhost:5173;",
             )
         # A route may set a stricter policy of its own (the skill raw-file
         # download uses ``sandbox``); never overwrite it with the app default.
