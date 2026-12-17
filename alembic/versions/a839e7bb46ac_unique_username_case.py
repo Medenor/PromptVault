@@ -41,7 +41,13 @@ def upgrade() -> None:
             "Rename or remove the conflicting accounts, then retry the upgrade."
         )
 
-    op.create_index(INDEX_NAME, "users", [sa.text("lower(username)")], unique=True)
+    op.create_index(
+        INDEX_NAME,
+        "users",
+        [sa.text("lower(username)")],
+        unique=True,
+        if_not_exists=True,
+    )
 
 
 def downgrade() -> None:
