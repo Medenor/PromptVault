@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- CSV export prefixes cells that start with `=`, `+`, `-`, `@`, tab or carriage return with a `'`, so spreadsheets no longer run formulas planted in prompts. The export gains a trailing `escaped` column, and CSV import removes the prefix only from rows that carry it, so a round trip restores the original text while older CSV files keep a literal leading `'` (#305).
+
 ### Added
 
 - **Organize** (`/organize`) shows categories and tags side by side. Each can be renamed, recoloured, deleted and created, and **Merge into…** merges ticked rows into a target picked from a list. Undo reverses the last change. The sidebar **Edit** buttons open the same list in a dialog, one **Categories & tags** entry replaces the two management links in the Settings menu, drawer and sidebar, and the Import/Export counts now match the sidebar. The old management tables lost their `role="option"` rows, which failed the accessibility checks, and the scrollable lists can take keyboard focus and have an accessible name (#273, #159, #182).
