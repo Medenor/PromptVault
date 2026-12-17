@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A failed endpoint-metrics write now logs the underlying database error with its traceback, so the "Endpoint metrics write failed" warning can be traced to a cause (#313).
+
 - On PostgreSQL, a NUL (U+0000) character in a prompt, category, tag, search query, skill file path or login username, and a numeric ID beyond the 32-bit range in a URL (such as `/api/prompts/99999999999999999999`), returned HTTP 500 with a traceback. A NUL now returns 422 saying it cannot be stored, an out-of-range ID returns 404, and nothing is written. Any other value the database refuses also returns 422 (#315).
 
 ### Security
