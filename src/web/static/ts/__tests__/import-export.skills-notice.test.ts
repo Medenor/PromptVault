@@ -48,6 +48,29 @@ describe('skills notice on the import/export page', () => {
   });
 });
 
+describe('import/export page translations', () => {
+  const template = readFileSync(path.join(ROOT, '..', 'templates', 'import_export.html'), 'utf-8');
+
+  it.each(LANGS)('has translations for the page copy in %s', (lang) => {
+    const page = new DOMParser().parseFromString(template, 'text/html');
+    const strings = new Set(leafKeys(locale(lang)));
+    const main = page.querySelector('main')!;
+    const walker = page.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (/[A-Za-z]/.test(node.textContent ?? '')) {
+        const key = node.parentElement?.dataset.i18n;
+        expect(key, node.textContent?.trim()).toBeDefined();
+        expect(strings.has(key!)).toBe(true);
+      }
+    }
+
+    const filename = page.querySelector<HTMLInputElement>('#export-filename');
+    expect(filename?.dataset.i18nPlaceholder).toBe('importExport.filenamePlaceholder');
+    expect(strings.has('importExport.filenamePlaceholder')).toBe(true);
+  });
+});
+
 describe('skills locale completeness', () => {
   const enKeys = leafKeys(section('en', 'skills')).sort();
 
