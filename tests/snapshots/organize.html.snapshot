@@ -16,6 +16,7 @@ content="Organize - Rename, recolour and merge categories and tags in one place.
 <link rel="manifest" href="/static/manifest.json" />
 <link rel="apple-touch-icon" href="/static/images/icons/icon-192.png" />
 <meta name="apple-mobile-web-app-title" content="PromptVault" />
+<meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="theme-color" content="#3B82F6" />

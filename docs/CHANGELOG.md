@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Pages now declare mobile web app support for Chrome and retain compatibility with older iOS versions (#304).
+
 - The Library's "All" item-type filter, its arrow and its focus ring now stay inside the list column in a narrow column. The sort and type controls move together onto a second line when space is tight (#312).
 
 - In Organize, "Details", "Rename" and "Delete" now stay on one line when they fit and wrap together, below the name and usage count, when they don't. Long names and labels no longer push them out of the row (#312).
