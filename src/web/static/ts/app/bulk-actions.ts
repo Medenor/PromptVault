@@ -7,6 +7,7 @@
 import { APIRequestError, apiFetch, apiGet } from '@/utils/api';
 import { t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
+import { initDropdown } from '@/utils/dropdown';
 import { focusFirstElement } from '@/utils/focus-management';
 import { HIDDEN_CLASS, guardOnlineOnly, reportAppIssue } from './shared';
 import { parseTagInput } from './tag-autocomplete';
@@ -49,6 +50,40 @@ function showFlex(element: HTMLElement | null, shown: boolean): void {
   element?.classList.toggle('flex', shown);
 }
 
+const BULK_MODAL_IDS = ['bulk-delete-modal', 'bulk-tag-modal', 'bulk-category-modal'];
+
+/** The Edit button opens the tag and category dialogs, so focus returns to it, not to the closed menu item. */
+function editMenuTrigger(): HTMLElement | null {
+  return document.getElementById('bulk-edit-btn');
+}
+
+/**
+ * Escape leaves Select mode. It runs in the capture phase so a menu or dialog that is still open
+ * consumes the key first, and it ignores fields that use Escape themselves (search, the sort
+ * and type selects) and the reading pane.
+ */
+function handleSelectionEscape(event: KeyboardEvent): void {
+  if (event.key !== 'Escape' || !selectionMode || event.defaultPrevented) return;
+  const menu = document.getElementById('bulk-edit-menu');
+  if (menu && !menu.classList.contains(HIDDEN_CLASS)) return;
+  // A missing dialog counts as closed; only an element without `hidden` is open.
+  const dialogOpen = BULK_MODAL_IDS.some(
+    (id) => document.getElementById(id)?.classList.contains(HIDDEN_CLASS) === false
+  );
+  if (dialogOpen) return;
+  const target = event.target;
+  if (target instanceof HTMLElement) {
+    if (
+      target.closest('input:not([type="checkbox"]), textarea, select, [contenteditable="true"]')
+    ) {
+      return;
+    }
+    const column = document.getElementById('library-list-column');
+    if (target !== document.body && column && !column.contains(target)) return;
+  }
+  setSelectionMode(false);
+}
+
 /**
  * Enter or leave Select mode. The toolbar takes the slot of the sort and type
  * controls, which has one fixed height, so the list below never moves. Leaving
@@ -59,6 +94,9 @@ export function setSelectionMode(on: boolean): void {
   selectionMode = on;
   showFlex(document.getElementById('library-list-controls-default'), !on);
   showFlex(document.getElementById('bulk-actions-toolbar'), on);
+  // Entering or leaving the mode always starts with the Edit menu closed.
+  document.getElementById('bulk-edit-menu')?.classList.add(HIDDEN_CLASS);
+  editMenuTrigger()?.setAttribute('aria-expanded', 'false');
   document.getElementById('select-mode-btn')?.setAttribute('aria-pressed', String(on));
   document.querySelectorAll<HTMLElement>('#prompts-list .prompt-item').forEach((row) => {
     applyRowSelectionMode(row);
@@ -97,11 +135,14 @@ export function initializeBulkActions(callbacks: BulkActionsRefreshCallbacks): v
     bulkTagBtn.addEventListener('click', showBulkTagModal);
   }
 
-  // "Done" leaves Select mode, which also drops the selection.
+  // The close button and Escape leave Select mode, which also drops the selection.
   clearSelectionBtn?.addEventListener('click', () => setSelectionMode(false));
+  initDropdown('bulk-edit-btn', 'bulk-edit-menu');
+  document.removeEventListener('keydown', handleSelectionEscape, true);
+  document.addEventListener('keydown', handleSelectionEscape, true);
   selectModeBtn?.addEventListener('click', () => setSelectionMode(!selectionMode));
-  bulkCategoryBtn?.addEventListener('click', (event) => {
-    void showBulkCategoryModal(event);
+  bulkCategoryBtn?.addEventListener('click', () => {
+    void showBulkCategoryModal();
   });
   document.getElementById('bulk-category-select')?.addEventListener('change', updateCategoryText);
   document
@@ -173,7 +214,7 @@ export function updateBulkActionsUI(): void {
     countElement.textContent = t('bulkDelete.selectedCount', { count: selectedPromptIds.size });
   }
   // Actions need a selection; the toolbar itself stays so nothing shifts.
-  ['bulk-tag-btn', 'bulk-category-btn', 'bulk-delete-btn'].forEach((id) => {
+  ['bulk-edit-btn', 'bulk-tag-btn', 'bulk-category-btn', 'bulk-delete-btn'].forEach((id) => {
     const button = document.getElementById(id) as HTMLButtonElement | null;
     if (!button) return;
     button.disabled = !hasSelection;
@@ -240,7 +281,7 @@ function showBulkTagModal(): void {
   if (selectedPromptIds.size === 0) return;
 
   // Store trigger element for focus return
-  bulkTagModalTrigger = (event as unknown as { target: HTMLElement }).target || null;
+  bulkTagModalTrigger = editMenuTrigger();
   const modal = document.getElementById('bulk-tag-modal');
   const countElement = document.getElementById('bulk-tag-count');
   if (countElement) {
@@ -365,11 +406,10 @@ function updateCategoryText(): void {
     : t('bulkCategory.descriptionClear', { count });
 }
 
-async function showBulkCategoryModal(event: Event): Promise<void> {
+async function showBulkCategoryModal(): Promise<void> {
   if (selectedPromptIds.size === 0) return;
 
-  bulkCategoryModalTrigger =
-    event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  bulkCategoryModalTrigger = editMenuTrigger();
   const modal = document.getElementById('bulk-category-modal');
   const select = document.getElementById('bulk-category-select') as HTMLSelectElement | null;
   if (!modal || !select) return;

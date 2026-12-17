@@ -948,18 +948,19 @@ aria-atomic="true"
 </div>
 </div>
 </div>
-<!-- Same slot, same height: the bulk toolbar replaces the controls while Select mode is on, so the list never moves -->
+<!-- One slot, one line: the bulk toolbar replaces the controls while Select mode is on. Neither row wraps down to about 320px, so the list does not move -->
 <div id="library-list-controls" class="mt-3 flex min-h-11 items-center gap-x-2 lg:min-h-9">
 <div id="library-list-controls-default" class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2">
 <button type="button" id="select-mode-btn" class="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-3 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" aria-pressed="false" data-i18n="actions.select">Select</button>
-<div class="ml-auto flex min-w-0 max-w-full items-center gap-2">
+<!-- Sort and type shrink to share the line with Select; below 13rem they wrap together (#312) -->
+<div class="ml-auto flex min-w-[13rem] max-w-full flex-1 basis-0 items-center justify-end gap-2">
 <label for="sort-order" class="sr-only" data-i18n="sort.label">Sort by</label>
-<select id="sort-order" class="h-11 min-w-0 max-w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 text-sm text-gray-900 dark:text-gray-100 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">
+<select id="sort-order" class="h-11 min-w-0 max-w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 text-sm text-gray-900 dark:text-gray-100 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 max-w-[13rem] flex-1">
 <option value="updated" selected data-i18n="sort.updated">Last updated</option>
 <option value="created" data-i18n="sort.created">Created</option>
 <option value="title" data-i18n="sort.title">A–Z</option>
 </select>
-<div id="item-type-control" class="flex min-w-0 items-center gap-2 lg:max-xl:hidden">
+<div id="item-type-control" class="flex shrink-0 items-center gap-2 lg:max-xl:hidden">
 <label for="item-type-filter" class="sr-only" data-i18n="filters.itemType.label">Type</label>
 <select id="item-type-filter" class="item-type-filter h-11 min-w-0 max-w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 text-sm text-gray-900 dark:text-gray-100 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">
 <option value="all" selected data-i18n="filters.itemType.all">All</option>
@@ -969,20 +970,30 @@ aria-atomic="true"
 </div>
 </div>
 </div>
-<!-- Bulk toolbar: neutral, one line, no layout shift -->
-<div id="bulk-actions-toolbar" class="hidden min-w-0 flex-1 items-center gap-x-2 overflow-x-auto" role="toolbar" aria-label="Bulk Actions" data-i18n="[aria-label]actions.bulkActions">
-<label class="flex size-11 shrink-0 cursor-pointer items-center justify-center lg:size-9">
-<input type="checkbox" id="select-all-checkbox" class="size-5 rounded text-blue-500 focus:ring-2 focus:ring-blue-500" aria-label="Select All" data-i18n="[aria-label]actions.selectAll" />
-</label>
-<span id="selected-count" class="shrink-0 text-sm font-semibold text-gray-900 dark:text-gray-100" role="status" aria-live="polite">0 selected</span>
-<div class="ml-auto flex shrink-0 items-center gap-2">
-<button type="button" id="bulk-tag-btn" class="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-3 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" data-i18n="actions.tag">Tag</button>
-<button type="button" id="bulk-category-btn" class="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-3 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" data-i18n="actions.moveToCategory">Move to category</button>
-<button type="button" id="bulk-delete-btn" class="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-3 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" aria-label="Delete all selected prompts" data-i18n="[aria-label]actions.bulkDeletePrompts">
-<span data-i18n="actions.delete">Delete</span>
+<!-- Bulk toolbar: exit, select-all with the count, one Edit menu, Delete. Nothing scrolls, so Delete and the exit stay on screen -->
+<div id="bulk-actions-toolbar" class="hidden min-w-0 flex-1 items-center gap-x-1" role="toolbar" aria-label="Bulk Actions" data-i18n="[aria-label]actions.bulkActions">
+<button type="button" id="clear-selection-btn" class="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 lg:size-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" aria-label="Exit selection" title="Exit selection" data-i18n="[aria-label]actions.exitSelection" data-i18n-title="actions.exitSelection">
+<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
 </button>
-<button type="button" id="clear-selection-btn" class="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-3 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" data-i18n="actions.done">Done</button>
+<label class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 lg:min-h-9">
+<input type="checkbox" id="select-all-checkbox" class="size-6 shrink-0 rounded text-blue-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" aria-labelledby="selected-count select-all-label" />
+<span id="select-all-label" class="sr-only" data-i18n="actions.selectAll">Select All</span>
+<span id="selected-count" class="truncate text-sm font-semibold text-gray-900 dark:text-gray-100" role="status" aria-live="polite">0 selected</span>
+</label>
+<div class="relative shrink-0">
+<button type="button" id="bulk-edit-btn" class="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-2 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 gap-1" aria-haspopup="menu" aria-expanded="false" aria-controls="bulk-edit-menu">
+<span data-i18n="actions.editSelection">Edit</span>
+<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+</button>
+<div id="bulk-edit-menu" role="menu" aria-label="Edit" data-i18n="[aria-label]actions.editSelection" class="absolute right-0 top-[calc(100%+4px)] z-20 hidden w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-gray-200 bg-white p-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+<button type="button" id="bulk-tag-btn" role="menuitem" class="flex h-11 w-full items-center rounded-md px-3 text-left text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" data-i18n="actions.tag">Tag</button>
+<button type="button" id="bulk-category-btn" role="menuitem" class="flex h-11 w-full items-center rounded-md px-3 text-left text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700" data-i18n="actions.moveToCategory">Move to category</button>
 </div>
+</div>
+<button type="button" id="bulk-delete-btn" class="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-2 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 justify-center text-red-700 dark:text-red-300 max-sm:w-11 max-sm:px-0" aria-label="Delete all selected prompts" data-i18n="[aria-label]actions.bulkDeletePrompts">
+<svg class="size-5 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>
+<span class="max-sm:sr-only" data-i18n="actions.delete">Delete</span>
+</button>
 </div>
 </div>
 </div>

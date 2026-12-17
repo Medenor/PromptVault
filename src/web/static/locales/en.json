@@ -87,7 +87,8 @@
     "deletePrompt": "Delete prompt",
     "select": "Select",
     "tag": "Tag",
-    "done": "Done",
+    "exitSelection": "Exit selection",
+    "editSelection": "Edit",
     "moveToCategory": "Move to category",
     "bulkActions": "Bulk actions"
   },
@@ -427,7 +428,8 @@
     "confirmMessage": "Selected items",
     "prompts": "prompt(s)",
     "warningMessage": "You can undo this action or restore these items from Trash within 30 days.",
-    "selectedCount": "{{count}} selected",
+    "selectedCount_one": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected",
     "successMessage": "Successfully deleted {{deleted}} prompt(s). {{failed}} failed.",
     "errorMessage": "Failed to delete prompts. Please try again."
   },

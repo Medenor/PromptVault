@@ -87,7 +87,8 @@
     "deletePrompt": "Supprimer le prompt",
     "select": "Sélectionner",
     "tag": "Étiqueter",
-    "done": "Terminer",
+    "exitSelection": "Quitter la sélection",
+    "editSelection": "Modifier",
     "moveToCategory": "Déplacer vers une catégorie",
     "bulkActions": "Actions groupées"
   },
@@ -376,7 +377,9 @@
     "confirmMessage": "Éléments sélectionnés",
     "prompts": "prompts",
     "warningMessage": "Vous pouvez annuler cette action ou restaurer ces éléments depuis la corbeille dans les 30 jours.",
-    "selectedCount": "{{count}} sélectionné(s)",
+    "selectedCount_one": "{{count}} sélectionné",
+    "selectedCount_many": "{{count}} sélectionnés",
+    "selectedCount_other": "{{count}} sélectionnés",
     "successMessage": "{{deleted}} prompt(s) supprimé(s) avec succès. {{failed}} échec(s).",
     "errorMessage": "Échec de la suppression des prompts. Veuillez réessayer."
   },
