@@ -13,6 +13,6 @@ test('sign in, sign out, and deny access to a protected route', async ({ page })
   await expect(page).toHaveURL(/\/auth\/login/);
   const response = await page.request.get('/api/auth/me');
   expect(response.status()).toBe(401);
-  const protectedPage = await page.goto('/admin/users');
-  expect(protectedPage?.status()).toBe(401);
+  await page.goto('/admin/users');
+  await expect(page).toHaveURL('/auth/login?next=%2Fadmin%2Fusers');
 });

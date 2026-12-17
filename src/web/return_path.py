@@ -4,11 +4,8 @@
 
 """Allow-list for the address a user returns to after signing in.
 
-Only a library view or an item address on this site is accepted, so the
-``next`` parameter can never send a user to another host, a protocol-relative
-path or a page outside the library
-(specs/014-library-reading-pane/contracts/routes-and-api.md §2). The same rules
-live in ``static/ts/utils/return-path.ts`` and both are tested against
+Only allow-listed same-site pages are accepted. The same rules live in
+``static/ts/utils/return-path.ts`` and both are tested against
 ``tests/fixtures/return_paths.json``.
 
 Values are matched as received: the query parser has already URL-decoded them
@@ -16,6 +13,22 @@ once and they are never decoded a second time.
 """
 
 import re
+from urllib.parse import quote
+
+from fastapi import Request
+from fastapi.responses import RedirectResponse
+
+PROTECTED_PAGE_PATHS = frozenset(
+    {
+        "/organize",
+        "/backup-management",
+        "/profile",
+        "/auth/profile",
+        "/admin/users",
+        "/admin/sessions",
+        "/admin/observability",
+    }
+)
 
 # ``[0-9]`` rather than ``\d`` so only ASCII digits match, and ``fullmatch``
 # rather than ``$`` so a trailing newline is rejected.
@@ -31,14 +44,17 @@ _ALLOWED_PATHS = (
 
 
 def is_safe_return_path(raw: str) -> bool:
-    """Return True when ``raw`` is a same-site library path.
+    """Return True when ``raw`` is a allow-listed same-site address.
 
     Args:
         raw: Candidate path, already URL-decoded once.
 
     Returns:
-        bool: True only for a full match of an allowed library or prompt path.
+        bool: True only for a full match of an allowed page address.
     """
+    path, _, query = raw.partition("?")
+    if path in PROTECTED_PAGE_PATHS:
+        return re.fullmatch(r"[!-~]*", query) is not None and "#" not in query
     return any(pattern.fullmatch(raw) for pattern in _ALLOWED_PATHS)
 
 
@@ -54,3 +70,27 @@ def return_path_or_root(raw: str | None) -> str:
     if raw is not None and is_safe_return_path(raw):
         return raw
     return "/"
+
+
+def redirect_to_login(request: Request) -> RedirectResponse:
+    """Preserve the requested address and clear the unusable access cookie."""
+    path = request.url.path
+    if request.url.query:
+        address = f"{path}?{request.url.query}"
+        if is_safe_return_path(address):
+            path = address
+
+    location = "/auth/login"
+    if path != "/" and is_safe_return_path(path):
+        location += f"?next={quote(path, safe='')}"
+    response = RedirectResponse(
+        location,
+        status_code=302,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )
+    response.delete_cookie(key="access_token", path="/")
+    return response

@@ -48,3 +48,31 @@ for (const role of ['viewer', 'editor'] as const) {
     }
   });
 }
+
+test('returns a signed-out editor to the bookmarked Organize page after sign-in', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const user = await createRegularUser(page);
+  const context = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+  });
+  try {
+    const userPage = await context.newPage();
+    const bookmark = '/organize?view=bookmarked';
+    await userPage.goto(bookmark);
+    await expect(userPage).toHaveURL('/auth/login?next=%2Forganize%3Fview%3Dbookmarked');
+    await userPage.locator('#username-or-email').fill(user.username);
+    await userPage.locator('#password').fill(user.password);
+    await userPage.locator('#login-form button[type="submit"]').click();
+    await expect(userPage).toHaveURL(bookmark);
+    await expect(userPage.locator('#settings-menu a[href="/organize"]')).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  } finally {
+    await context.close();
+  }
+});
