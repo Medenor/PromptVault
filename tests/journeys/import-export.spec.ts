@@ -277,3 +277,29 @@ test('guests receive 401 from prompt export and import endpoints', async ({ page
     await guestContext.close();
   }
 });
+
+test('shows the row limit in the selected language', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'fr'));
+  await page.goto('/import-export');
+  await setImportFile(
+    page,
+    'too-many-prompts.json',
+    Buffer.from(
+      JSON.stringify(
+        Array.from({ length: 1001 }, () => ({
+          title: 'Title',
+          prompt: 'Content',
+        }))
+      )
+    )
+  );
+
+  const [response] = await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname === '/api/import'),
+    page.locator('#confirm-btn').click(),
+  ]);
+  expect(response.status()).toBe(400);
+  await expect(page.locator('#import-status')).toHaveText(
+    'Ce fichier dépasse la limite de 1000 lignes par import.'
+  );
+});
