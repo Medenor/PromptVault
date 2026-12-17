@@ -293,7 +293,7 @@ data-requires-online
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-swap"></use></svg><span data-i18n="nav.importExport">Import/Export</span>
 </a>
 </li>
-<li>
+<li data-admin-only hidden>
 <a
 href="/backup-management"
 class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
@@ -501,7 +501,7 @@ data-requires-online
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-swap"></use></svg><span data-i18n="nav.importExport">Import/Export</span>
 </a>
 </li>
-<li>
+<li data-admin-only hidden>
 <a
 href="/backup-management"
 class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"

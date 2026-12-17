@@ -63,6 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Backup information is for administrators only. The backup list, statistics, schedule, encryption and cloud provider settings, monitoring, audit log, the validation statistics (`/api/validation/stats`, which was open to everyone) and the Backups page now return 403 to Viewers and Editors (401 when signed out). Creating, restoring, deleting and downloading backups already required the administrator role (#318).
+
 - The audit log now records who created, updated, deleted, merged, bulk-edited, or imported tags and categories. Entries contain operation metadata and omit tag names, category names, and prompt content (#280).
 
 - Password recovery supports opt-in encrypted SMTP and an interactive operator command for instances without email. Both recovery methods preserve existing 2FA and revoke prior sessions. Temporary passwords must be changed before accessing the app (#39).

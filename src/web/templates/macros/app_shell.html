@@ -94,8 +94,8 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {% endmacro %}
 
 {# Link inside the Settings or Account disclosure panels. Online-only pages carry data-requires-online. #}
-{% macro _menu_link(href, icon, i18n_key, text, current, current_value='page', online=True, editor_only=False) %}
-<li{% if editor_only %} data-editor-only hidden{% endif %}>
+{% macro _menu_link(href, icon, i18n_key, text, current, current_value='page', online=True, editor_only=False, admin_only=False) %}
+<li{% if editor_only %} data-editor-only hidden{% endif %}{% if admin_only %} data-admin-only hidden{% endif %}>
   <a
     href="{{ href }}"
     class="{{ menu_item }}"
@@ -108,8 +108,8 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {% endmacro %}
 
 {# Row of the drawer. Same destinations as the desktop menus, 44 px high. #}
-{% macro _drawer_link(href, icon, i18n_key, text, current, current_value='page', online=True, editor_only=False) %}
-<li{% if editor_only %} data-editor-only hidden{% endif %}>
+{% macro _drawer_link(href, icon, i18n_key, text, current, current_value='page', online=True, editor_only=False, admin_only=False) %}
+<li{% if editor_only %} data-editor-only hidden{% endif %}{% if admin_only %} data-admin-only hidden{% endif %}>
   <a
     href="{{ href }}"
     class="{{ drawer_item }}"
@@ -266,7 +266,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
           {{ _menu_link('/?open=trash', 'trash', 'trash.title', 'Trash', false) }}
           <li aria-hidden="true" class="{{ menu_sep }}"></li>
           {{ _menu_link('/import-export', 'swap', 'nav.importExport', 'Import/Export', item == 'import-export') }}
-          {{ _menu_link('/backup-management', 'db', 'nav.backupManagement', 'Backups', item == 'backups') }}
+          {{ _menu_link('/backup-management', 'db', 'nav.backupManagement', 'Backups', item == 'backups', admin_only=auth_enabled) }}
           {% if auth_enabled %}
           {{ _menu_link('/auth/profile', 'user', 'nav.profile', 'Profile', item == 'profile') }}
           {# Hidden until the role check reveals it; the server-side admin check stays the access control. #}
@@ -444,7 +444,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         </ul>
         <ul>
           {{ _drawer_link('/import-export', 'swap', 'nav.importExport', 'Import/Export', item == 'import-export') }}
-          {{ _drawer_link('/backup-management', 'db', 'nav.backupManagement', 'Backups', item == 'backups') }}
+          {{ _drawer_link('/backup-management', 'db', 'nav.backupManagement', 'Backups', item == 'backups', admin_only=auth_enabled) }}
           {% if auth_enabled %}
           {{ _drawer_link('/auth/profile', 'user', 'nav.profile', 'Profile', item == 'profile') }}
           <li id="admin-btn-mobile" data-admin-only {% if not is_admin_page %}hidden{% endif %}>
