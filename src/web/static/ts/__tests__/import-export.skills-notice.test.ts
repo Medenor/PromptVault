@@ -83,6 +83,7 @@ describe('skills locale completeness', () => {
       'LIMIT_SKILL_MD_SIZE',
       'LIMIT_UPLOAD_SIZE',
       'SKILL_NOT_FOUND',
+      'SKILL_IDENTIFIER_CONFLICT',
       'FILE_NOT_FOUND',
       'ITEM_IS_SKILL',
       'ITEM_IS_PROMPT',

@@ -977,6 +977,7 @@
       "LIMIT_SKILL_MD_SIZE": "SKILL.md ist größer als erlaubt.",
       "LIMIT_UPLOAD_SIZE": "Der Upload ist größer als erlaubt.",
       "SKILL_NOT_FOUND": "Dieser Skill existiert nicht mehr, oder du hast keinen Zugriff darauf.",
+      "SKILL_IDENTIFIER_CONFLICT": "Ein anderer Skill in deiner Bibliothek verwendet diesen Bezeichner bereits. Er kann im Papierkorb liegen: Ersetze das Archiv dieses Skills, stelle ihn wieder her oder lösche ihn endgültig, um den Bezeichner freizugeben.",
       "FILE_NOT_FOUND": "Diese Datei gehört nicht zum Skill.",
       "ITEM_IS_SKILL": "Diese Aktion ist für Skills nicht verfügbar.",
       "ITEM_IS_PROMPT": "Dieses Element ist ein Prompt, kein Skill.",
