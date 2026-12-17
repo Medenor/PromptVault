@@ -26,6 +26,8 @@ The documentation site and your PromptVault application can have different addre
 | `/redoc`        | Alternative reference view       |
 | `/openapi.json` | Machine-readable API description |
 
+Production returns HTTP 404 for all three paths by default, including schema downloads and client generation from `/openapi.json`. Ask the operator to set `API_DOCS_ENABLED=true` and redeploy to enable anonymous access to the live reference and schema.
+
 For an application at `http://localhost:8001`, open `http://localhost:8001/docs`. Keep any deployment URL prefix supplied by your operator.
 
 You can read these guides without a running instance. To execute a request, use a running application and the credentials it requires. **Try it out** in the live reference sends real requests. Use disposable prompts when modifying or deleting data.
