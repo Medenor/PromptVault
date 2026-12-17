@@ -523,7 +523,7 @@ class SkillService:
             SkillArchiveError: The archive was rejected (skill is unchanged).
         """
         with get_db_session() as session:
-            self._load_skill(session, skill_id, user, "write")
+            owner_id = self._load_skill(session, skill_id, user, "write").user_id
 
         try:
             archive, meta, _ = self._read_and_parse(upload_bytes, archive_name)
@@ -534,7 +534,9 @@ class SkillService:
             raise
 
         with get_db_session() as session:
-            SkillRepository(session).lock_identifier_scope(user.id if user else None)
+            # Lock the skill's owner scope, the one the conflict check below
+            # reads, so a concurrent import by that owner is serialised too.
+            SkillRepository(session).lock_identifier_scope(owner_id)
             prompt = self._load_skill(session, skill_id, user, "write")
             package = SkillRepository(session).get_package(skill_id)
             # Keeping the current identifier is always allowed, even when a
@@ -543,7 +545,7 @@ class SkillService:
                 None
                 if package is not None and package.skill_identifier == meta.identifier
                 else self._find_identifier_conflict(
-                    session, meta.identifier, prompt.user_id, exclude_prompt_id=skill_id
+                    session, meta.identifier, owner_id, exclude_prompt_id=skill_id
                 )
             )
             if conflict is None:
