@@ -197,7 +197,7 @@ export async function previewExport(): Promise<void> {
     hideProgress('export');
   } catch (error) {
     reportError(IMPORT_EXPORT_COMPONENT, 'previewExport', error, { format, includeFavorites });
-    showStatus('export', 'exportFailed', 'error');
+    showStatus('export', t('importExport.exportFailed'), 'error');
   }
 }
 
@@ -224,7 +224,7 @@ export async function previewImport(): Promise<void> {
     if (status) status.textContent = '';
   } catch (error) {
     reportError(IMPORT_EXPORT_COMPONENT, 'previewImport', error, { filename: selectedFile.name });
-    showStatus('import', 'importFailed', 'error');
+    showStatus('import', t('importExport.importFailed'), 'error');
   }
 }
 
@@ -272,7 +272,7 @@ export async function performExport(): Promise<void> {
 
     await downloadBlob('/api/export', formData, filename);
 
-    showStatus('export', 'exportSuccess', 'success');
+    showStatus('export', t('importExport.exportSuccess'), 'success');
     void loadStatistics();
   } catch (error) {
     reportError(IMPORT_EXPORT_COMPONENT, 'performExport', error, {
@@ -281,7 +281,7 @@ export async function performExport(): Promise<void> {
       includeFavorites,
       includeMetadata,
     });
-    showStatus('export', 'exportFailed', 'error');
+    showStatus('export', t('importExport.exportFailed'), 'error');
   } finally {
     hideProgress('export');
   }
@@ -340,7 +340,7 @@ export async function performImport(): Promise<void> {
   const isValidType = allowedExtensions.some((ext) => fileName.endsWith(ext));
 
   if (!isValidType) {
-    const errorMsg = 'File format not supported. Please use CSV, JSON, or Markdown files.';
+    const errorMsg = t('validation.fileInvalidExtension');
     if (errorElement) {
       errorElement.textContent = errorMsg;
     }
@@ -350,7 +350,7 @@ export async function performImport(): Promise<void> {
 
   const maxSizeBytes = 10 * 1024 * 1024;
   if (selectedFile.size > maxSizeBytes) {
-    const errorMsg = 'File is too large. Maximum size is 10MB.';
+    const errorMsg = t('validation.fileTooLarge');
     if (errorElement) {
       errorElement.textContent = errorMsg;
     }

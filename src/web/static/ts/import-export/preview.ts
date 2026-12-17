@@ -15,26 +15,26 @@ export function generateExportPreview(prompts: Record<string, unknown>, format: 
   switch (format) {
     case 'csv':
       content = `Title,Prompt,Category,Tags,Favorite\n`;
-      content += `Example Prompt 1,"This is a sample prompt content","Work","tag1, tag2","Yes"\n`;
-      content += `Example Prompt 2,"Another sample prompt","Personal","tag3","No"\n`;
-      content += `... and ${promptCount - 2} more prompts`;
+      content += `${t('importExport.previewExample')} 1,"${t('importExport.previewContent')}","${t('importExport.previewWork')}","tag1, tag2","Yes"\n`;
+      content += `${t('importExport.previewExample')} 2,"${t('importExport.previewAnotherContent')}","${t('importExport.previewPersonal')}","tag3","No"\n`;
+      content += t('importExport.previewMore', { count: Math.max(0, promptCount - 2) });
       break;
     case 'markdown':
-      content = `# Example Prompt 1\n\n`;
-      content += `**Category:** Work\n`;
-      content += `**Tags:** tag1, tag2\n`;
-      content += `**Favorite:** Yes\n\n`;
-      content += `## Prompt\n`;
-      content += `This is a sample prompt content\n\n`;
+      content = `# ${t('importExport.previewExample')} 1\n\n`;
+      content += `**${t('form.category')}** ${t('importExport.previewWork')}\n`;
+      content += `**${t('form.tags')}** tag1, tag2\n`;
+      content += `**${t('actions.favorite')}:** ${t('importExport.previewYes')}\n\n`;
+      content += `## ${t('form.content')}\n`;
+      content += `${t('importExport.previewContent')}\n\n`;
       content += `---\n\n`;
-      content += `# Example Prompt 2\n\n`;
-      content += `**Category:** Personal\n`;
-      content += `**Tags:** tag3\n`;
-      content += `**Favorite:** No\n\n`;
-      content += `## Prompt\n`;
-      content += `Another sample prompt\n\n`;
+      content += `# ${t('importExport.previewExample')} 2\n\n`;
+      content += `**${t('form.category')}** ${t('importExport.previewPersonal')}\n`;
+      content += `**${t('form.tags')}** tag3\n`;
+      content += `**${t('actions.favorite')}:** ${t('importExport.previewNo')}\n\n`;
+      content += `## ${t('form.content')}\n`;
+      content += `${t('importExport.previewAnotherContent')}\n\n`;
       content += `---\n\n`;
-      content += `... and ${promptCount - 2} more prompts`;
+      content += t('importExport.previewMore', { count: Math.max(0, promptCount - 2) });
       break;
     case 'json': {
       const sampleData = {
@@ -43,18 +43,18 @@ export function generateExportPreview(prompts: Record<string, unknown>, format: 
         prompts: {
           '1': {
             data: {
-              title: 'Example Prompt 1',
-              prompt: 'This is a sample prompt content',
-              category: 'Work',
+              title: `${t('importExport.previewExample')} 1`,
+              prompt: t('importExport.previewContent'),
+              category: t('importExport.previewWork'),
               tags: ['tag1', 'tag2'],
               favorite: true,
             },
           },
           '2': {
             data: {
-              title: 'Example Prompt 2',
-              prompt: 'Another sample prompt',
-              category: 'Personal',
+              title: `${t('importExport.previewExample')} 2`,
+              prompt: t('importExport.previewAnotherContent'),
+              category: t('importExport.previewPersonal'),
               tags: ['tag3'],
               favorite: false,
             },
@@ -62,7 +62,7 @@ export function generateExportPreview(prompts: Record<string, unknown>, format: 
         },
       };
       content = JSON.stringify(sampleData, null, 2);
-      content += `\n\n... and ${promptCount - 2} more prompts`;
+      content += `\n\n${t('importExport.previewMore', { count: Math.max(0, promptCount - 2) })}`;
       break;
     }
     default:
@@ -76,12 +76,12 @@ export async function generateImportPreview(filename: string): Promise<string> {
   const extension = filename.split('.').pop()?.toLowerCase();
 
   if (extension === 'csv') {
-    return `CSV Preview:\n\nTitle,Prompt,Category,Tags,Favorite\nExample Import 1,"Sample imported prompt","Work","tag1, tag2","Yes"\nExample Import 2,"Another imported prompt","Personal","tag3","No"\n\nTotal rows detected: ${Math.floor(Math.random() * 10) + 5}`;
+    return `${t('importExport.previewCsv')}:\n\nTitle,Prompt,Category,Tags,Favorite\n${t('importExport.previewExample')} 1,"${t('importExport.previewContent')}","${t('importExport.previewWork')}","tag1, tag2","Yes"\n${t('importExport.previewExample')} 2,"${t('importExport.previewAnotherContent')}","${t('importExport.previewPersonal')}","tag3","No"\n\n${t('importExport.previewRows', { count: Math.floor(Math.random() * 10) + 5 })}`;
   }
   if (extension === 'json') {
-    return `JSON Preview:\n\n{\n  "title": "Sample Import",\n  "prompt": "This is an imported prompt",\n  "category": "Imported",\n  "tags": ["imported", "sample"],\n  "favorite": false\n}\n\nTotal items detected: ${Math.floor(Math.random() * 5) + 3}`;
+    return `${t('importExport.previewJson')}:\n\n{\n  "title": "${t('importExport.previewExample')}",\n  "prompt": "${t('importExport.previewContent')}",\n  "category": "${t('importExport.previewWork')}",\n  "tags": ["tag1", "tag2"],\n  "favorite": false\n}\n\n${t('importExport.previewItems', { count: Math.floor(Math.random() * 5) + 3 })}`;
   }
-  return `Markdown Preview:\n\n# Sample Import\n\n**Category:** Imported\n**Tags:** imported, sample\n**Favorite:** No\n\n## Prompt\nThis is an imported prompt from markdown file.\n\n---\n\nTotal sections detected: ${Math.floor(Math.random() * 5) + 3}`;
+  return `${t('importExport.previewMarkdown')}:\n\n# ${t('importExport.previewExample')}\n\n**${t('form.category')}** ${t('importExport.previewWork')}\n**${t('form.tags')}** tag1, tag2\n**${t('actions.favorite')}:** ${t('importExport.previewNo')}\n\n## ${t('form.content')}\n${t('importExport.previewContent')}\n\n---\n\n${t('importExport.previewSections', { count: Math.floor(Math.random() * 5) + 3 })}`;
 }
 
 export function showPreview(currentOperation: OperationType, content: string): void {
@@ -91,11 +91,9 @@ export function showPreview(currentOperation: OperationType, content: string): v
 
   const confirmBtn = document.getElementById('confirm-btn');
   if (confirmBtn) {
-    if (currentOperation === 'export') {
-      confirmBtn.textContent = t('importExport.exportBtn');
-    } else {
-      confirmBtn.textContent = t('importExport.importBtn');
-    }
+    const key = currentOperation === 'export' ? 'importExport.exportBtn' : 'importExport.importBtn';
+    confirmBtn.dataset.i18n = key;
+    confirmBtn.textContent = t(key);
   }
 }
 
