@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The documentation portal returns users to the PromptVault instance that opened it, including instances on custom ports.
+
 - Pages now declare mobile web app support for Chrome and retain compatibility with older iOS versions (#304).
 
 - The Library's "All" item-type filter, its arrow and its focus ring now stay inside the list column in a narrow column. The sort and type controls move together onto a second line when space is tight (#312).
