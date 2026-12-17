@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The audit log records administrator account creation, updates, deactivation and deletion, as well as successful password changes. Entries identify the actor and target account, and updates include previous and new values for changed account fields (#307).
 
+- `GET /api/categories/manage` counts only the prompts the caller can see (their own, shared with them, or legacy-public), so a category's `usage_count` no longer reveals how many private prompts other accounts hold. Administrators and auth-disabled mode still see the total (#310).
+
 - Changing your password now signs out your other sessions. Confirming a password reset or replacing a temporary password signs out every session (#308).
 
 - Production now returns HTTP 404 for Swagger UI, ReDoc, and `/openapi.json` by default. Set `API_DOCS_ENABLED=true` to restore anonymous access, including for schema downloads and client generation. Development keeps the routes enabled by default. Both UIs now load assets from PromptVault (#324).
