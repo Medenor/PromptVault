@@ -883,6 +883,7 @@ uvicorn src.web.app:app --host 0.0.0.0 --port 8003 --workers 4
 | `DB_POOL_TIMEOUT`            | Pool timeout in seconds                                        | `30`                   |
 | `DB_POOL_RECYCLE`            | Connection recycle time in seconds                             | `3600`                 |
 | `DB_ECHO`                    | Enable SQL query logging                                       | `false`                |
+| `API_DOCS_ENABLED`           | Expose Swagger UI, ReDoc, and the OpenAPI schema               | Off in production      |
 | `ENVIRONMENT`                | Environment (development/testing/production)                   | `development`          |
 | `LOG_LEVEL`                  | Logging level                                                  | `INFO`                 |
 | `AUDIT_LOG_LEVEL`            | Audit log level                                                | `INFO`                 |
@@ -965,7 +966,7 @@ docker inspect promptvault-web --format '{{range .Config.Env}}{{println .}}{{end
 # Expected: DISABLE_RATE_LIMITING=false (or no output)
 ```
 
-### Production Environment File
+## Production Environment File
 
 Select a separate `.env.production` on every production command. Compose forwards the application settings from that file, including authentication, email, rate limits, and cloud backup credentials. Compose supplies the database and Redis URLs, data directory, and JWT key paths. Exported shell variables take precedence over the selected file.
 
@@ -986,6 +987,18 @@ docker-compose --env-file .env.production up -d
 Pass `--env-file .env.production` on **every** later `docker-compose` command (`up`, `build`, `ps`, `exec`), otherwise Compose goes back to `.env`. To avoid repeating it, run `export COMPOSE_ENV_FILES=.env.production` once in each terminal window you use for production (Docker Compose 2.24 or later): every `docker-compose` command in that window then uses the file. `docker-compose config` prints `POSTGRES_PASSWORD` in clear text, so do not paste its output anywhere.
 
 `ENVIRONMENT=production` can enforce stricter behavior than development (for example requirements around HTTPS and cookies). After switching, read `docker compose --env-file .env.production logs --tail=30 web` and fix anything it reports.
+
+### Live API documentation
+
+Production returns HTTP 404 for `/docs`, `/redoc`, and `/openapi.json` by
+default. Schema downloads and client generation jobs that fetch
+`/openapi.json` will receive the same 404. To restore access, add
+`API_DOCS_ENABLED=true` to `.env.production` and redeploy using the same
+Compose environment file.
+
+All three routes are anonymously accessible to anyone who can reach the
+instance when enabled. Development and testing enable them by default.
+Set `API_DOCS_ENABLED=false` to disable them in any environment.
 
 ### Changing the Database Password
 
