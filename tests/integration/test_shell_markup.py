@@ -309,9 +309,7 @@ def test_backups_links_are_hidden_until_the_role_check_confirms_an_admin(
     root, _ = get_page(path)
 
     links = [
-        n
-        for n in root.walk()
-        if n.tag == "a" and n.get("href") == "/backup-management"
+        n for n in root.walk() if n.tag == "a" and n.get("href") == "/backup-management"
     ]
     assert len(links) == 2, "Settings menu and drawer"
     for link in links:

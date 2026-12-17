@@ -82,9 +82,7 @@ def registered_user_with_client(api_client: TestClient) -> dict[str, object]:
     from src.db.session import SessionLocal
 
     with SessionLocal() as session:
-        session.query(User).filter_by(username="snapshotuser").update(
-            {"role": "admin"}
-        )
+        session.query(User).filter_by(username="snapshotuser").update({"role": "admin"})
         session.commit()
     return {**data, "client": api_client}
 

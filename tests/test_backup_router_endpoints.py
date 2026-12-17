@@ -443,9 +443,7 @@ class TestBackupSchedule:
         )
         assert resp.status_code in (401, 403)
 
-    def test_get_schedule_after_create(
-        self, api_client, api_admin_auth_headers
-    ):
+    def test_get_schedule_after_create(self, api_client, api_admin_auth_headers):
         api_client.put(
             "/api/backup-schedule",
             headers=api_admin_auth_headers,
