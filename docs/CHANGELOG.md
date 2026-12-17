@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Uncategorized prompts stay Uncategorized when exported and re-imported in JSON, CSV, or Markdown. Import treats the exact legacy label `No category` as Uncategorized (#316).
 
+- A search query the full-text engine cannot parse (for example a lone apostrophe or backslash) now logs one short info line with the reason instead of a warning with a full SQL traceback, and still falls back to substring results. Other full-text failures log at error level with the traceback (#322).
+
 - A selective backup restore that names prompt IDs missing from the backup now returns 404 listing those IDs. It no longer reports `restored: true` with a count of 0 or creates a pre-restore backup (#301).
 
 - Password reset requests now direct users to their administrator or support team when email recovery is disabled (#302).
