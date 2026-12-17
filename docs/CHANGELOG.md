@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Library's "All" item-type filter, its arrow and its focus ring now stay inside the list column in a narrow column. The sort and type controls move together onto a second line when space is tight (#312).
+
+- In Organize, "Details", "Rename" and "Delete" now stay on one line when they fit and wrap together, below the name and usage count, when they don't. Long names and labels no longer push them out of the row (#312).
+
+- In the Library list and reading pane, a category is now a squarer badge with a folder icon and a tag keeps its rounded pill, so the two are distinct in light and dark themes even with similar colours (#312).
+
 - Localized the export filename hint and validation, import file guidance, and preview text in English, French, Spanish, and German (#321).
 
 - A search query the full-text engine cannot parse (for example a lone apostrophe or backslash) now logs one short info line with the reason instead of a warning with a full SQL traceback, and still falls back to substring results. Other full-text failures log at error level with the traceback (#322).
