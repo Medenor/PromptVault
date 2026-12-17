@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Localized the export filename hint and validation, import file guidance, and preview text in English, French, Spanish, and German (#321).
+
 - A selective backup restore that names prompt IDs missing from the backup now returns 404 listing those IDs. It no longer reports `restored: true` with a count of 0 or creates a pre-restore backup (#301).
 
 - Password reset requests now direct users to their administrator or support team when email recovery is disabled (#302).
