@@ -19,7 +19,7 @@ type PromptData = {
 };
 
 type PromptVaultExport = {
-  prompts: Record<string, { data: PromptData }>;
+  prompts: Record<string, { data: Omit<PromptData, 'category'> & { category: string | null } }>;
 };
 
 function uniqueName(prefix: string): string {
@@ -102,6 +102,7 @@ test('exports prompt contents and replaces from the downloaded JSON through the 
   };
   await createCategory(page, original.category);
   await createPrompt(page, original);
+  await createPrompt(page, { ...original, title: uniqueName('uncategorized'), category: '' });
   const before = (await activePromptData(page)).sort((a, b) => a.title.localeCompare(b.title));
 
   await page.goto('/import-export');
@@ -116,9 +117,11 @@ test('exports prompt contents and replaces from the downloaded JSON through the 
   if (!downloadPath) throw new Error('The export did not produce a file');
   const downloadedBytes = readFileSync(downloadPath);
   const exported = JSON.parse(downloadedBytes.toString('utf8')) as PromptVaultExport;
-  const exportedPrompt = Object.values(exported.prompts)
-    .map((entry) => entry.data)
-    .find((data) => data.title === original.title);
+  const exportedData = Object.values(exported.prompts).map((entry) => entry.data);
+  const exportedPrompt = exportedData.find((data) => data.title === original.title);
+  for (const prompt of before.filter((data) => data.category === '')) {
+    expect(exportedData.find((data) => data.title === prompt.title)?.category).toBeNull();
+  }
   expect(exportedPrompt).toMatchObject({
     title: original.title,
     prompt: original.body,
@@ -135,10 +138,7 @@ test('exports prompt contents and replaces from the downloaded JSON through the 
   ]);
   expect(importResponse.ok()).toBeTruthy();
   const after = (await activePromptData(page)).sort((a, b) => a.title.localeCompare(b.title));
-  // The importer stores uncategorized entries under the library's default label.
-  expect(after).toEqual(
-    before.map((data) => ({ ...data, category: data.category || 'No category' }))
-  );
+  expect(after).toEqual(before);
 
   await page.goto('/');
   await expect(page.locator('.prompt-item').filter({ hasText: original.title })).toBeVisible();

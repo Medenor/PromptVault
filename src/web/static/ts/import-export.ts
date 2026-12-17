@@ -52,7 +52,7 @@ function setupEventListeners(): void {
         setLiveFieldError(
           'export-filename',
           'export-filename-error',
-          t('validation.filenameRequired') || 'Filename is required.'
+          t('validation.filenameRequired')
         );
         return;
       }
@@ -61,7 +61,7 @@ function setupEventListeners(): void {
         setLiveFieldError(
           'export-filename',
           'export-filename-error',
-          t('validation.filenameInvalid') || 'Filename is invalid.'
+          t('validation.filenameInvalid')
         );
         return;
       }
@@ -156,7 +156,7 @@ function handleFileSelection(event: Event): void {
     const isValidType = allowedExtensions.some((ext) => fileName.endsWith(ext));
 
     if (!isValidType) {
-      const errorMsg = 'File format not supported. Please use CSV, JSON, or Markdown files.';
+      const errorMsg = t('validation.fileInvalidExtension');
       if (errorElement) {
         errorElement.textContent = errorMsg;
       }
@@ -171,7 +171,7 @@ function handleFileSelection(event: Event): void {
     // Validate file size (10MB limit)
     const maxSizeBytes = 10 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      const errorMsg = 'File is too large. Maximum size is 10MB.';
+      const errorMsg = t('validation.fileTooLarge');
       if (errorElement) {
         errorElement.textContent = errorMsg;
       }

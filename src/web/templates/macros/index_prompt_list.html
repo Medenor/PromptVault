@@ -29,7 +29,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
     <span id="prompt-title-{{ prompt_id }}" class="row-title block truncate text-[0.9375rem] font-semibold">{{ prompt_info.data.title }}</span>
     <span class="row-meta mt-1 flex items-center gap-1.5 overflow-hidden text-xs">
       {% if prompt_info.data.category %}
-      <span class="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 font-medium" data-category-pill="true" data-category-name="{{ prompt_info.data.category }}">{{ prompt_info.data.category }}</span>
+      <span class="inline-flex min-w-0 items-center gap-1 rounded-md border border-gray-300 bg-gray-100 px-2 py-px font-medium text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" data-category-pill="true" data-category-name="{{ prompt_info.data.category }}"><svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="min-w-0 truncate">{{ prompt_info.data.category }}</span></span>
       {% endif %}
       {% for tag in (prompt_info.data.tags or [])[:3] %}
       <span class="rounded-full border border-gray-300 dark:border-gray-600 px-2 py-px" data-tag-pill="true" data-tag-name="{{ tag }}">{{ tag }}</span>

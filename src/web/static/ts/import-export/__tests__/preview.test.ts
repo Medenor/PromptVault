@@ -21,19 +21,19 @@ describe('generateExportPreview', () => {
   it('renders CSV sample rows with remaining count', () => {
     const content = generateExportPreview(prompts, 'csv');
     expect(content).toContain('Title,Prompt,Category,Tags,Favorite');
-    expect(content).toContain('and 1 more prompts');
+    expect(content).toContain('importExport.previewMore');
   });
 
   it('renders markdown sample sections', () => {
     const content = generateExportPreview(prompts, 'markdown');
-    expect(content).toContain('# Example Prompt 1');
-    expect(content).toContain('and 1 more prompts');
+    expect(content).toContain('# importExport.previewExample 1');
+    expect(content).toContain('importExport.previewMore');
   });
 
   it('renders JSON sample payload', () => {
     const content = generateExportPreview(prompts, 'json');
     expect(content).toContain('"total_prompts": 3');
-    expect(content).toContain('and 1 more prompts');
+    expect(content).toContain('importExport.previewMore');
   });
 
   it('returns empty string for an unknown format', () => {
@@ -44,17 +44,17 @@ describe('generateExportPreview', () => {
 describe('generateImportPreview', () => {
   it('produces a CSV-flavored preview for .csv files', async () => {
     const content = await generateImportPreview('data.csv');
-    expect(content).toContain('CSV Preview');
+    expect(content).toContain('importExport.previewCsv');
   });
 
   it('produces a JSON-flavored preview for .json files', async () => {
     const content = await generateImportPreview('data.json');
-    expect(content).toContain('JSON Preview');
+    expect(content).toContain('importExport.previewJson');
   });
 
   it('falls back to markdown preview for other extensions', async () => {
     const content = await generateImportPreview('data.md');
-    expect(content).toContain('Markdown Preview');
+    expect(content).toContain('importExport.previewMarkdown');
   });
 });
 

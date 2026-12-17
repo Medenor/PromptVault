@@ -11,6 +11,8 @@ Export prompts to move prompt content between instances or to keep a portable co
 
 Prompts export to **CSV**, **Markdown**, or **JSON**. JSON export produces PromptVault's own envelope format, which is also the format the importer recognizes automatically when re-importing.
 
+Uncategorized prompts export with a null category in JSON and an empty category in CSV and Markdown. Import also treats the exact name `No category` as Uncategorized because older exports used that label. If you deliberately named a category `No category`, rename it before exporting to preserve its assignments on import.
+
 ## Import Modes {#import-modes}
 
 Before importing, identify the mode that matches your intended result. Choose **Replace** only when you intend to replace the entire library.

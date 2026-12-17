@@ -166,7 +166,7 @@ export function mountOrganizer(
 
       const name = el(
         'span',
-        'flex-1 min-w-[8rem] text-sm font-medium text-gray-900 dark:text-gray-100',
+        'flex-1 min-w-[8rem] break-words text-sm font-medium text-gray-900 dark:text-gray-100',
         item.name
       );
       const usage = el(
@@ -189,9 +189,11 @@ export function mountOrganizer(
         void deleteItem(item);
       });
 
-      li.append(check, color, name, usage);
-      if (options.withDetails) li.appendChild(buildDetailsToggle(item, li));
-      li.append(rename, del);
+      // One group: the actions wrap together, below the name and usage, rather than one by one.
+      const actions = el('div', 'flex max-w-full flex-wrap items-center gap-2');
+      if (options.withDetails) actions.appendChild(buildDetailsToggle(item, li));
+      actions.append(rename, del);
+      li.append(check, color, name, usage, actions);
       if (options.withDetails && expanded.has(item.id)) li.appendChild(buildDetailsPanel(item));
       list.appendChild(li);
     }

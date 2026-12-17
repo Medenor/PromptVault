@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Pages now declare mobile web app support for Chrome and retain compatibility with older iOS versions (#304).
 
+- The Library's "All" item-type filter, its arrow and its focus ring now stay inside the list column in a narrow column. The sort and type controls move together onto a second line when space is tight (#312).
+
+- In Organize, "Details", "Rename" and "Delete" now stay on one line when they fit and wrap together, below the name and usage count, when they don't. Long names and labels no longer push them out of the row (#312).
+
+- In the Library list and reading pane, a category is now a squarer badge with a folder icon and a tag keeps its rounded pill, so the two are distinct in light and dark themes even with similar colours (#312).
+
+- Localized the export filename hint and validation, import file guidance, and preview text in English, French, Spanish, and German (#321).
+
+- A search query the full-text engine cannot parse (for example a lone apostrophe or backslash) now logs one short info line with the reason instead of a warning with a full SQL traceback, and still falls back to substring results. Other full-text failures log at error level with the traceback (#322).
+
 - A selective backup restore that names prompt IDs missing from the backup now returns 404 listing those IDs. It no longer reports `restored: true` with a count of 0 or creates a pre-restore backup (#301).
 
 - Password reset requests now direct users to their administrator or support team when email recovery is disabled (#302).
@@ -28,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A browser set to a regional language such as `fr-FR`, `es-MX` or `de-AT` opened the app in English, because the page's `lang="en"` outranked the regional code. The detected language now reduces to its base language, so those browsers get French, Spanish or German on first visit (#323).
 
 - On PostgreSQL, a NUL (U+0000) character in a prompt, category, tag, search query, skill file path or login username, and a numeric ID beyond the 32-bit range in a URL (such as `/api/prompts/99999999999999999999`), returned HTTP 500 with a traceback. A NUL now returns 422 saying it cannot be stored, an out-of-range ID returns 404, and nothing is written. Any other value the database refuses also returns 422 (#315).
+
+- Uncategorized prompts stay Uncategorized when exported and re-imported in JSON, CSV, or Markdown. Import treats the exact legacy label `No category` as Uncategorized (#316).
 
 ### Security
 

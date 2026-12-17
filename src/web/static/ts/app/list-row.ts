@@ -124,7 +124,32 @@ function appendSnippet(target: HTMLElement, snippet: string): void {
   }
 }
 
-/** A category outline or a tinted tag using the assigned colour. */
+const FOLDER_ICON_PATH =
+  'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
+
+/** Decorative folder glyph that marks a category (a tag has none). */
+function createFolderIcon(): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'h-3 w-3 shrink-0');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', FOLDER_ICON_PATH);
+  svg.appendChild(path);
+  return svg;
+}
+
+/**
+ * A category (squarer badge with a folder icon, outlined in its colour) or a
+ * tag (rounded pill tinted with its colour). Shape and icon, not colour alone,
+ * tell them apart.
+ */
 export function createPill(
   kind: 'category' | 'tag',
   name: string,
@@ -134,10 +159,14 @@ export function createPill(
   const pill = element(
     'span',
     isCategory
-      ? 'rounded-full border border-gray-300 bg-gray-100 px-2 py-px dark:border-gray-600 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200'
-      : 'rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300',
-    name
+      ? 'inline-flex min-w-0 items-center gap-1 rounded-md border border-gray-300 bg-gray-100 px-2 py-px dark:border-gray-600 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200'
+      : 'rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300'
   );
+  if (isCategory) {
+    pill.append(createFolderIcon(), element('span', 'min-w-0 truncate', name));
+  } else {
+    pill.textContent = name;
+  }
   const mapped = color ?? (isCategory ? getCategoryColorMap() : getTagColorMap())[name];
   if (isCategory) {
     pill.style.borderColor = resolveCssColor(mapped) ?? '';
@@ -217,7 +246,7 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   }
   if (item.category) {
     const category = createPill('category', item.category, item.category_color);
-    category.classList.add('min-w-0', 'truncate');
+    category.classList.add('min-w-0');
     meta.appendChild(category);
   }
   const tags = item.tags ?? [];
