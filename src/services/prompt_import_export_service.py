@@ -78,9 +78,11 @@ class PromptImportExportService:
         """
         # Legacy exports used this exact name for Uncategorized prompts.
         prompts = [
-            {**data, "category": None}
-            if data.get("category") in (None, "", "No category")
-            else data
+            (
+                {**data, "category": None}
+                if data.get("category") in (None, "", "No category")
+                else data
+            )
             for data in prompts
         ]
         if mode == ImportMode.REPLACE:
