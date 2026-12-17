@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Registration and admin account creation now reject usernames that differ only by letter case. Upgrades list existing conflicts and pause until an administrator resolves them. Username login still requires the stored spelling (#317).
+
 - An administrator’s 2FA reset now clears the target account’s login lockout and failed-attempt counter so the user can sign in immediately (#309).
 
 - A failed endpoint-metrics write now logs the underlying database error with its traceback, so the "Endpoint metrics write failed" warning can be traced to a cause (#313).
