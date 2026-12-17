@@ -16,7 +16,7 @@
     <link rel="manifest" href="/static/manifest.json" />
     <link rel="apple-touch-icon" href="/static/images/icons/icon-192.png" />
     <meta name="apple-mobile-web-app-title" content="PromptVault" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
+    {% include 'macros/mobile_web_app_meta.html' %}
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#3B82F6" />
     {{ scripts.load_css('backup-management', true) }}
