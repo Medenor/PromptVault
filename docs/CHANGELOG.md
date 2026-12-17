@@ -11,11 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A failed endpoint-metrics write now logs the underlying database error with its traceback, so the "Endpoint metrics write failed" warning can be traced to a cause (#313).
 
+- A browser set to a regional language such as `fr-FR`, `es-MX` or `de-AT` opened the app in English, because the page's `lang="en"` outranked the regional code. The detected language now reduces to its base language, so those browsers get French, Spanish or German on first visit (#323).
+
 - On PostgreSQL, a NUL (U+0000) character in a prompt, category, tag, search query, skill file path or login username, and a numeric ID beyond the 32-bit range in a URL (such as `/api/prompts/99999999999999999999`), returned HTTP 500 with a traceback. A NUL now returns 422 saying it cannot be stored, an out-of-range ID returns 404, and nothing is written. Any other value the database refuses also returns 422 (#315).
 
 ### Security
 
 - Production now returns HTTP 404 for Swagger UI, ReDoc, and `/openapi.json` by default. Set `API_DOCS_ENABLED=true` to restore anonymous access, including for schema downloads and client generation. Development keeps the routes enabled by default. Both UIs now load assets from PromptVault (#324).
+
+- The application no longer loads i18next from `unpkg.com`/`cdn.jsdelivr.net` or the Outfit font from Google Fonts. i18next ships in the existing bundle and Outfit is served as local WOFF2 files (400–800, Latin and Latin Extended) with its SIL Open Font License text. `unpkg.com` is removed from the Content-Security-Policy; `cdn.jsdelivr.net`, `fonts.googleapis.com` and `fonts.gstatic.com` remain until the API documentation pages are served locally (#323, #324).
 
 - Startup warns when `AUTH_ENABLED=false` and the database contains accounts beyond the built-in system account, because anonymous visitors can access private prompts and backups (#311).
 

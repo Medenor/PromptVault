@@ -710,7 +710,7 @@ Current shared policy:
 
 ```
 default-src 'self';
-script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com;
+script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
 script-src-attr 'unsafe-inline';
 style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
 img-src 'self' data: https:;
@@ -725,6 +725,15 @@ form-action 'self'
 (`http://localhost:5173` and `ws://localhost:5173` are additionally allowed
 in `script-src`/`connect-src` only when `ENV=development` and
 `USE_VITE_ASSETS=true`, for the Vite dev server.)
+
+i18next, its language detector and its HTTP backend ship in the application
+bundle, and the Outfit font is served from `/static/fonts/outfit` (WOFF2,
+SIL Open Font License 1.1, licence text in `OFL.txt` beside the files), so
+application pages request nothing from third-party hosts and `unpkg.com` is no
+longer allowed. `https://cdn.jsdelivr.net`, `https://fonts.googleapis.com` and
+`https://fonts.gstatic.com` stay allowed only because the generated API
+documentation pages (Swagger UI and ReDoc) still load from them; remove them
+when those assets are served locally (#324).
 
 **Known gap**: `script-src` and `script-src-attr` both carry
 `'unsafe-inline'`. This is required today because several templates still

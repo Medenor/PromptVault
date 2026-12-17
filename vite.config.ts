@@ -48,6 +48,14 @@ export default defineConfig({
   publicDir: false,
   plugins: [serviceWorkerBuildId()],
 
+  experimental: {
+    // The build output is mounted at /static/dist, while `base` stays /static/ for
+    // the dev server. Assets referenced from CSS (the Outfit fonts) must point at the mount.
+    renderBuiltUrl(filename, { hostType }) {
+      return hostType === 'css' ? `/static/dist/${filename}` : undefined;
+    },
+  },
+
   build: {
     outDir: '../../../dist/static',
     emptyOutDir: true,

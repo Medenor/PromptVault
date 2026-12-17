@@ -81,7 +81,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # TODO: Refactor HTML to use event listeners for production hardening
         csp_header = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
             "script-src-attr 'unsafe-inline'; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "img-src 'self' data: https:; "
@@ -97,8 +97,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             and os.getenv("USE_VITE_ASSETS", "false").lower() == "true"
         ):
             csp_header = csp_header.replace(
-                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com;",
-                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com http://localhost:5173;",
+                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;",
+                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net http://localhost:5173;",
             )
             csp_header = csp_header.replace(
                 "connect-src 'self' https://fonts.gstatic.com;",
