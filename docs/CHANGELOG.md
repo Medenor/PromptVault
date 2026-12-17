@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Startup warns when `AUTH_ENABLED=false` and the database contains accounts beyond the built-in system account, because anonymous visitors can access private prompts and backups (#311).
+
 - CSV export prefixes cells that start with `=`, `+`, `-`, `@`, tab or carriage return with a `'`, so spreadsheets no longer run formulas planted in prompts. The export gains a trailing `escaped` column, and CSV import removes the prefix only from rows that carry it, so a round trip restores the original text while older CSV files keep a literal leading `'` (#305).
 
 ### Added
