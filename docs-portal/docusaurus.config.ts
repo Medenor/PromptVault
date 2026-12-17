@@ -8,6 +8,7 @@ const config: Config = {
 
   url: 'https://docs.promptvault.example',
   baseUrl: '/',
+  clientModules: ['./src/return-to-app.ts'],
 
   organizationName: 'medenor',
   projectName: 'promptvault',
@@ -52,6 +53,7 @@ const config: Config = {
         {
           href: process.env.DOCS_APP_URL ?? 'http://localhost:8001',
           label: 'Back to PromptVault',
+          className: 'promptvault-return-link',
           position: 'left',
         },
         {

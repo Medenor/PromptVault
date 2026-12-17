@@ -32,7 +32,10 @@ describe('docs portal links', () => {
       Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-docs-portal-link]')).map(
         (link) => link.href
       )
-    ).toEqual(['https://docs.example.test/', 'https://docs.example.test/']);
+    ).toEqual([
+      'https://docs.example.test/?fromPromptVault=1',
+      'https://docs.example.test/?fromPromptVault=1',
+    ]);
   });
 
   it('opens the docs portal in a new tab without leaking the opener', () => {
@@ -45,7 +48,8 @@ describe('docs portal links', () => {
 
     document.querySelectorAll<HTMLAnchorElement>('[data-docs-portal-link]').forEach((link) => {
       expect(link.target).toBe('_blank');
-      expect(link.rel.split(' ').sort()).toEqual(['noopener', 'noreferrer']);
+      expect(link.rel).toBe('noopener');
+      expect(link.referrerPolicy).toBe('origin');
     });
   });
 
