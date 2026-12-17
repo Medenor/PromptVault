@@ -24,7 +24,7 @@ const HISTORY_ADDRESS =
   /^\/((favorites|shared)\/)?prompts\/[1-9][0-9]{0,17}\?tab=history(&version=[A-Za-z0-9_-]{1,36})?$/;
 
 const PROTECTED_PAGE_ADDRESS =
-  /^\/(organize|backup-management|profile|auth\/profile|admin\/(users|sessions|observability))(\?[!-~]*)?$/;
+  /^\/(organize|backup-management|profile|auth\/profile|admin\/(users|sessions|observability))(\?[!-"$-~]*)?$/;
 
 const LOGIN_PATH = '/auth/login';
 
@@ -32,7 +32,7 @@ export function isSafeReturnPath(raw: string): boolean {
   return (
     ALLOWED_PATHS.some((pattern) => pattern.test(raw)) ||
     HISTORY_ADDRESS.test(raw) ||
-    (!raw.includes('#') && PROTECTED_PAGE_ADDRESS.test(raw))
+    PROTECTED_PAGE_ADDRESS.test(raw)
   );
 }
 
