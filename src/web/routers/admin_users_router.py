@@ -1009,6 +1009,7 @@ def reset_user_totp(
 
     verified_email = target.email if target.email_verified else None
     revoked_count = reset_account_totp(db, target)
+    users.unlock_account(user_id)
     db.commit()
     logging_service.log_audit_event(
         action="2fa.admin_reset",
