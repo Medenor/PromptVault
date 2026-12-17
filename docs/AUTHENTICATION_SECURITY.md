@@ -703,19 +703,19 @@ and the `Content-Security-Policy` response header set by
 
 Swagger UI and ReDoc use a page-specific policy that serves all assets from
 the application origin and permits the inline initialization scripts and styles
-required by the renderers. ReDoc uses system fonts. The shared policy still
-allows the CDN scripts and Google Fonts used by application templates (#323).
+required by the renderers. ReDoc uses system fonts. The shared policy below applies to
+all other pages.
 
 Current shared policy:
 
 ```
 default-src 'self';
-script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
+script-src 'self' 'unsafe-inline';
 script-src-attr 'unsafe-inline';
-style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+style-src 'self' 'unsafe-inline';
 img-src 'self' data: https:;
-font-src 'self' data: https://fonts.gstatic.com;
-connect-src 'self' https://fonts.gstatic.com;
+font-src 'self' data:;
+connect-src 'self';
 object-src 'none';
 frame-ancestors 'none';
 base-uri 'self';
@@ -729,11 +729,9 @@ in `script-src`/`connect-src` only when `ENV=development` and
 i18next, its language detector and its HTTP backend ship in the application
 bundle, and the Outfit font is served from `/static/fonts/outfit` (WOFF2,
 SIL Open Font License 1.1, licence text in `OFL.txt` beside the files), so
-application pages request nothing from third-party hosts and `unpkg.com` is no
-longer allowed. `https://cdn.jsdelivr.net`, `https://fonts.googleapis.com` and
-`https://fonts.gstatic.com` stay allowed only because the generated API
-documentation pages (Swagger UI and ReDoc) still load from them; remove them
-when those assets are served locally (#324).
+application pages request nothing from third-party hosts. Swagger UI and ReDoc
+use local assets too, so the shared policy allows no external script, style or
+font host (#323, #324).
 
 **Known gap**: `script-src` and `script-src-attr` both carry
 `'unsafe-inline'`. This is required today because several templates still

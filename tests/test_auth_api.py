@@ -1904,11 +1904,18 @@ class TestSecurityHeaders:
         assert response.status_code == 401
         assert "WWW-Authenticate" in response.headers
 
-    def test_csp_does_not_allow_unpkg(self, api_client: TestClient):
-        """i18next ships in the bundle, so unpkg.com must not be allowed (#323)."""
+    def test_csp_allows_no_third_party_hosts(self, api_client: TestClient):
+        """Scripts and fonts are served locally, so no CDN host is allowed (#323)."""
         response = api_client.get("/auth/login")
 
-        assert "unpkg.com" not in response.headers["Content-Security-Policy"]
+        csp = response.headers["Content-Security-Policy"]
+        for host in (
+            "unpkg.com",
+            "cdn.jsdelivr.net",
+            "fonts.googleapis.com",
+            "fonts.gstatic.com",
+        ):
+            assert host not in csp
 
     def test_templates_load_no_third_party_scripts_or_fonts(self):
         """No template or stylesheet may pull i18next or Outfit from a CDN (#323)."""

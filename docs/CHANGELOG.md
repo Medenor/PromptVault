@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Production now returns HTTP 404 for Swagger UI, ReDoc, and `/openapi.json` by default. Set `API_DOCS_ENABLED=true` to restore anonymous access, including for schema downloads and client generation. Development keeps the routes enabled by default. Both UIs now load assets from PromptVault (#324).
 
-- The application no longer loads i18next from `unpkg.com`/`cdn.jsdelivr.net` or the Outfit font from Google Fonts. i18next ships in the existing bundle and Outfit is served as local WOFF2 files (400–800, Latin and Latin Extended) with its SIL Open Font License text. `unpkg.com` is removed from the Content-Security-Policy; `cdn.jsdelivr.net`, `fonts.googleapis.com` and `fonts.gstatic.com` remain until the API documentation pages are served locally (#323, #324).
+- The application no longer loads i18next from `unpkg.com`/`cdn.jsdelivr.net` or the Outfit font from Google Fonts. i18next ships in the existing bundle and Outfit is served as local WOFF2 files (400–800, Latin and Latin Extended) with its SIL Open Font License text. The Content-Security-Policy no longer allows `unpkg.com`, `cdn.jsdelivr.net`, `fonts.googleapis.com` or `fonts.gstatic.com` (#323).
 
 - Startup warns when `AUTH_ENABLED=false` and the database contains accounts beyond the built-in system account, because anonymous visitors can access private prompts and backups (#311).
 
