@@ -847,6 +847,26 @@ class TestUpdateUser:
         assert data["is_active"] is True
         assert data["email_verified"] is True
 
+    @pytest.mark.parametrize("role", ["viewer", "editor"])
+    def test_update_user_self_demote_prevention(
+        self,
+        admin_client: TestClient,
+        admin_auth_headers: dict[str, str],
+        admin_user: dict[str, Any],
+        role: str,
+    ):
+        url = f"/api/admin/users/{admin_user['id']}"
+        response = admin_client.put(
+            url, headers=admin_auth_headers, json={"role": role}
+        )
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == "You cannot demote your own account"
+
+        response = admin_client.get(url, headers=admin_auth_headers)
+        assert response.status_code == 200
+        assert response.json()["role"] == "admin"
+
     def test_update_user_self_deactivate_prevention(
         self,
         admin_client: TestClient,
