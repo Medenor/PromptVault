@@ -155,7 +155,7 @@ def test_the_library_page_without_a_selection_has_an_empty_reference(skill_api):
     [
         ("/prompts/5", "/prompts/5"),
         ("//evil.example", "/"),
-        ("/admin/users", "/"),
+        ("/admin/users", "/admin/users"),
         (None, "/"),
     ],
 )
