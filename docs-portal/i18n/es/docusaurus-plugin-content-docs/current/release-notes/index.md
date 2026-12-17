@@ -9,6 +9,15 @@ Aspectos destacados de las versiones recientes de PromptVault. Para el historial
 
 Consulte [Actualizar PromptVault](../installation/update.md) para ver los pasos de actualización.
 
+## 1.21.0
+
+- **Organizar**: categorías y etiquetas lado a lado, con renombrar, cambiar color, eliminar, crear, fusionar y Deshacer. Sustituye a las páginas separadas Gestionar categorías y Gestionar etiquetas.
+- **Biblioteca**: desplazamiento continuo con una línea **Mostrando X de Y**, un modo **Seleccionar** para etiquetar, mover a una categoría y eliminar en bloque, un conmutador Sin formato / Renderizado, una pestaña Historial, y la visibilidad y el uso compartido en cada prompt. Los skills se abren ahora en el panel de lectura.
+- **Administración**: una página de Observabilidad con el tráfico y la latencia de los endpoints, el restablecimiento de la 2FA de otra cuenta, la descarga de copias de seguridad y la eliminación de la propia cuenta.
+- **Seguridad**: en producción, Swagger UI y ReDoc quedan ocultos por defecto (`API_DOCS_ENABLED=true` los restablece), cambiar la contraseña cierra las demás sesiones, la exportación CSV neutraliza las fórmulas de hojas de cálculo, y la aplicación ya no carga scripts ni fuentes desde CDN externos. Actualice cuanto antes.
+- **Eliminado**: la pantalla de jerarquía de etiquetas, el orden de categorías, los análisis, la eliminación en bloque y buscar y reemplazar, junto con sus rutas de API.
+- **Actualización**: haga una copia de seguridad, reconstruya las imágenes, aplique las migraciones de base de datos y reinicie. Los nombres de usuario que solo difieren en mayúsculas y minúsculas deben ser resueltos por un administrador antes de que continúe la actualización.
+
 ## 1.20.0
 
 - **Correcciones de seguridad** (con la autenticación activada): un visitante sin sesión podía listar y buscar los prompts marcados como «Público (antiguo)»; ahora no ve nada. Al cerrar sesión o revocar una sesión, su token de acceso deja de valer de inmediato. El código usado para activar la autenticación de dos factores ya no puede reutilizarse. Actualice lo antes posible.

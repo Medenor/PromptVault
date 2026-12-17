@@ -9,6 +9,15 @@ Highlights from recent PromptVault releases. For the complete, unabridged histor
 
 For upgrade steps, see [Update PromptVault](../installation/update.md).
 
+## 1.21.0
+
+- **Organize**: categories and tags side by side, with rename, recolour, delete, create, merge and Undo. It replaces the separate Manage Categories and Manage Tags pages.
+- **Library**: infinite scroll with a **Showing X of Y** line, a **Select** mode for bulk Tag, Move to category and Delete, a Raw / Rendered toggle, a History tab, and visibility and sharing shown on each prompt. Skills now open in the reading pane.
+- **Administration**: an Observability page with endpoint traffic and latency, 2FA reset for another account, backup downloads, and self-service account deletion.
+- **Security**: production hides Swagger UI and ReDoc by default (`API_DOCS_ENABLED=true` restores them), changing your password signs out other sessions, CSV export neutralises spreadsheet formulas, and the app no longer loads scripts or fonts from external CDNs. Update as soon as possible.
+- **Removed**: the tag hierarchy screen, category ordering, analytics, bulk delete and find-and-replace, with their API routes.
+- **Upgrade**: back up, rebuild the images, apply the database migrations and restart. Usernames that differ only by letter case must be resolved by an administrator before the upgrade continues.
+
 ## 1.20.0
 
 - **Security fixes** (with authentication enabled): signed-out visitors could list and search the prompts marked Public (legacy); they now see nothing. Signing out or revoking a session now ends its access token at once. The code used to turn on two-factor authentication can no longer be reused. Update as soon as possible.

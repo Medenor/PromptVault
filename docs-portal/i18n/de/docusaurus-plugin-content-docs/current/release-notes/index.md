@@ -9,6 +9,15 @@ Highlights der letzten PromptVault-Releases. Die vollständige, ungekürzte Hist
 
 Die Schritte zum Aktualisieren finden Sie unter [PromptVault aktualisieren](../installation/update.md).
 
+## 1.21.0
+
+- **Organisieren**: Kategorien und Tags nebeneinander, mit Umbenennen, Umfärben, Löschen, Anlegen, Zusammenführen und Rückgängig. Es ersetzt die getrennten Seiten Kategorien verwalten und Tags verwalten.
+- **Bibliothek**: endloses Scrollen mit der Zeile **X von Y angezeigt**, ein Modus **Auswählen** zum gesammelten Taggen, Verschieben in eine Kategorie und Löschen, ein Umschalter Roh / Gerendert, ein Tab Verlauf sowie Sichtbarkeit und Freigabe an jedem Prompt. Skills öffnen sich jetzt im Lesebereich.
+- **Administration**: eine Seite Observability mit Endpunkt-Traffic und Latenz, das Zurücksetzen der 2FA eines anderen Kontos, Backup-Downloads und das Löschen des eigenen Kontos.
+- **Sicherheit**: Swagger UI und ReDoc sind in Produktion standardmäßig ausgeblendet (`API_DOCS_ENABLED=true` stellt sie wieder her), eine Passwortänderung meldet andere Sitzungen ab, der CSV-Export entschärft Tabellenkalkulationsformeln, und die Anwendung lädt keine Skripte oder Schriften mehr von externen CDNs. Aktualisieren Sie so bald wie möglich.
+- **Entfernt**: die Tag-Hierarchie-Ansicht, die Kategorienreihenfolge, Analysen, Massenlöschen sowie Suchen und Ersetzen, samt ihrer API-Routen.
+- **Upgrade**: Backup erstellen, Images neu bauen, Datenbankmigrationen anwenden und neu starten. Benutzernamen, die sich nur in der Groß-/Kleinschreibung unterscheiden, muss ein Administrator auflösen, bevor das Upgrade fortgesetzt wird.
+
 ## 1.20.0
 
 - **Sicherheitskorrekturen** (bei aktivierter Authentifizierung): Nicht angemeldete Besucher konnten die als „Öffentlich (alt)“ markierten Prompts auflisten und durchsuchen; jetzt sehen sie nichts. Abmelden oder das Widerrufen einer Sitzung macht deren Zugriffstoken sofort ungültig. Der Code zum Aktivieren der Zwei-Faktor-Authentifizierung kann nicht mehr wiederverwendet werden. Aktualisieren Sie so bald wie möglich.
