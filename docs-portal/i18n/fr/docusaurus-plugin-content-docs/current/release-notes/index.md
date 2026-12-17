@@ -9,6 +9,15 @@ Points forts des versions récentes de PromptVault. Pour l'historique complet et
 
 Pour les étapes de mise à jour, consultez [Mettre à jour PromptVault](../installation/update.md).
 
+## 1.21.0
+
+- **Organiser** : catégories et tags côte à côte, avec renommage, changement de couleur, suppression, création, fusion et Annuler. Il remplace les pages séparées Gérer les catégories et Gérer les tags.
+- **Bibliothèque** : défilement continu avec une ligne **Affichage de X sur Y**, un mode **Sélectionner** pour étiqueter, déplacer vers une catégorie ou supprimer en lot, une bascule Brut / Rendu, un onglet Historique, et la visibilité et le partage affichés sur chaque prompt. Les skills s'ouvrent désormais dans le volet de lecture.
+- **Administration** : une page Observabilité avec le trafic et la latence des endpoints, la réinitialisation de la 2FA d'un autre compte, le téléchargement des sauvegardes et la suppression de son propre compte.
+- **Sécurité** : en production, Swagger UI et ReDoc sont masqués par défaut (`API_DOCS_ENABLED=true` les rétablit), changer de mot de passe déconnecte les autres sessions, l'export CSV neutralise les formules de tableur, et l'application ne charge plus de scripts ni de polices depuis des CDN externes. Mettez à jour dès que possible.
+- **Supprimé** : l'écran de hiérarchie des tags, l'ordre des catégories, les analyses, la suppression en lot et la recherche-remplacement, avec leurs routes d'API.
+- **Mise à jour** : sauvegardez, reconstruisez les images, appliquez les migrations de base de données et redémarrez. Les noms d'utilisateur qui ne diffèrent que par la casse doivent être résolus par un administrateur avant que la mise à jour se poursuive.
+
 ## 1.20.0
 
 - **Correctifs de sécurité** (authentification activée) : un visiteur non connecté pouvait lister et rechercher les prompts marqués « Public (ancien) » ; il ne voit plus rien. La déconnexion ou la révocation d'une session invalide désormais immédiatement son jeton d'accès. Le code utilisé pour activer l'authentification à deux facteurs ne peut plus être réutilisé. Mettez à jour dès que possible.
