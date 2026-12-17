@@ -45,6 +45,7 @@ from src.web.routers.prompts_shared import (
     prompt_visibility_scope,
     reject_if_skill,
 )
+from src.web.utils.validation import validation_error_details
 
 logger = logging_service.get_logger(__name__)
 
@@ -251,7 +252,10 @@ async def revert_to_version(
         )
         return JSONResponse(
             status_code=422,
-            content={"error": "Validation failed", "details": e.errors()},
+            content={
+                "error": "Validation failed",
+                "details": validation_error_details(e),
+            },
         )
 
     prompt = PromptRepository(db).get_by_id(
