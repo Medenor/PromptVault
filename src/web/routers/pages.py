@@ -53,6 +53,7 @@ from src.config.auth_config import auth_settings
 from src.db.models.user import User
 from src.services.endpoint_metrics_service import EndpointReport
 from src.web.dependencies.auth import (
+    get_admin_or_bypass,
     get_admin_user,
     get_current_active_user,
     get_editor_or_admin_or_bypass,
@@ -391,7 +392,9 @@ async def import_export_page(request: Request):
 
 
 @router.get("/backup-management", response_class=HTMLResponse)
-async def backup_management_page(request: Request):
+async def backup_management_page(
+    request: Request, user: User | None = Depends(get_admin_or_bypass)
+):
     """Backup management page"""
     from src.web import app as web_app
 
