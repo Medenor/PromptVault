@@ -87,6 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- In the Library, the Select mode toolbar now fits the list column on one line without a hidden horizontal scroll. Before, in French a narrow column hid **Delete** and **Done** off-screen. The bar is now a close button (**Esc** also leaves Select mode), a select-all checkbox with the count, an **Edit** menu holding **Tag** and **Move to category**, and **Delete** (a trash icon on phones). Sort and type share one line with **Select** when there is room, so the list no longer moves when you enter Select mode. The count uses proper plurals in French and Spanish ("1 sélectionné", "2 sélectionnés") instead of "(s)".
+
 - Docker Compose now forwards the documented application settings from the selected environment file to the `web` container: authentication and password policy, session limits, rate limits, email, `TOTP_ENCRYPTION_KEY`, the cloud backup passphrase, skill limits and `BACKUP_STORAGE_QUOTA_BYTES`. Before, only `ENVIRONMENT`, `LOG_LEVEL`, `DISABLE_RATE_LIMITING`, the JWT lifetimes and `POSTGRES_PASSWORD` got through. Compose still supplies the database and Redis URLs, the data directory and the JWT key paths. **Upgrade note:** settings that were ignored until now start to apply when Compose recreates `web`, so review your production environment file first. The deployment guide explains how to keep a separate `.env.production`, and CI renders the Compose file to check the forwarding (`scripts/check_compose_env.py`) (#253, #247).
 
 - Signed-in library pages no longer load every prompt on the server before rendering. The page fetches its list through the access-checked API, and the signed-out library still renders prompts on the server (#256, #216).

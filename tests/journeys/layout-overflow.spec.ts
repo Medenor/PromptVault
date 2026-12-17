@@ -61,6 +61,72 @@ test.describe('Library controls', () => {
     expect(sort.y).toBeGreaterThan(select.y);
   });
 
+  for (const columnWidth of [400, 340, 300]) {
+    test(`Select mode keeps every control on screen in a ${columnWidth}px column`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/');
+      await page.addStyleTag({
+        content: `#library-layout{grid-template-columns:${columnWidth}px minmax(0,1fr)!important}`,
+      });
+      const column = page.locator('#library-list-column');
+      await page.locator('#select-mode-btn').click();
+
+      for (const id of [
+        'clear-selection-btn',
+        'select-all-checkbox',
+        'bulk-edit-btn',
+        'bulk-delete-btn',
+      ]) {
+        await expectInside(page.locator(`#${id}`), column);
+      }
+      const toolbar = page.locator('#bulk-actions-toolbar');
+      expect(await toolbar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
+        0
+      );
+    });
+  }
+
+  test('Select mode does not move the list', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await page.addStyleTag({
+      content: '#library-layout{grid-template-columns:340px minmax(0,1fr)!important}',
+    });
+    const list = page.locator('#library-list-scroll');
+    const before = await box(list);
+    await page.locator('#select-mode-btn').click();
+    const during = await box(list);
+    expect(during.y).toBe(before.y);
+  });
+
+  test('Escape leaves Select mode and the Edit menu closes first', async ({ page }) => {
+    const id = await createPrompt(page, `Bulk bar ${randomUUID().slice(0, 8)}`, 'Body');
+    try {
+      await page.goto('/');
+      await page.locator('#select-mode-btn').click();
+      await expect(page.locator('#bulk-actions-toolbar')).toBeVisible();
+      await expect(page.locator('#bulk-edit-btn')).toBeDisabled();
+
+      await page.locator('#select-all-checkbox').check();
+      await page.locator('#bulk-edit-btn').click();
+      await expect(page.locator('#bulk-edit-menu')).toBeVisible();
+      await expect(page.locator('#bulk-tag-btn')).toBeVisible();
+      await expect(page.locator('#bulk-category-btn')).toBeVisible();
+
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#bulk-edit-menu')).toBeHidden();
+      await expect(page.locator('#bulk-actions-toolbar')).toBeVisible();
+
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#bulk-actions-toolbar')).toBeHidden();
+      await expect(page.locator('#select-mode-btn')).toBeFocused();
+    } finally {
+      await deletePrompts(page, [id]);
+    }
+  });
+
   test('fit a narrow viewport', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/');

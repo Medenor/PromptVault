@@ -87,7 +87,8 @@
     "deletePrompt": "Eliminar el prompt",
     "select": "Seleccionar",
     "tag": "Etiquetar",
-    "done": "Listo",
+    "exitSelection": "Salir de la selección",
+    "editSelection": "Editar",
     "moveToCategory": "Mover a categoría",
     "bulkActions": "Acciones en lote"
   },
@@ -376,7 +377,9 @@
     "confirmMessage": "Elementos seleccionados",
     "prompts": "prompts",
     "warningMessage": "Puedes deshacer esta acción o restaurar estos elementos desde la papelera durante 30 días.",
-    "selectedCount": "{{count}} seleccionado(s)",
+    "selectedCount_one": "{{count}} seleccionado",
+    "selectedCount_many": "{{count}} seleccionados",
+    "selectedCount_other": "{{count}} seleccionados",
     "successMessage": "{{deleted}} prompt(s) eliminado(s) correctamente. {{failed}} fallido(s).",
     "errorMessage": "Error al eliminar prompts. Por favor, inténtelo de nuevo."
   },

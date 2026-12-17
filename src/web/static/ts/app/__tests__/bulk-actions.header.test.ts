@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('i18next', () => ({ default: { t: vi.fn((key: string) => key), language: 'en' } }));
 
+import i18next from 'i18next';
+
 const apiFetch = vi.fn();
 const apiGet = vi.fn();
 vi.mock('@/utils/api', async (importOriginal) => ({
@@ -47,14 +49,21 @@ beforeEach(() => {
   document.body.innerHTML = `
     <button id="select-mode-btn" aria-pressed="false"></button>
     <div id="library-list-controls-default" class="flex"></div>
+    <div id="library-list-column">
     <div id="bulk-actions-toolbar" class="hidden">
       <input type="checkbox" id="select-all-checkbox">
       <span id="selected-count"></span>
-      <button id="bulk-tag-btn"></button>
-      <button id="bulk-category-btn"></button>
+      <button id="bulk-edit-btn" aria-expanded="false"></button>
+      <div id="bulk-edit-menu" role="menu" class="hidden">
+        <button id="bulk-tag-btn" role="menuitem"></button>
+        <button id="bulk-category-btn" role="menuitem"></button>
+      </div>
       <button id="bulk-delete-btn"></button>
       <button id="clear-selection-btn"></button>
     </div>
+    <input type="text" id="search-input">
+    </div>
+    <div id="bulk-tag-modal" class="hidden"></div>
     <ul id="prompts-list"><li class="prompt-item">
       <label class="row-check hidden"><input type="checkbox" class="prompt-checkbox" data-prompt-id="1"></label>
       <a class="row-link pl-4"></a>
@@ -110,7 +119,7 @@ describe('Select mode', () => {
     expect(isDisabled('bulk-delete-btn')).toBe(false);
   });
 
-  it('Done leaves the mode and drops the selection', () => {
+  it('the close button leaves the mode and drops the selection', () => {
     setSelectionMode(true);
     handleCheckboxChange(1, true);
     document.getElementById('clear-selection-btn')!.click();
@@ -118,6 +127,102 @@ describe('Select mode', () => {
     expect(isSelectionMode()).toBe(false);
     expect(selectedPromptIds.size).toBe(0);
     expect(document.querySelector<HTMLInputElement>('.prompt-checkbox')!.checked).toBe(false);
+  });
+
+  it('disables the Edit menu button together with Delete when nothing is selected', () => {
+    setSelectionMode(true);
+    expect(isDisabled('bulk-edit-btn')).toBe(true);
+    handleCheckboxChange(1, true);
+    expect(isDisabled('bulk-edit-btn')).toBe(false);
+  });
+
+  it('passes the count to the plural translation', () => {
+    setSelectionMode(true);
+    handleCheckboxChange(1, true);
+    handleCheckboxChange(2, true);
+    expect(vi.mocked(i18next.t)).toHaveBeenCalledWith('bulkDelete.selectedCount', { count: 2 });
+  });
+});
+
+describe('Edit menu', () => {
+  const menuHidden = (): boolean => hidden('bulk-edit-menu');
+
+  it('opens from the Edit button and closes when a tag or category item is chosen', () => {
+    setSelectionMode(true);
+    handleCheckboxChange(1, true);
+    const edit = document.getElementById('bulk-edit-btn')!;
+    edit.click();
+    expect(menuHidden()).toBe(false);
+    expect(edit.getAttribute('aria-expanded')).toBe('true');
+
+    document.getElementById('bulk-tag-btn')!.click();
+    expect(menuHidden()).toBe(true);
+    expect(hidden('bulk-tag-modal')).toBe(false);
+  });
+
+  it('returns focus to the Edit button, not the closed menu item, when the tag dialog closes', () => {
+    setSelectionMode(true);
+    handleCheckboxChange(1, true);
+    document.getElementById('bulk-edit-btn')!.click();
+    document.getElementById('bulk-tag-btn')!.click();
+    (window as unknown as { hideBulkTagModal: () => void }).hideBulkTagModal();
+    expect(document.activeElement).toBe(document.getElementById('bulk-edit-btn'));
+  });
+
+  it('starts closed every time the mode is entered', () => {
+    setSelectionMode(true);
+    handleCheckboxChange(1, true);
+    document.getElementById('bulk-edit-btn')!.click();
+    setSelectionMode(false);
+    setSelectionMode(true);
+    expect(menuHidden()).toBe(true);
+    expect(document.getElementById('bulk-edit-btn')!.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('Escape', () => {
+  const press = (target: Element = document.body): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  it('leaves Select mode from the list', () => {
+    setSelectionMode(true);
+    handleCheckboxChange(1, true);
+    press(document.getElementById('select-all-checkbox')!);
+    expect(isSelectionMode()).toBe(false);
+    expect(selectedPromptIds.size).toBe(0);
+  });
+
+  it('closes an open Edit menu first and stays in Select mode', () => {
+    setSelectionMode(true);
+    handleCheckboxChange(1, true);
+    const edit = document.getElementById('bulk-edit-btn')!;
+    edit.click();
+    edit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(isSelectionMode()).toBe(true);
+    expect(hidden('bulk-edit-menu')).toBe(true);
+
+    press(edit);
+    expect(isSelectionMode()).toBe(false);
+  });
+
+  it('leaves the mode alone while a dialog is open or a field has focus', () => {
+    setSelectionMode(true);
+    document.getElementById('bulk-tag-modal')!.classList.remove('hidden');
+    press();
+    expect(isSelectionMode()).toBe(true);
+    document.getElementById('bulk-tag-modal')!.classList.add('hidden');
+
+    press(document.getElementById('search-input')!);
+    expect(isSelectionMode()).toBe(true);
+  });
+
+  it('does nothing outside Select mode', () => {
+    const event = press();
+    expect(isSelectionMode()).toBe(false);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it('does not change the pane selection', () => {

@@ -87,7 +87,8 @@
     "deletePrompt": "Prompt löschen",
     "select": "Auswählen",
     "tag": "Taggen",
-    "done": "Fertig",
+    "exitSelection": "Auswahl beenden",
+    "editSelection": "Bearbeiten",
     "moveToCategory": "In Kategorie verschieben",
     "bulkActions": "Sammelaktionen"
   },
@@ -374,7 +375,8 @@
     "confirmMessage": "Ausgewählte Elemente",
     "prompts": "Prompt(s)",
     "warningMessage": "Sie können diese Aktion rückgängig machen oder die Elemente innerhalb von 30 Tagen aus dem Papierkorb wiederherstellen.",
-    "selectedCount": "{{count}} ausgewählt",
+    "selectedCount_one": "{{count}} ausgewählt",
+    "selectedCount_other": "{{count}} ausgewählt",
     "successMessage": "{{deleted}} Prompt(s) erfolgreich gelöscht. {{failed}} fehlgeschlagen.",
     "errorMessage": "Fehler beim Löschen von Prompts. Bitte versuchen Sie es erneut."
   },
