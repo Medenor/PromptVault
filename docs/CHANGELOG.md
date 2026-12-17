@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A selective backup restore that names prompt IDs missing from the backup now returns 404 listing those IDs. It no longer reports `restored: true` with a count of 0 or creates a pre-restore backup (#301).
+
 - Opening a protected page with a missing or expired session sends you to sign-in and returns you to that page afterwards (#319).
 
 - Registration and admin account creation now reject usernames that differ only by letter case. Upgrades list existing conflicts and pause until an administrator resolves them. Username login still requires the stored spelling (#317).
