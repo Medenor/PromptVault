@@ -23,6 +23,7 @@ The fix ensures:
 """
 
 from typing import Any
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -143,3 +144,45 @@ class TestHomeRouteRedirectCacheHeaders:
         )
 
         assert response.status_code == 200
+
+
+@require_auth
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/organize",
+        "/backup-management",
+        "/profile",
+        "/auth/profile",
+        "/admin/users",
+        "/admin/sessions",
+        "/admin/observability",
+    ],
+)
+@pytest.mark.parametrize("cookie", [None, "invalid.token.here"])
+def test_protected_page_navigation_redirects(api_client: TestClient, path, cookie):
+    headers = {"Sec-Fetch-Mode": "navigate"}
+    if cookie:
+        headers["Cookie"] = f"access_token={cookie}"
+    response = api_client.get(
+        f"{path}?view=bookmarked", headers=headers, follow_redirects=False
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == (
+        f"/auth/login?next={quote(path, safe='')}%3Fview%3Dbookmarked"
+    )
+    assert "no-store" in response.headers["cache-control"]
+    assert "access_token=" in response.headers["set-cookie"]
+    assert api_client.get(response.headers["location"]).status_code == 200
+
+
+@require_auth
+@pytest.mark.parametrize(
+    ("path", "fetch_mode"),
+    [("/organize", None), ("/organize", "cors"), ("/api/auth/me", "navigate")],
+)
+def test_non_navigation_or_api_keeps_json_401(api_client: TestClient, path, fetch_mode):
+    headers = {"Sec-Fetch-Mode": fetch_mode} if fetch_mode else {}
+    response = api_client.get(path, headers=headers, follow_redirects=False)
+    assert response.status_code == 401
+    assert isinstance(response.json()["detail"], str)

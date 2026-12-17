@@ -23,7 +23,7 @@ from src.web.factory import create_app
 from src.web.middleware_setup import configure_middleware
 from src.web.models import FrontendLogEntry
 from src.web.monitoring import ValidationMonitor
-from src.web.return_path import is_safe_return_path
+from src.web.return_path import redirect_to_login
 from src.web.routers.backup import init_backup_router
 from src.web.routers.pages import LibraryView, shell_context
 from src.web.routing_setup import (
@@ -376,13 +376,6 @@ async def log_frontend_error(entry: FrontendLogEntry, request: Request):
 MAX_SELECTED_REF_LENGTH = 64
 
 
-def _login_redirect_url(path: str) -> str:
-    """The sign-in address, carrying ``path`` as ``next`` when it is allowed."""
-    if path != "/" and is_safe_return_path(path):
-        return f"/auth/login?next={quote(path, safe='')}"
-    return "/auth/login"
-
-
 def _library_page(
     request: Request,
     view: LibraryView,
@@ -452,28 +445,7 @@ def _library_page(
     # sent. Account checks (active, locked, 2FA) stay with the client-side
     # /api/auth/me call (see the inline skeleton in index.html).
     if not has_valid_auth_cookie(request):
-        # No/invalid authentication, redirect to login.
-        # Mark the redirect as non-cacheable so that browser history
-        # navigation (back/forward) always re-evaluates auth state and
-        # does not replay a stale redirect to the login page.
-        path = request.url.path
-        if request.url.query:
-            address = f"{path}?{request.url.query}"
-            if is_safe_return_path(address):
-                path = address
-        redirect = RedirectResponse(url=_login_redirect_url(path), status_code=302)
-        redirect.headers["Cache-Control"] = (
-            "no-store, no-cache, must-revalidate, max-age=0"
-        )
-        redirect.headers["Pragma"] = "no-cache"
-        redirect.headers["Expires"] = "0"
-        # Clear the stale/expired cookie. Without this, an expired
-        # access_token cookie keeps getting resent, and the login page's
-        # bfcache guard (redirectIfAuthenticated in auth.ts, which trusts
-        # localStorage's access_token independently of cookie validity)
-        # bounces the user straight back to "/", creating a redirect loop.
-        redirect.delete_cookie(key="access_token", path="/")
-        return redirect
+        return redirect_to_login(request)
 
     # Render the skeleton. The client loads prompts through the access-checked API.
     assert data_service is not None, "configure_services() must run before requests"

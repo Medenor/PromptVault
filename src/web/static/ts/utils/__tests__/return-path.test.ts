@@ -44,9 +44,9 @@ describe('loginUrl', () => {
     expect(loginUrl('/skills')).toBe('/auth/login?next=%2Fskills');
   });
 
-  it('adds nothing for the root or a page outside the library', () => {
+  it('adds nothing for the root or a page outside the allow-list', () => {
     expect(loginUrl('/')).toBe('/auth/login');
-    expect(loginUrl('/admin/users')).toBe('/auth/login');
+    expect(loginUrl('/api/admin/users')).toBe('/auth/login');
   });
 
   it('defaults to the current path', () => {

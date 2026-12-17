@@ -29,6 +29,7 @@ from src.web.middleware.input_guard import InputGuardMiddleware
 from src.web.middleware.rate_limit import limiter, rate_limit_exceeded_handler
 from src.web.middleware.request_body_limit import RequestBodyLimitMiddleware
 from src.web.middleware.security_headers import SecurityHeadersMiddleware
+from src.web.return_path import PROTECTED_PAGE_PATHS, redirect_to_login
 
 logger = logging_service.get_logger(__name__)
 audit_logger = logging_service.get_audit_logger()
@@ -275,6 +276,15 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
                     },
                 )
                 raise
+
+            if (
+                response.status_code == 401
+                and request.method == "GET"
+                and request.url.path in PROTECTED_PAGE_PATHS
+            ):
+                if request.headers.get("Sec-Fetch-Mode") == "navigate":
+                    response = redirect_to_login(request)
+                response.headers.add_vary_header("Sec-Fetch-Mode")
 
             duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
             logger.info(

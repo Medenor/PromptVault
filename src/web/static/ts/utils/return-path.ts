@@ -23,13 +23,20 @@ const ALLOWED_PATHS = [
 const HISTORY_ADDRESS =
   /^\/((favorites|shared)\/)?prompts\/[1-9][0-9]{0,17}\?tab=history(&version=[A-Za-z0-9_-]{1,36})?$/;
 
+const PROTECTED_PAGE_ADDRESS =
+  /^\/(organize|backup-management|profile|auth\/profile|admin\/(users|sessions|observability))(\?[!-~]*)?$/;
+
 const LOGIN_PATH = '/auth/login';
 
 export function isSafeReturnPath(raw: string): boolean {
-  return ALLOWED_PATHS.some((pattern) => pattern.test(raw)) || HISTORY_ADDRESS.test(raw);
+  return (
+    ALLOWED_PATHS.some((pattern) => pattern.test(raw)) ||
+    HISTORY_ADDRESS.test(raw) ||
+    (!raw.includes('#') && PROTECTED_PAGE_ADDRESS.test(raw))
+  );
 }
 
-/** `raw` when it is a same-site library path, else the library root. */
+/** `raw` when it is a allow-listed same-site address, else the library root. */
 export function safeReturnPath(raw: string | null): string {
   return raw !== null && isSafeReturnPath(raw) ? raw : '/';
 }
@@ -40,8 +47,8 @@ export function returnPathFromSearch(search: string): string {
 }
 
 /**
- * The sign-in address, carrying the current page as `next` when it is a library
- * path worth returning to. `/` needs no parameter: it is the default.
+ * The sign-in address, carrying the current page as `next` when it is an allowed
+ * return address. `/` needs no parameter: it is the default.
  */
 export function loginUrl(pathname?: string): string {
   const { pathname: localPath, search } = window.location;
