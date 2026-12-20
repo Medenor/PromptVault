@@ -377,6 +377,7 @@ def _build_pagination_envelope(
     total_pages = (total_count + limit - 1) // limit if total_count > 0 else 0
     return {
         "prompts": prompts_dict,
+        "ordered_ids": list(prompts_dict),
         "page": page,
         "limit": limit,
         "total_pages": total_pages,

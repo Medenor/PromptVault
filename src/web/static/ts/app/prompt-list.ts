@@ -45,6 +45,7 @@ import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
 import { syncFiltersToolbar } from './filters-toolbar';
 
 export let promptCache: Record<string, ItemResponse> = {};
+let orderedPromptIds: string[] = [];
 
 subscribeSelection(({ state }) => {
   const container = document.getElementById('prompts-list');
@@ -200,9 +201,10 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     paginationState.hasNext = data.has_next;
     paginationState.totalCount = data.total_count;
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
+    orderedPromptIds = data.ordered_ids ?? Object.keys(promptCache);
     setListBusy(false);
     setLoadMoreError(false);
-    renderPrompts(promptCache);
+    renderPrompts(promptCache, orderedPromptIds);
     announceResultCount(data.total_count ?? Object.keys(promptCache).length);
     updateLoadMoreControl();
     rearmLoadMoreObserver();
@@ -286,7 +288,10 @@ export async function loadMorePrompts(): Promise<void> {
     state.hasNext = data.has_next;
     state.totalCount = data.total_count ?? state.totalCount;
     promptCache = mergePrompts(promptCache, data.prompts || {}, 'append');
-    renderPrompts(promptCache);
+    orderedPromptIds = [
+      ...new Set([...orderedPromptIds, ...(data.ordered_ids ?? Object.keys(data.prompts || {}))]),
+    ];
+    renderPrompts(promptCache, orderedPromptIds);
     // Only on success: a failed page must not retry in a loop while the control
     // stays on screen. The button and a re-entry into view retry instead.
     rearmLoadMoreObserver();
@@ -504,7 +509,10 @@ function rememberRowFocus(container: HTMLElement): () => void {
   };
 }
 
-export function renderPrompts(prompts: Record<string, ItemResponse>): void {
+export function renderPrompts(
+  prompts: Record<string, ItemResponse>,
+  orderedIds = Object.keys(prompts)
+): void {
   const container = document.getElementById('prompts-list') as HTMLElement | null;
   const searchResultsInfo = document.getElementById('search-results-info');
   const promptsEmptyState = document.getElementById('prompts-empty-state');
@@ -560,8 +568,9 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   const editor = document.getElementById('prompt-editor');
   toggleElement(container, !editor || editor.classList.contains('hidden'));
 
-  for (const [id, prompt] of Object.entries(prompts)) {
-    container.appendChild(buildRow(id, prompt));
+  for (const id of orderedIds) {
+    const prompt = prompts[id];
+    if (prompt) container.appendChild(buildRow(id, prompt));
   }
 
   applyPromptColorStyles();
@@ -575,8 +584,9 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
 export function removeListItem(id: string): void {
   if (!promptCache[id]) return;
   delete promptCache[id];
+  orderedPromptIds = orderedPromptIds.filter((promptId) => promptId !== id);
   selectedPromptIds.delete(Number(id));
-  renderPrompts(promptCache);
+  renderPrompts(promptCache, orderedPromptIds);
   updateBulkActionsUI();
 }
 
@@ -600,7 +610,7 @@ export function updateListItem(
 
 // Row texts ("Today", "+2 more tags") follow the language.
 document.addEventListener('language-changed', () => {
-  if (Object.keys(promptCache).length > 0) renderPrompts(promptCache);
+  if (Object.keys(promptCache).length > 0) renderPrompts(promptCache, orderedPromptIds);
 });
 
 export function setPaginationControlsVisible(visible: boolean): void {

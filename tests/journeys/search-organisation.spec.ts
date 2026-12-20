@@ -93,3 +93,28 @@ test('creates and applies categories and tags, searches prompt bodies, and refle
   await expect(page.locator(`#tags-list [data-tag="${renamedTag}"]`)).toBeVisible();
   await expect(page.locator(`#tags-list [data-tag="${tag}"]`)).toHaveCount(0);
 });
+
+test('renders A–Z order when prompt IDs were assigned in reverse title order', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const last = `Zulu ${suffix}`;
+  const first = `Alpha ${suffix}`;
+
+  await page.goto('/');
+  await createPrompt(page, last, 'Sort regression');
+  await createPrompt(page, first, 'Sort regression');
+  const rows = page.locator('.prompt-item').filter({ hasText: suffix });
+  await expect(rows).toHaveCount(2);
+
+  await page.locator('#sort-order').selectOption('title');
+  await expect(rows.first()).toContainText(first);
+  await expect(rows.last()).toContainText(last);
+
+  const search = page.waitForResponse((response) =>
+    response.url().includes(`/api/prompts/search?search=${suffix}&sort=title`)
+  );
+  await page.locator('#search-input').fill(suffix);
+  expect((await search).ok()).toBe(true);
+  await expect(page.locator('.prompt-item')).toHaveCount(2);
+  await expect(rows.first()).toContainText(first);
+  await expect(rows.last()).toContainText(last);
+});

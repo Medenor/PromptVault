@@ -213,6 +213,7 @@ export interface ShareListResponse {
  */
 export interface PromptListResponse {
   prompts: Record<string, ItemResponse>;
+  ordered_ids?: string[];
   page: number;
   limit: number;
   total_pages: number;

@@ -79,6 +79,7 @@ class PromptListResponse(BaseModel):
 
     Attributes:
         prompts: Dictionary of prompts keyed by ID (as string)
+        ordered_ids: Item IDs in display order
         page: Current page number returned (post-normalization)
         limit: Page size used (post-clamping)
         total_pages: Total number of pages for the current filters
@@ -95,6 +96,7 @@ class PromptListResponse(BaseModel):
             "omits `prompt`."
         ),
     )
+    ordered_ids: list[str] = Field(..., description="Item IDs in display order")
     page: int = Field(..., description="Current page number (post-normalization)")
     limit: int = Field(..., description="Page size used (post-clamping)")
     total_pages: int = Field(..., description="Total number of pages")
@@ -120,6 +122,7 @@ class PromptListResponse(BaseModel):
                         "updated_at": None,
                     }
                 },
+                "ordered_ids": ["1"],
                 "page": 1,
                 "limit": 50,
                 "total_pages": 3,
