@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
 
+- Broad full-text searches show their first page much faster. The database now filters, counts, orders and pages the matches, and only the prompts on the requested page are loaded and highlighted (#356).
+
+- Sorting a tag-filtered search by title no longer fails on PostgreSQL (#356).
+
+- Prompts with the same update and creation times now keep one order across pages in the Library and in searches sorted by last update (#356).
+
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
 - The Library stays responsive while a manual backup runs. Backups, restores, deletion, compression and retention cleanup still run one at a time: a second request waits for the first, including scheduled backups and the backup made before a Replace import (#361).
 - On PostgreSQL with authentication enabled, a full restore from the backup page no longer hangs the application. The request now releases its own database locks before restoring (#361).
