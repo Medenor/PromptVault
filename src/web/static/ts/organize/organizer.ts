@@ -11,7 +11,7 @@
  */
 
 import { APIRequestError, apiFetch, handleApiError } from '@/utils/api';
-import { t, tUnsafe } from '@/utils/i18n';
+import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
 import { confirmAsync } from '@/utils/dialogs';
 import { announceToScreenReader } from '@/utils/focus-management';
@@ -89,6 +89,7 @@ export function mountOrganizer(
   let items: OrganizeItem[] = [];
   const selected = new Set<number>();
   const expanded = new Set<number>();
+  const savingColors = new Set<number>();
   let changed = false;
   const idPrefix = `organize-${kind}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -157,12 +158,30 @@ export function mountOrganizer(
       });
 
       const color = el('input', 'h-8 w-8 rounded border border-gray-300 p-0 dark:border-gray-600');
+      color.id = `${idPrefix}-color-${item.id}`;
       color.type = 'color';
       color.value = normalizeHex(item.color);
       color.setAttribute('aria-label', tUnsafe('organize.recolor', { name: item.name }));
       color.addEventListener('change', () => {
         void saveColor(item, color.value.toUpperCase());
       });
+      const colorControls = el('div', 'flex items-center gap-2');
+      colorControls.appendChild(color);
+      if (item.color) {
+        const removeColor = el('button', BTN_SECONDARY);
+        removeColor.type = 'button';
+        const label = el('span');
+        setTranslatedText(label, 'organize.removeColor', {});
+        const accessibleName = el('span', 'sr-only');
+        accessibleName.id = `${color.id}-remove-label`;
+        setTranslatedText(accessibleName, 'organize.removeColorRow', { name: item.name });
+        removeColor.setAttribute('aria-labelledby', accessibleName.id);
+        removeColor.append(label, accessibleName);
+        removeColor.addEventListener('click', () => {
+          void saveColor(item, null, { from: removeColor, toId: color.id });
+        });
+        colorControls.appendChild(removeColor);
+      }
 
       const name = el(
         'span',
@@ -193,7 +212,7 @@ export function mountOrganizer(
       const actions = el('div', 'flex max-w-full flex-wrap items-center gap-2');
       if (options.withDetails) actions.appendChild(buildDetailsToggle(item, li));
       actions.append(rename, del);
-      li.append(check, color, name, usage, actions);
+      li.append(check, colorControls, name, usage, actions);
       if (options.withDetails && expanded.has(item.id)) li.appendChild(buildDetailsPanel(item));
       list.appendChild(li);
     }
@@ -261,30 +280,42 @@ export function mountOrganizer(
     }
   }
 
-  async function reload(): Promise<void> {
+  async function reload(focus?: { from: HTMLElement; toId: string }): Promise<void> {
     try {
       items = await fetchItems(kind);
       for (const id of Array.from(selected)) {
         if (!items.some((item) => item.id === id)) selected.delete(id);
       }
+      const restoreFocus = focus && document.activeElement === focus.from;
       render();
+      if (restoreFocus) document.getElementById(focus.toId)?.focus();
     } catch (error) {
       fail(error, tUnsafe('organize.loadFailed'));
     }
   }
 
-  async function saveColor(item: OrganizeItem, value: string): Promise<void> {
+  async function saveColor(
+    item: OrganizeItem,
+    value: string | null,
+    focus?: { from: HTMLElement; toId: string }
+  ): Promise<void> {
+    if (savingColors.has(item.id)) return;
+    savingColors.add(item.id);
     try {
       await apiFetch(`${BASE[kind]}/${item.id}`, {
         method: 'PUT',
         body: JSON.stringify({ color: value }),
       });
       touched();
-      showNotification(tUnsafe('organize.recolored', { name: item.name }), 'success');
-      await reload();
+      showNotification(
+        t(value === null ? 'organize.colorRemoved' : 'organize.recolored', { name: item.name }),
+        'success'
+      );
     } catch (error) {
       fail(error, tUnsafe('organize.saveFailed'));
-      await reload();
+    } finally {
+      await reload(focus);
+      savingColors.delete(item.id);
     }
   }
 
