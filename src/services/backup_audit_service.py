@@ -12,9 +12,9 @@ import logging
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import func
+from sqlalchemy import Table, func
 
 from src.db.models import Backup
 from src.db.models.backup_audit_log import AuditLogEntry
@@ -75,7 +75,8 @@ class BackupAuditService:
     def restore_rows(self, rows: list[dict[str, Any]]) -> None:
         """Merge audit history from before the restore into the restored database."""
         with get_db_session() as session:
-            AuditLogEntry.__table__.create(session.connection(), checkfirst=True)
+            table = cast(Table, AuditLogEntry.__table__)
+            table.create(session.connection(), checkfirst=True)
             existing_ids = {entry_id for (entry_id,) in session.query(AuditLogEntry.id)}
             backup_ids = {backup_id for (backup_id,) in session.query(Backup.id)}
             session.add_all(
