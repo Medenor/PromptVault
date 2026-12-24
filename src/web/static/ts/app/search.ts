@@ -5,7 +5,7 @@
  */
 
 import { debounce } from '@/utils/debounce';
-import { closeSearchOverlay, isSearchOverlayOpen } from '@/search-overlay';
+import { clearSearchOverlayCount, closeSearchOverlay, isSearchOverlayOpen } from '@/search-overlay';
 import { hideElement, toggleElement } from './shared';
 import { syncFilterListsRovingTabindex } from './keyboard-nav';
 import { loadPrompts, performSearch } from './prompt-list';
@@ -17,7 +17,14 @@ import { applyViewBaseFilter, currentLibraryView } from './library-view';
 // overlay doesn't feel like it's snapping shut while results are still being
 // read.
 const SEARCH_OVERLAY_AUTO_CLOSE_MS = 1200;
-let overlayCloseTimeout: ReturnType<typeof setTimeout> | null = null;
+let overlayCloseTimeout: ReturnType<typeof setTimeout> | undefined;
+let searchInputRevision = 0;
+
+function resetOverlayFeedback(): void {
+  searchInputRevision++;
+  clearTimeout(overlayCloseTimeout);
+  clearSearchOverlayCount();
+}
 
 /** Escape clears only the search text; a second Escape (empty field) blurs the input. */
 function handleSearchEscape(event: KeyboardEvent): void {
@@ -139,6 +146,7 @@ export function updateSearchClearButtons(): void {
 export function clearSearchTerm(sourceInputId: string): void {
   applyFilterChange(() => {
     searchState.searchTerm = '';
+    resetOverlayFeedback();
 
     const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
     const searchInputMobile = document.getElementById(
@@ -187,22 +195,18 @@ function handleSearchInput(event: Event): void {
 
     updateSearchClearButtons();
 
-    // Clear previous overlay-close timeout
-    if (overlayCloseTimeout) {
-      clearTimeout(overlayCloseTimeout);
-      overlayCloseTimeout = null;
-    }
-
-    debouncedSearch(target.id === 'search-input-overlay');
+    resetOverlayFeedback();
+    debouncedSearch(target.id === 'search-input-overlay', searchInputRevision);
   });
 }
 
-const debouncedSearch = debounce((isOverlayInput: boolean) => {
+const debouncedSearch = debounce((isOverlayInput: boolean, revision: number) => {
+  if (revision !== searchInputRevision) return;
   void performSearch().then((applied) => {
     // Auto-close the full-screen overlay after results have been visible
     // and idle for a bit, so the user can see the filtered list without an
     // extra manual dismiss (FR-016) but isn't rushed off it while reading.
-    if (applied && isOverlayInput && isSearchOverlayOpen()) {
+    if (applied && revision === searchInputRevision && isOverlayInput && isSearchOverlayOpen()) {
       overlayCloseTimeout = setTimeout(() => {
         closeSearchOverlay();
       }, SEARCH_OVERLAY_AUTO_CLOSE_MS);
@@ -323,6 +327,7 @@ export function clearAllFilters(): void {
 function resetFilters(): void {
   // Reset search state
   searchState.searchTerm = '';
+  resetOverlayFeedback();
   searchState.category = 'all';
   searchState.tag = 'all';
   searchState.caseSensitive = false;
