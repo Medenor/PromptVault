@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On PostgreSQL with authentication enabled, a full restore from the backup page no longer hangs the application. The request now releases its own database locks before restoring (#361).
 - Startup warns when `DB_ECHO=true` in production and explains how to turn off SQL statement logging (#353).
 
+- Comparing two very different versions no longer stalls other requests for up to a second: the comparison now runs beside the web server, one at a time. Version history also reads less from the database, and a link to an older version lists the timeline without waiting for that version (#359).
+
 ## [1.21.0] - 2026-12-17
 
 ### Fixed
