@@ -158,12 +158,28 @@ until the network is quiet. Bytes are response bodies, without headers.
   do not predict a deployment.
 - With 40 samples, p95 is the 38th value. With 10 browser samples, p95 is the maximum:
   treat it as indicative.
-- Small differences (roughly 10 to 20% on fast requests) can be noise. Repeat both sides
-  before drawing a conclusion.
+- Noise. The API scenarios were run twice in a row on the baseline machine (1-minute load
+  between about 3.5 and 8). Absolute difference between the two runs, over 27 scenarios:
+
+  | Engine     | p50 median / 9 in 10 / worst | p95 median / 9 in 10 / worst |
+  | ---------- | ---------------------------- | ---------------------------- |
+  | SQLite     | 3.5% / 12% / 35%             | 5.7% / 25% / 100%            |
+  | PostgreSQL | 1.4% / 6% / 7%               | 3.7% / 15% / 21%             |
+
+  The SQLite worst case is one scenario (`library_sort_created.user`, p95 34 then 68 ms).
+  Treat a change below the "9 in 10" figure as noise, and run both sides again before
+  trusting one outlier. The spread of the backup, import and browser scenarios was not
+  measured.
+
+- `version_compare` measures about 1 s on both engines because the character diff stops
+  at the 1 s default timeout of `diff-match-patch`. The figure does not move until the diff
+  finishes within the timeout, and a faster machine returns a finer diff, not a faster
+  response.
 - Server memory excludes PostgreSQL, which runs in its container.
 - Without a host `pg_dump`, backups and the backup before Replace run `pg_dump` inside the
-  benchmark container through `docker exec`. This adds process startup time (recorded as
-  `pg_dump_shim_startup_ms`, paid for each of the two dump passes), and `pg_dump` memory is
-  not in the server's figures. Docker Desktop on macOS also adds network and filesystem
-  overhead to PostgreSQL timings.
+  benchmark container through `docker exec`. That adds process startup time to each of the
+  two dump passes, and `pg_dump` memory is not in the server's figures.
+  `pg_dump_shim_startup_ms` is one first invocation at setup: in the baseline it is longer
+  than a whole later backup, so do not subtract it from the timings. Docker Desktop on
+  macOS also adds network and filesystem overhead to PostgreSQL timings.
 - SQLite files and PostgreSQL tmpfs are not production storage.
