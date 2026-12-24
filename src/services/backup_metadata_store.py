@@ -450,16 +450,18 @@ class BackupMetadataStore:
                     resource_id=backup_id,
                 )
 
-                from src.services.backup_audit_service import BackupAuditService
+            # The deletion transaction must release SQLite's write lock before
+            # the audit service opens its own write transaction.
+            from src.services.backup_audit_service import BackupAuditService
 
-                BackupAuditService().log(
-                    operation="backup.delete",
-                    outcome="success",
-                    performed_by=get_current_user(),
-                    detail={"backup_id": backup_id},
-                )
+            BackupAuditService().log(
+                operation="backup.delete",
+                outcome="success",
+                performed_by=get_current_user(),
+                detail={"backup_id": backup_id},
+            )
 
-                return True
+            return True
 
         except Exception as exc:
             logger.error(
