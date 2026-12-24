@@ -6,6 +6,7 @@
 
 import type { ItemResponse, PromptListResponse, PromptResponse } from '@/types';
 import { setTranslatedText, t } from '@/utils/i18n';
+import { clearSearchOverlayCount, isSearchOverlayOpen } from '@/search-overlay';
 import { apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import {
@@ -176,6 +177,15 @@ function setListBusy(busy: boolean): void {
 function announceResultCount(count: number): void {
   const region = document.getElementById('library-result-count');
   if (region) setTranslatedText(region, 'views.resultCount', { count });
+
+  if (isSearchOverlayOpen()) {
+    const status = document.getElementById('search-overlay-results-info');
+    if (status && appliedQuery?.mode === 'search' && appliedQuery.filters.searchTerm.trim()) {
+      setTranslatedText(status, 'views.resultCount', { count });
+      return;
+    }
+  }
+  clearSearchOverlayCount();
 }
 
 /**
@@ -196,7 +206,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
 
   try {
     const data = await apiGet<PromptListResponse>(queryUrl(query, 1));
-    if (token !== requestToken) return false;
+    if (token !== requestToken || filters.searchTerm !== currentFilters().searchTerm) return false;
 
     paginationState.hasNext = data.has_next;
     paginationState.totalCount = data.total_count;
@@ -214,7 +224,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
       hideElement(document.getElementById('search-results-info'));
     }
   } catch (error) {
-    if (token !== requestToken) return false;
+    if (token !== requestToken || filters.searchTerm !== currentFilters().searchTerm) return false;
     setListBusy(false);
     if (mode === 'search') {
       reportAppIssue('searchPrompts', error, { filters });

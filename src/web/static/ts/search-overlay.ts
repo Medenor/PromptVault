@@ -33,6 +33,13 @@ export function isSearchOverlayOpen(): boolean {
   return !!overlay && !overlay.classList.contains('hidden');
 }
 
+export function clearSearchOverlayCount(): void {
+  const status = document.getElementById('search-overlay-results-info');
+  if (!status) return;
+  delete status.dataset.i18n;
+  status.textContent = '';
+}
+
 export function openSearchOverlay(triggerElement?: HTMLElement | null): void {
   const els = getOverlayElements();
   if (!els) return;
@@ -44,6 +51,7 @@ export function openSearchOverlay(triggerElement?: HTMLElement | null): void {
 
   overlay.classList.remove('hidden');
   lockBodyScroll('search-overlay');
+  document.getElementById('main-content')?.setAttribute('inert', '');
   toggle.setAttribute('aria-expanded', 'true');
 
   focusFirstElement(overlay);
@@ -51,6 +59,7 @@ export function openSearchOverlay(triggerElement?: HTMLElement | null): void {
   removeFocusTrap = createFocusTrap(overlay);
 
   document.addEventListener('keydown', handleOverlayKeydown);
+  window.addEventListener('resize', handleOverlayResize);
 }
 
 export function closeSearchOverlay(): void {
@@ -64,14 +73,21 @@ export function closeSearchOverlay(): void {
 
   overlay.classList.add('hidden');
   unlockBodyScroll('search-overlay');
+  document.getElementById('main-content')?.removeAttribute('inert');
   toggle.setAttribute('aria-expanded', 'false');
 
   removeFocusTrap?.();
   removeFocusTrap = null;
 
   document.removeEventListener('keydown', handleOverlayKeydown);
+  window.removeEventListener('resize', handleOverlayResize);
 
   restoreFocusToTrigger(lastTrigger);
+}
+
+function handleOverlayResize(): void {
+  const overlay = document.getElementById('mobile-search-overlay');
+  if (overlay?.getClientRects().length === 0) closeSearchOverlay();
 }
 
 function handleOverlayKeydown(event: KeyboardEvent): void {

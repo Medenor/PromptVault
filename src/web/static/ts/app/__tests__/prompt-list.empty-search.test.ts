@@ -104,4 +104,27 @@ describe('empty search results', () => {
     await performSearch();
     expect(document.getElementById('library-result-count')?.textContent).toBe('3 éléments');
   });
+
+  it('ignores a response after the overlay input changes and localizes the current count', async () => {
+    const template = readFileSync('src/web/templates/macros/index_mobile_drawer.html', 'utf8');
+    const page = new DOMParser().parseFromString(template, 'text/html');
+    const overlay = page.querySelector('#mobile-search-overlay')!;
+    overlay.classList.remove('hidden');
+    document.body.append(overlay);
+    const status = overlay.querySelector('#search-overlay-results-info');
+
+    searchState.searchTerm = 'previous';
+    const response = { prompts: {}, has_next: false, total_count: 7 };
+    vi.mocked(apiGet).mockResolvedValueOnce(response);
+    const previousSearch = performSearch();
+
+    searchState.searchTerm = 'current';
+    expect(await previousSearch).toBe(false);
+    expect(status?.textContent).toBe('');
+
+    await performSearch();
+    expect(status?.textContent).toBe('0 élément');
+    await changeLanguage('en');
+    expect(status?.textContent).toBe('0 items');
+  });
 });

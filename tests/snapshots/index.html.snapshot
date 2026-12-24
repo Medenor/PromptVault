@@ -782,7 +782,7 @@ data-i18n="[aria-label]actions.close"
 </svg>
 </button>
 </div>
-<div id="search-overlay-results-info" class="px-4 py-2 text-sm text-gray-600" role="status" aria-live="polite"></div>
+<div id="search-overlay-results-info" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
 <!-- Main Content: list of rows beside the reading pane (spec 014) -->
 <main id="main-content" role="main" class="flex-1 w-full min-w-0" data-library-view="library" data-selected-ref="">
