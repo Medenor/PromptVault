@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- PostgreSQL restores no longer freeze the server behind an active import or another request. If the database is busy, the restore preserves application data and records a failure in the backup audit log (#386).
+
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
 
 - The Library now preserves the selected sort order when displaying prompts and loading more results.

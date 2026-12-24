@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Res
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
+from src.db.config import db_settings
 from src.db.models.user import User
 from src.db.session import get_db
 from src.services.backup_audit_service import BackupAuditService
@@ -34,10 +35,8 @@ async def _release_auth_session(
 ) -> None:
     """End the transaction authentication opened, before the handler runs.
 
-    It holds PostgreSQL table locks. A restore drops those tables while holding
-    the event loop, so a handler that waits (for the backup lock, a worker
-    thread or the request body) with that transaction open would hang it for
-    good. The authenticated user stays readable once detached.
+    A waiting backup request must release its table locks before a restore
+    can replace the tables. The authenticated user stays readable once detached.
     """
     session.close()
 
@@ -255,15 +254,21 @@ async def restore_backup(
 
     success = False
     try:
-        # A restore stays on the event loop, which keeps other requests out
-        # while the database is replaced.
-        success = await run_when_idle(
-            lambda: service.restore_backup(
+        actor = current_user.username if current_user else "anonymous"
+        if db_settings.is_postgresql:
+            # The service holds the backup lock and PostgreSQL excludes writers.
+            success = await asyncio.to_thread(
+                service.restore_backup,
                 backup_id,
-                created_by=current_user.username if current_user else "anonymous",
+                created_by=actor,
                 passphrase=passphrase,
             )
-        )
+        else:
+            success = await run_when_idle(
+                lambda: service.restore_backup(
+                    backup_id, created_by=actor, passphrase=passphrase
+                )
+            )
     except BackupError as exc:
         status_code = exc.http_status or 500
         request_id = str(uuid.uuid4())
