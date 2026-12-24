@@ -28,6 +28,12 @@ PromptVault is a service-oriented FastAPI app: business logic lives in `src/serv
   - **CSS** (`css/`) — Tailwind CSS v4 only (`tailwind-globals.css` + `tailwind.config.ts`); see [frontend.md](frontend.md).
   - **i18n** (`locales/`) — `en`, `fr`, `es`, `de` translation files.
 
+## Library page cost
+
+- **Queries**: the list and search routes pass `with_relations=True` to `PromptRepository.search_page`, which loads each page's categories, tags, owners and skill packages in one query each; `serialize_page` reads the viewer's grants in one more. The number of queries does not depend on the page size.
+- **Payload**: the web app asks for `view=list` ([api.md](api.md)). The service worker caches those pages, so offline a listed prompt that was never opened is readable only when its text is at most `LIST_VIEW_BODY_LIMIT` (2,000) characters.
+- **Built assets**: `npm run build` writes a `.gz` next to each JavaScript and CSS bundle, and `PrecompressedStaticFiles` serves it from `/static/dist` to clients that accept gzip. API responses and pages are never compressed (BREACH).
+
 ## Data Storage
 
 - **Primary store**: Database — SQLite at `data/prompts.db` (dev) or PostgreSQL via `DATABASE_URL` (production).

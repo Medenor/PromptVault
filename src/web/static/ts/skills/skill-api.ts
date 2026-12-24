@@ -11,7 +11,7 @@
  * JSON Content-Type, which breaks multipart parsing on the server.
  */
 
-import type { ItemResponse, SkillSummary } from '@/types';
+import type { ItemResponse, ListItem, SkillSummary } from '@/types';
 import {
   APIRequestError,
   apiDeleteWithHeaders,
@@ -79,7 +79,7 @@ export interface SkillApiError {
 }
 
 /** True when a list item is a skill (never edit it as a prompt). */
-export function isSkillItem(item: ItemResponse): item is SkillSummary {
+export function isSkillItem(item: ItemResponse | ListItem): item is SkillSummary {
   return item.item_type === 'skill';
 }
 

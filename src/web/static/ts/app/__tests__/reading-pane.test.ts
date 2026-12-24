@@ -193,6 +193,19 @@ describe('pane states', () => {
     expect(find('.pane-title').textContent).toBe('Cached');
   });
 
+  it.each([
+    [false, 'offline-not-found'],
+    [true, 'load-error'],
+  ])('cannot read a listed prompt without its text (online: %s)', async (onLine, expected) => {
+    const { prompt: _text, note: _note, ...listed } = prompt({ id: 3 });
+    promptCache['3'] = listed;
+    Object.defineProperty(navigator, 'onLine', { value: onLine, configurable: true });
+    apiGet.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    selectByPointer('3');
+    await flush();
+    expect(getPaneState()).toBe(expected);
+  });
+
   it('offers a retry when the server fails', async () => {
     apiGet.mockRejectedValueOnce(new APIRequestError(500, { detail: 'boom' }));
     selectByPointer('4');

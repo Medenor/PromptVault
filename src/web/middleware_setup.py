@@ -30,6 +30,7 @@ from src.web.middleware.rate_limit import limiter, rate_limit_exceeded_handler
 from src.web.middleware.request_body_limit import RequestBodyLimitMiddleware
 from src.web.middleware.security_headers import SecurityHeadersMiddleware
 from src.web.return_path import PROTECTED_PAGE_PATHS, redirect_to_login
+from src.web.utils.precompressed_static import PrecompressedStaticFiles
 
 logger = logging_service.get_logger(__name__)
 audit_logger = logging_service.get_audit_logger()
@@ -110,7 +111,11 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
     # it's safe to let the browser cache aggressively. /static is not
     # content-hashed (locales, images), so it must force revalidation.
     if os.path.exists("dist/static"):
-        app.mount("/static/dist", StaticFiles(directory="dist/static"), name="dist")
+        app.mount(
+            "/static/dist",
+            PrecompressedStaticFiles(directory="dist/static"),
+            name="dist",
+        )
     app.mount(
         "/static", RevalidatingStaticFiles(directory="src/web/static"), name="static"
     )

@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import type { ItemResponse, PromptListResponse, PromptResponse } from '@/types';
+import type { ListItem, PromptListResponse, PromptResponse } from '@/types';
 import { setTranslatedText, t } from '@/utils/i18n';
 import { clearSearchOverlayCount, isSearchOverlayOpen } from '@/search-overlay';
 import { apiGet } from '@/utils/api';
@@ -45,7 +45,7 @@ import {
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
 import { syncFiltersToolbar } from './filters-toolbar';
 
-export let promptCache: Record<string, ItemResponse> = {};
+export let promptCache: Record<string, ListItem> = {};
 let orderedPromptIds: string[] = [];
 
 subscribeSelection(({ state }) => {
@@ -159,11 +159,14 @@ let appliedQuery: AppliedQuery | null = null;
 let requestToken = 0;
 
 function queryUrl(query: AppliedQuery, page: number): string {
-  return query.mode === 'search'
-    ? buildSearchUrl(page, query.pageSize, query.filters)
-    : `/api/prompts?page=${page}&limit=${query.pageSize}${
-        query.filters.sort === DEFAULT_SORT ? '' : `&sort=${query.filters.sort}`
-      }`;
+  const url =
+    query.mode === 'search'
+      ? buildSearchUrl(page, query.pageSize, query.filters)
+      : `/api/prompts?page=${page}&limit=${query.pageSize}${
+          query.filters.sort === DEFAULT_SORT ? '' : `&sort=${query.filters.sort}`
+        }`;
+  // Rows need neither notes nor long prompt texts; the pane fetches the item.
+  return `${url}&view=list`;
 }
 
 function setListBusy(busy: boolean): void {
@@ -440,7 +443,7 @@ function describeActiveFilters(filters: AppliedFilters): string[] {
 }
 
 function updateSearchResultsInfo(
-  prompts: Record<string, ItemResponse>,
+  prompts: Record<string, ListItem>,
   totalCount: number,
   filters: AppliedFilters
 ): void {
@@ -497,7 +500,7 @@ function updateSearchResultsInfo(
   }
 }
 
-function buildRow(id: string, item: ItemResponse): HTMLLIElement {
+function buildRow(id: string, item: ListItem): HTMLLIElement {
   return createListRow({ ...item, id: Number(id) }, currentLibraryView(), false);
 }
 
@@ -520,7 +523,7 @@ function rememberRowFocus(container: HTMLElement): () => void {
 }
 
 export function renderPrompts(
-  prompts: Record<string, ItemResponse>,
+  prompts: Record<string, ListItem>,
   orderedIds = Object.keys(prompts)
 ): void {
   const container = document.getElementById('prompts-list') as HTMLElement | null;

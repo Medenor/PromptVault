@@ -11,7 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Organize now lets you remove a category or tag color and restore it with Undo (#354).
 
+- `GET /api/prompts` and `/api/prompts/search` accept `view=list` for a smaller page without notes or long prompt texts. The default responses are unchanged (#357).
+
+### Changed
+
+- While offline, the Library can still open a listed prompt you never opened only if its text is at most 2,000 characters. Longer prompts must have been opened once; otherwise they show as unavailable offline (#357).
+
 ### Fixed
+
+- The first page of the Library appears sooner, above all on slow connections: the page is read with a fixed number of database queries, carries less data, no longer waits for the account lookup, and the app logo and built scripts and styles are much smaller to download (#357).
 
 - PostgreSQL restores no longer freeze the server behind an active import or another request. If the database is busy, the restore preserves application data and records a failure in the backup audit log (#386).
 
