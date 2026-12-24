@@ -65,7 +65,13 @@ _ENVIRONMENT_KEYS = (
     "pg_dump",
     "browser",
 )
-_SETTINGS_KEYS = ("samples", "browser_samples", "quick", "probe_interval_ms")
+_SETTINGS_KEYS = (
+    "samples",
+    "browser_samples",
+    "quick",
+    "probe_interval_ms",
+    "merge_rows",
+)
 
 
 def _highest_load(metrics: dict) -> float | None:

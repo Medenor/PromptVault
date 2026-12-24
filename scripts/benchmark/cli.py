@@ -108,7 +108,9 @@ def _run_engine(engine, args, app_root, dataset, names) -> tuple[dict, dict]:
         # Imports and backups change the data, so they come last, each on a copy.
         for key in concurrency.PLANS:
             if key in names:
-                scenarios[key] = _with_load(concurrency.run, instance, key, args.quick)
+                scenarios[key] = _with_load(
+                    concurrency.run, instance, key, args.quick, args.merge_rows
+                )
                 log(f"[{engine}] {key} {scenarios[key]}")
         info.update(instance.backend.info)
         python = instance.python
@@ -145,6 +147,7 @@ def run(args) -> int:
             "quick": args.quick,
             "probe_interval_ms": concurrency.PROBE_INTERVAL * 1000,
             "import_rows": concurrency.IMPORT_ROWS,
+            "merge_rows": args.merge_rows,
             "mobile": browser.MOBILE,
         },
         "environment": {},
@@ -188,6 +191,12 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="one operation per concurrency scenario (smoke only)",
     )
+    cli.add_argument(
+        "--merge-rows",
+        type=int,
+        default=concurrency.IMPORT_ROWS,
+        help="rows in the merge import file, half of them duplicates",
+    )
     cli.add_argument("--output", type=Path, default=Path("benchmark-results/run.json"))
     cli.add_argument(
         "--app-root",
@@ -227,6 +236,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.samples < 1 or args.browser_samples < 1:
         parser().error("sample counts must be positive")
+    if not 1 <= args.merge_rows <= concurrency.IMPORT_ROWS:
+        parser().error(f"--merge-rows must be 1 to {concurrency.IMPORT_ROWS}")
     # Termination must unwind, so the container and server are removed.
     signal.signal(signal.SIGTERM, _interrupt)
     with machine_lock():

@@ -64,6 +64,20 @@ PromptVault is a service-oriented FastAPI app: business logic lives in `src/serv
 - Manual/named backups, configurable retention cleanup, gzip compression of older backups.
 - **Concurrency**: one process-wide reentrant lock (`src/services/backup_lock.py`) covers create, restore, selective restore, delete, compress and cleanup; a second caller waits. Manual backups (dump and cloud upload) run in a worker thread. Restore, delete, compress and cleanup stay on the event loop and wait for the lock with `run_when_idle`, which does not block it. A restore stays on the loop to keep other requests out while the database is replaced. The backup router closes each request's authentication session before the handler runs, so a waiting request holds no PostgreSQL table lock a restore would block on.
 
+## Bulk prompt import
+
+`PromptImportExportService.ingest_prompts` runs in a worker thread. What an interrupted import (error or killed process) leaves behind, and what importing the same file again does:
+
+| Mode      | Transactions             | After an interruption                        | Retry                                                           |
+| --------- | ------------------------ | -------------------------------------------- | --------------------------------------------------------------- |
+| `append`  | one per prompt           | the rows before the failure                  | adds the whole file, duplicating those rows                     |
+| `merge`   | one per prompt           | the rows before the failure                  | skips them, except titles that storage trimmed or shortened     |
+| `replace` | one, after a full backup | the old library, unchanged; the backup stays | takes a new backup and replaces; old prompts move to Trash once |
+
+- Merge loads titles once (`load_titles`); never reload the library per row.
+- SQLite Replace turns off page cache spilling (`lock_for_replacement`), before `BEGIN IMMEDIATE` because it has no effect afterwards. A spilling writer holds the exclusive lock until commit, and readers then wait on the event loop. The engine restores spilling when the connection returns to the pool.
+- `tests/integration/test_import_recovery.py` covers the table on both engines.
+
 ## Skill packages
 
 A skill (a `SKILL.md` with bundled files, imported from a `.zip`) is a second item type next to prompts. Design reasons: [`specs/011-skill-packages/research.md`](../../specs/011-skill-packages/research.md).

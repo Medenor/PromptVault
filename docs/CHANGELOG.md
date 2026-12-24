@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Comparing two very different versions no longer stalls other requests for up to a second: the comparison now runs beside the web server, one at a time. Version history also reads less from the database, and a link to an older version lists the timeline without waiting for that version (#359).
 
+- Large imports disturb the library less (#362). Merge reads existing titles once, instead of reloading the whole library for every row, so a 1,000-row merge no longer takes many minutes; a title created elsewhere while a merge is running is no longer detected. On SQLite, the library stays readable while a Replace import writes, instead of pausing for most of the import.
+
 ## [1.21.0] - 2026-12-17
 
 ### Fixed

@@ -9,12 +9,13 @@ or not earlier ones have returned, and its latency counts from that due time.
 """
 
 import asyncio
+import json
 from dataclasses import dataclass
 from time import monotonic
 
 import httpx
 
-from .dataset import import_payload
+from .dataset import Dataset, import_payload
 from .metrics import Probe, overlapping, percentile, summarize_probes
 from .sampler import RssSampler
 
@@ -27,6 +28,8 @@ GAP_SECONDS = 1.0
 # Both limits of POST /api/import: MAX_IMPORT_ROWS and MAX_FILE_SIZE_BYTES.
 IMPORT_ROWS = 1000
 IMPORT_MAX_BYTES = 10 * 1024 * 1024
+# Merge skips this share of its file: titles the library already holds.
+MERGE_EXISTING_SHARE = 0.5
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,8 @@ PLANS = {
     "concurrency.import_append": Plan(3, 3, 0.0),
     # Replace empties the library, so it always starts from the seeded copy.
     "concurrency.import_replace": Plan(3, 3, 0.0, fresh_server=True),
+    # A second merge of the same file would add nothing, so each run is fresh.
+    "concurrency.import_merge": Plan(3, 3, 0.0, fresh_server=True),
     # First against last version of a long history: the slowest comparison.
     "concurrency.compare": Plan(5, 30, 15.0),
 }
@@ -63,7 +68,25 @@ def _backup(client: httpx.Client, headers: dict) -> None:
     _checked(response)
 
 
-def _import(mode: str, payload: bytes):
+def merge_payload(dataset: Dataset, rows: int) -> tuple[bytes, int]:
+    """An import file for merge mode, and the number of rows it should add.
+
+    Every other row takes the title of an active seeded prompt, all of which
+    the importing administrator sees.
+    """
+    titles = dict.fromkeys(
+        row["title"]
+        for row in dataset.tables["prompts"]
+        if row["item_type"] == "prompt" and row["trashed_days_ago"] is None
+    )
+    records = json.loads(import_payload(rows))
+    existing = list(titles)[: int(rows * MERGE_EXISTING_SHARE)]
+    for record, title in zip(records[1::2], existing, strict=False):
+        record["title"] = title
+    return json.dumps(records).encode(), rows - min(len(existing), rows // 2)
+
+
+def _import(mode: str, payload: bytes, added: int = IMPORT_ROWS):
     def operation(client: httpx.Client, headers: dict) -> None:
         response = client.post(
             "/api/import",
@@ -72,7 +95,7 @@ def _import(mode: str, payload: bytes):
             files={"file": ("bench.json", payload, "application/json")},
         )
         _checked(response)
-        if response.json()["added_count"] != IMPORT_ROWS:
+        if response.json()["added_count"] != added:
             raise RuntimeError(f"Import added {response.json()['added_count']} rows")
 
     return operation
@@ -93,16 +116,18 @@ def _compare(long_prompt: dict):
     return operation
 
 
-def operations(special: dict) -> dict:
+def operations(dataset: Dataset, merge_rows: int = IMPORT_ROWS) -> dict:
     """The blocking call behind each scenario."""
     payload = import_payload(IMPORT_ROWS)
-    if len(payload) > IMPORT_MAX_BYTES:
+    merge, merged = merge_payload(dataset, merge_rows)
+    if max(len(payload), len(merge)) > IMPORT_MAX_BYTES:
         raise RuntimeError("Import payload exceeds the upload limit")
     return {
         "concurrency.backup": _backup,
         "concurrency.import_append": _import("append", payload),
         "concurrency.import_replace": _import("replace", payload),
-        "concurrency.compare": _compare(special["long_prompt"]),
+        "concurrency.import_merge": _import("merge", merge, merged),
+        "concurrency.compare": _compare(dataset.special["long_prompt"]),
     }
 
 
@@ -170,10 +195,10 @@ async def _drive(server, plan: Plan | None, operation, quick: bool):
         return await prober, windows
 
 
-def run(instance, key: str, quick: bool = False) -> dict:
+def run(instance, key: str, quick: bool = False, merge_rows: int = IMPORT_ROWS) -> dict:
     """Run one responsiveness scenario and summarise it."""
     plan = PLANS[key]
-    operation = None if plan is None else operations(instance.dataset.special)[key]
+    operation = None if plan is None else operations(instance.dataset, merge_rows)[key]
     servers = 1
     if plan is not None and plan.fresh_server:
         servers = 1 if quick else plan.min_runs
@@ -205,6 +230,8 @@ def run(instance, key: str, quick: bool = False) -> dict:
             peak_rss.append(max(quiet))
             probes += found
     metrics = summarize_probes(probes)
+    if key == "concurrency.import_merge":
+        metrics["merge_rows"] = merge_rows
     metrics["idle_rss_mb"] = round(percentile(idle_rss, 0.5), 1)
     metrics["peak_rss_mb"] = round(max(peak_rss), 1)
     if durations:

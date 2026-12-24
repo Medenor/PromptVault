@@ -164,6 +164,15 @@ class PromptDataService:
                 normalized.append(cleaned)
         return normalized
 
+    @staticmethod
+    def stored_title(title: Any) -> Any:
+        """Return the form in which a submitted title is stored."""
+        if not title:
+            return title
+        return sanitize_text_field(
+            str(title), max_length=MAX_TITLE_LENGTH, allow_newlines=False
+        )
+
     def _normalize_prompt_payload(self, data: dict[str, Any]) -> dict[str, Any]:
         """Normalize prompt payload fields such as tags prior to persistence.
 
@@ -187,10 +196,8 @@ class PromptDataService:
             return {}
 
         # Sanitize title
-        if "title" in data and data["title"]:
-            data["title"] = sanitize_text_field(
-                str(data["title"]), max_length=MAX_TITLE_LENGTH, allow_newlines=False
-            )
+        if "title" in data:
+            data["title"] = self.stored_title(data["title"])
 
         # Sanitize prompt content
         if "prompt" in data and data["prompt"]:
@@ -327,6 +334,32 @@ class PromptDataService:
                 exc_info=exc,
             )
             return {}
+
+    def load_titles(self, visible_to_user_id: str | None = None) -> set[str]:
+        """Load the titles of the prompts a user can see.
+
+        Unlike :meth:`load_prompts`, a failure raises: an empty result would make
+        a merge import add every record again.
+
+        Args:
+            visible_to_user_id: Scope as in :meth:`load_prompts`.
+
+        Returns:
+            set[str]: Titles of active prompts, skills excluded.
+
+        Raises:
+            DataPersistenceError: The titles could not be read.
+        """
+        try:
+            with get_db_session() as session:
+                return PromptRepository(session).get_visible_titles(visible_to_user_id)
+        except Exception as exc:
+            logger.error(
+                "Failed to load prompt titles",
+                extra={"event": "prompts.load.failure"},
+                exc_info=exc,
+            )
+            raise DataPersistenceError("Unable to read existing prompts.") from exc
 
     def _prompt_to_dict(self, prompt: Prompt) -> dict[str, Any]:
         """Convert Prompt ORM object to legacy dict format.

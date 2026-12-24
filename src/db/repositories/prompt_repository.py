@@ -52,6 +52,9 @@ _RANK_WEIGHT_NOTE = 1.0
 _REPLACEMENT_LOCK_TIMEOUT_SECONDS = 10.0
 _REPLACEMENT_LOCK_RETRY_SECONDS = 0.05
 _LOCK_NOT_AVAILABLE = "55P03"
+# Set on a SQLite pool connection whose page cache may not spill; the engine
+# turns spilling back on when the connection returns to the pool.
+CACHE_SPILL_OFF = "promptvault_cache_spill_off"
 
 # Rows read at a time by the case-sensitive scan, and ids per IN (...) list.
 _SCAN_BATCH_SIZE = 500
@@ -265,6 +268,10 @@ class PromptRepository(BaseRepository[Prompt]):
     def lock_for_replacement(self) -> None:
         """Serialize replacement with metadata, prompt, and share writes.
 
+        SQLite keeps the transaction's changes in memory until commit. A page
+        cache that spills takes the exclusive lock early and holds it to the
+        end, so every reader would wait for the whole replacement.
+
         PostgreSQL writers touch these tables in different orders, so no lock
         order is safe. Take every lock at once or none: a failed NOWAIT attempt
         releases its partial locks with the savepoint, then retries.
@@ -273,6 +280,10 @@ class PromptRepository(BaseRepository[Prompt]):
             OperationalError: The tables stayed busy until the timeout.
         """
         if active_dialect(self.session) == "sqlite":
+            connection = self.session.connection()
+            # Only effective before the transaction starts.
+            connection.exec_driver_sql("PRAGMA cache_spill=OFF")
+            connection.info[CACHE_SPILL_OFF] = True
             self.session.execute(text("BEGIN IMMEDIATE"))
             return
 
@@ -296,6 +307,17 @@ class PromptRepository(BaseRepository[Prompt]):
         """Return every item the user owns, was granted, or that is legacy-public."""
         q = self.active_query()
         return self._apply_visibility_filter(q, user_id, False).all()
+
+    def get_visible_titles(self, user_id: str | None) -> set[str]:
+        """Titles of the active prompts (not skills) the user may see.
+
+        Args:
+            user_id: Scope as in ``_apply_visibility_filter``
+        """
+        q = self.session.query(Prompt.title).filter(
+            Prompt.trashed_at.is_(None), Prompt.item_type != "skill"
+        )
+        return {title for (title,) in self._apply_visibility_filter(q, user_id, False)}
 
     def visible_ids_subquery(self, visible_to_user_id: str | None):
         """Select the ids of active prompts the user may see.
