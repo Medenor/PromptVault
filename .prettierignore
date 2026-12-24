@@ -25,3 +25,6 @@ test-results/
 
 # Upstream API documentation bundles
 src/web/static/vendor/api-docs/
+
+# Benchmark results written by `make benchmark` (scripts/benchmark)
+docs/benchmarks/
