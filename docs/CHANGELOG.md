@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Organize now lets you remove a category or tag color and restore it with Undo (#354).
+
 ### Fixed
 
+- Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
+
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
+- Startup warns when `DB_ECHO=true` in production and explains how to turn off SQL statement logging (#353).
 
 ## [1.21.0] - 2026-12-17
 

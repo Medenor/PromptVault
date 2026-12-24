@@ -203,23 +203,40 @@ test.describe('Mobile Filters panel', () => {
     await expect(page.locator('.prompt-item .row-title')).toContainText(seed.title);
   });
 
-  test('the full-screen search overlay still opens from the header and searches', async ({
+  test('the full-screen search overlay shows counts for matches and no matches', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const seed = seedFor(testInfo.workerIndex);
     await openLibrary(page);
 
     const toggle = page.locator('#mobile-search-toggle');
-    await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-controls', 'mobile-search-overlay');
     await toggle.click();
 
     const overlay = page.locator('#mobile-search-overlay');
-    await expect(overlay).toBeVisible();
-    await page.locator('#search-input-overlay').fill('zzz-no-such-prompt-zzz');
-    await expect(page.locator('#search-empty-state')).toBeVisible();
+    const status = overlay.getByRole('status');
+    const input = page.locator('#search-input-overlay');
+    await input.fill(seed.token);
+    await expect(status).toBeVisible();
+    await expect(status).toHaveText('1 item');
+    await expect(page.locator('#main-content')).toHaveAttribute('inert', '');
+
+    await input.fill('zzz-no-such-prompt-zzz');
+    await expect(status).toHaveText('0 items');
     await expect(page.locator('.prompt-item')).toHaveCount(0);
+
+    await page.locator('#search-input-overlay-clear').click();
+    await expect(status).toBeEmpty();
+    await expect(input).toHaveValue('');
 
     await page.locator('#search-overlay-close').click();
     await expect(overlay).toBeHidden();
+    await expect(page.locator('#main-content')).not.toHaveAttribute('inert', '');
+
+    await toggle.click();
+    await expect(overlay).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await expect(overlay).toBeHidden();
+    await expect(page.locator('#main-content')).not.toHaveAttribute('inert', '');
   });
 });
