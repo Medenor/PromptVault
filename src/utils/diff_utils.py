@@ -97,10 +97,11 @@ def create_diff_executor() -> InterpreterPoolExecutor:
         An executor whose interpreter is created on first use.
     """
     # A subinterpreter does not see runtime changes to sys.path, so give it
-    # the directory that holds the ``src`` package.
+    # the directory that holds the ``src`` package. Import this module there at
+    # start, so a failure breaks the pool instead of failing every task.
     root = str(Path(__file__).resolve().parents[2])
     return InterpreterPoolExecutor(
         max_workers=1,
         initializer=exec,
-        initargs=(f"import sys; sys.path.insert(0, {root!r})",),
+        initargs=(f"import sys; sys.path.insert(0, {root!r}); import {__name__}",),
     )

@@ -7,12 +7,16 @@ comparison does not hold up other requests."""
 
 import asyncio
 import random
+import sys
+from concurrent.futures import InterpreterPoolExecutor
 
 import httpx
 import pytest
 from fixtures.skills.api_helpers import SkillApi
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
+
+from src.services.diff_runner import DiffRunner
 
 OWNER_ID = "history-owner-id"
 READER_ID = "history-reader-id"
@@ -169,6 +173,32 @@ def test_compare_rebuilds_both_versions_exactly(skill_api, owner):
 
     assert _rebuild(changes["prompt"]["diff"]) == (old, new)
     assert _rebuild(changes["title"]["diff"]) == ("History", "Quarterly history")
+
+
+def test_compare_still_answers_when_the_interpreter_cannot_start(
+    skill_api, owner, monkeypatch
+):
+    # The routers package exports the APIRouter under the module's name.
+    prompts_versions_router = sys.modules["src.web.routers.prompts_versions_router"]
+    executor = InterpreterPoolExecutor(
+        max_workers=1, initializer=exec, initargs=("import no_such_module",)
+    )
+    monkeypatch.setattr(prompts_versions_router, "_diff_runner", DiffRunner(executor))
+    path = _create(skill_api, owner, "first wording")
+    _edit(skill_api, owner, path, "second wording")
+    second, first = [
+        item["version_id"] for item in _history(skill_api, owner, path)["items"]
+    ]
+
+    for _ in range(2):
+        response = skill_api.client.get(
+            f"{path}/versions/compare",
+            headers=owner,
+            params={"v1": first, "v2": second},
+        )
+        assert response.status_code == 200, response.text
+        diff = response.json()["changes"]["prompt"]["diff"]
+        assert _rebuild(diff) == ("first wording", "second wording")
 
 
 def test_other_requests_are_served_during_a_slow_comparison(skill_api, owner):

@@ -19,7 +19,6 @@ Version reads are scoped through the repositories. Snapshot serialization and
 cache invalidation reuse the app's prompt data service.
 """
 
-import asyncio
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form, Query, Request
@@ -33,9 +32,9 @@ from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.version_repository import VersionRepository
 from src.db.session import get_db
+from src.services.diff_runner import DiffRunner
 from src.services.logging_service import logging_service
 from src.services.prompt_data_service_db import PromptDataService
-from src.utils.diff_utils import compute_character_diffs, create_diff_executor
 from src.web.dependencies.bypass import (
     get_current_user_or_default,
     get_optional_api_user,
@@ -56,7 +55,7 @@ router = APIRouter(
     tags=["Legacy"],
 )
 
-_diff_executor = create_diff_executor()
+_diff_runner = DiffRunner()
 
 
 def _data_service():
@@ -189,10 +188,8 @@ async def compare_versions(
     # Everything the worker needs is now plain data. Release the connection so
     # that comparisons waiting for it cannot exhaust the pool.
     db.close()
-    diffs = await asyncio.get_running_loop().run_in_executor(
-        _diff_executor,
-        compute_character_diffs,
-        [(data1.get(field), data2.get(field)) for field in changed],
+    diffs = await _diff_runner.run(
+        [(data1.get(field), data2.get(field)) for field in changed]
     )
     for field, operations in zip(changed, diffs, strict=True):
         diff["changes"][field] = {
