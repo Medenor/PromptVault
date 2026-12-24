@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
 
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
+- The Library stays responsive while a manual backup runs. Backups, restores, deletion, compression and retention cleanup still run one at a time: a second request waits for the first, including scheduled backups and the backup made before a Replace import (#361).
+- On PostgreSQL with authentication enabled, a full restore from the backup page no longer hangs the application. The request now releases its own database locks before restoring (#361).
 - Startup warns when `DB_ECHO=true` in production and explains how to turn off SQL statement logging (#353).
 
 ## [1.21.0] - 2026-12-17
