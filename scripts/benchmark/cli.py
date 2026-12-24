@@ -66,6 +66,14 @@ def log(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
 
+def _with_load(measure, *args) -> dict:
+    """Run one scenario and record the 1-minute load average around it."""
+    before = environment.load_average()[0]
+    metrics = measure(*args)
+    after = environment.load_average()[0]
+    return {**metrics, "load1_before": before, "load1_after": after}
+
+
 def _run_engine(engine, args, app_root, dataset, names) -> tuple[dict, dict]:
     """Return the engine's results and the environment facts it discovered."""
     scenarios = {}
@@ -79,8 +87,8 @@ def _run_engine(engine, args, app_root, dataset, names) -> tuple[dict, dict]:
         if api:
             with instance.server() as server:
                 for scenario in api:
-                    scenarios[scenario.key] = api_scenarios.run(
-                        server, scenario, args.samples
+                    scenarios[scenario.key] = _with_load(
+                        api_scenarios.run, server, scenario, args.samples
                     )
                     log(f"[{engine}] {scenario.key} {scenarios[scenario.key]}")
         cells = [c for c in browser.cells() if browser.key(c) in names]
@@ -100,7 +108,7 @@ def _run_engine(engine, args, app_root, dataset, names) -> tuple[dict, dict]:
         # Imports and backups change the data, so they come last, each on a copy.
         for key in concurrency.PLANS:
             if key in names:
-                scenarios[key] = concurrency.run(instance, key, args.quick)
+                scenarios[key] = _with_load(concurrency.run, instance, key, args.quick)
                 log(f"[{engine}] {key} {scenarios[key]}")
         info.update(instance.backend.info)
         python = instance.python

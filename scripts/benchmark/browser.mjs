@@ -6,6 +6,7 @@
 //   node browser.mjs CONFIG.json   (prints one JSON document)
 
 import { readFileSync } from 'node:fs';
+import { loadavg } from 'node:os';
 import { chromium, devices } from '@playwright/test';
 
 const config = JSON.parse(readFileSync(process.argv[2], 'utf8'));
@@ -55,11 +56,28 @@ const FLOWS = {
       if (mobile) await page.locator('#mobile-search-toggle').click();
       const input = page.locator(mobile ? '#search-input-overlay' : '#search-input');
       await input.waitFor();
+      // Desktop and mobile end at the same point: this query's response has
+      // arrived and the library list (behind any overlay) has new rows.
+      await page.evaluate(() => {
+        for (const item of document.querySelectorAll('#prompts-list .row-link')) {
+          item.dataset.benchStale = '1';
+        }
+      });
+      const answered = page.waitForResponse(
+        (response) => {
+          const url = new URL(response.url());
+          return (
+            url.pathname === '/api/prompts/search' &&
+            url.searchParams.get('search') === config.searchTerm
+          );
+        },
+        { timeout: TIMEOUT }
+      );
       const start = await now(page);
       await input.fill(config.searchTerm);
-      // Both layouts render the results into the library list behind any overlay.
+      await answered;
       const end = await until(page, () =>
-        /\d/.test(document.getElementById('search-results-info')?.textContent ?? '')
+        document.querySelector('#prompts-list .row-link:not([data-bench-stale])')
           ? performance.now()
           : null
       );
@@ -181,8 +199,9 @@ try {
   const results = [];
   for (const { flow, profile, mode } of config.cells) {
     process.stderr.write(`browser ${flow} ${profile} ${mode}\n`);
+    const load1Before = loadavg()[0];
     const samples = await measure(browser, state, login.request, flow, profile, mode);
-    results.push({ flow, profile, mode, samples });
+    results.push({ flow, profile, mode, samples, load1Before, load1After: loadavg()[0] });
   }
   process.stdout.write(JSON.stringify({ browser: browser.version(), results }));
 } finally {

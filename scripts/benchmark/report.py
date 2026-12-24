@@ -68,6 +68,12 @@ _ENVIRONMENT_KEYS = (
 _SETTINGS_KEYS = ("samples", "browser_samples", "quick", "probe_interval_ms")
 
 
+def _highest_load(metrics: dict) -> float | None:
+    """Higher of the 1-minute load averages taken around a scenario."""
+    taken = [metrics[k] for k in ("load1_before", "load1_after") if k in metrics]
+    return max(taken, default=None)
+
+
 class Incomparable(Exception):
     """The two result files do not measure the same thing."""
 
@@ -116,7 +122,8 @@ def markdown(result: dict) -> str:
         "kbit/s down/up",
         "",
         "Times are milliseconds; counts and sizes are per-sample medians. "
-        "Browser p95 comes from few samples and is indicative only.",
+        "Browser p95 comes from few samples and is indicative only. `load1_max` is "
+        "the higher 1-minute load average before and after the scenario.",
     ]
     for engine, data in result["engines"].items():
         lines += ["", f"## {engine}"]
@@ -124,12 +131,13 @@ def markdown(result: dict) -> str:
             rows = [
                 [name.removeprefix(prefix + ".")]
                 + [_number(metrics.get(c)) for c in columns]
+                + [_number(_highest_load(metrics))]
                 for name, metrics in data["scenarios"].items()
                 if name.startswith(prefix + ".")
             ]
             if rows:
                 lines += ["", f"### {heading}", ""]
-                lines += _table(("scenario", *columns), rows)
+                lines += _table(("scenario", *columns, "load1_max"), rows)
     return "\n".join(lines) + "\n"
 
 

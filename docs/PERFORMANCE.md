@@ -52,7 +52,9 @@ make benchmark BENCH_ARGS="compare docs/benchmarks/1.22.0-baseline.json benchmar
 Invocations on one machine take turns through a lock file
 (`/tmp/promptvault-benchmark.lock`) and print that they are waiting, so two runs never
 measure at the same time. Other load on the machine still distorts results: stop test
-suites and builds, and check the load average recorded in the report.
+suites and builds, and check the load averages recorded in the report. Each scenario
+records the 1-minute load average before and after it; the Markdown shows the higher one as
+`load1_max`. Rerun a scenario whose load is out of line with the others.
 
 ## Comparing a branch
 
@@ -135,12 +137,12 @@ windows; `idle_rss_mb` is the median just before the first one.
 Playwright Chromium, desktop (1440×900) and mobile (Pixel 7, CPU 4x slower, 150 ms latency,
 1,600 kbit/s down, 750 kbit/s up, set through the Chrome DevTools Protocol).
 
-| Step      | Timed from                     | Until                                                 |
-| --------- | ------------------------------ | ----------------------------------------------------- |
-| `library` | navigation start               | the first list row exists                             |
-| `search`  | typing the broad term          | the result count shows (includes the 300 ms debounce) |
-| `history` | click on the History tab       | the first version entry exists                        |
-| `skill`   | click on the large skill's row | its instructions have text                            |
+| Step      | Timed from                     | Until                                                                                              |
+| --------- | ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `library` | navigation start               | the first list row exists                                                                          |
+| `search`  | typing the broad term          | the search response has arrived and the list has its new rows (includes the 300 ms input debounce) |
+| `history` | click on the History tab       | the first version entry exists                                                                     |
+| `skill`   | click on the large skill's row | its instructions have text                                                                         |
 
 "Cold" is a new browser context for every sample. "Repeat" reuses one context after an
 unmeasured pass, so the HTTP cache is warm. DevTools network emulation does not reach

@@ -66,5 +66,7 @@ def run(server, scratch: Path, special: dict, selected: list, samples: int):
         metrics = {"n": len(taken), **timing([s["ms"] for s in taken])}
         for name in ("bytes", "requests", "queries"):
             metrics[name] = percentile([s[name] for s in taken], 0.5)
+        metrics["load1_before"] = round(cell["load1Before"], 1)
+        metrics["load1_after"] = round(cell["load1After"], 1)
         results[key(cell)] = metrics
     return results, output["browser"], sampler.peak_mb()
