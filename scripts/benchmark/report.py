@@ -157,7 +157,8 @@ def check_comparable(base: dict, head: dict) -> list[str]:
     ):
         for name in keys:
             old, new = base[section].get(name), head[section].get(name)
-            if old != new:
+            # A run without browser or PostgreSQL scenarios records no version.
+            if old != new and None not in (old, new):
                 warnings.append(f"{section} {name} differs: {old} vs {new}")
     return warnings
 
