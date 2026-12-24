@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Organize now lets you remove a category or tag color and restore it with Undo (#354).
+
 ### Fixed
 
 - The Library now preserves the selected sort order when displaying prompts and loading more results.

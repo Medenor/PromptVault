@@ -78,6 +78,35 @@ test('renames and recolours a category and the count matches the sidebar and Imp
   await expect(page.locator('#total-categories')).toHaveText(String(total));
 });
 
+for (const kind of ['categories', 'tags'] as const) {
+  test(`removes a color from ${kind} and can undo the removal after reload`, async ({ page }) => {
+    const name = `color-${randomUUID().slice(0, 8)}`;
+    const color = '#22c55e';
+    const created = await page.request.post(`/api/${kind}`, { data: { name, color } });
+    expect(created.status()).toBe(201);
+
+    await page.goto('/organize');
+    const item = row(page, kind, name);
+    const picker = item.getByLabel(`Colour of ${name}`);
+    const remove = item.getByRole('button', { name: `Remove color from ${name}` });
+    await expect(picker).toHaveValue(color);
+    await remove.press('Enter');
+    await expect(
+      page.getByRole('status').filter({ hasText: `Color removed from ${name}.` })
+    ).toBeVisible();
+    await expect(remove).toHaveCount(0);
+    await expect(picker).toHaveValue('#6b7280');
+    await expect(picker).toBeFocused();
+
+    await page.reload();
+    await expect(picker).toHaveValue('#6b7280');
+    await expect(remove).toHaveCount(0);
+    await section(page, kind).getByRole('button', { name: 'Undo' }).click();
+    await expect(picker).toHaveValue(color);
+    await expect(remove).toBeVisible();
+  });
+}
+
 test('edits tags from the sidebar dialog', async ({ page }) => {
   const id = randomUUID().slice(0, 8);
   const name = `side-${id}`;
