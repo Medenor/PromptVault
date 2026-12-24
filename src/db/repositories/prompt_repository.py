@@ -19,7 +19,9 @@ from typing import NamedTuple
 
 from sqlalchemy import Float, Integer, String, bindparam, false, func, or_, select, text
 from sqlalchemy.exc import DBAPIError, OperationalError, ProgrammingError
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.sql.expression import Join
 
 from src.db.models import (
     Category,
@@ -92,6 +94,27 @@ class SearchPage(NamedTuple):
 
     items: list[tuple[Prompt, str | None]]
     total: int
+
+
+class _LeftDrivenJoin(Join):
+    """A join that SQLite must evaluate from its left side (``CROSS JOIN``).
+
+    SQLite cannot tell that a full-text hit set is small: it walks ``prompts``
+    and probes the hits, so a rare term costs as much as the library is large.
+    """
+
+    inherit_cache = True
+
+    def is_derived_from(self, fromclause) -> bool:
+        # Join's version asks the textual hit set, which raises; a later
+        # .join() (the category filter) calls this.
+        return fromclause is self or self.right.is_derived_from(fromclause)
+
+
+@compiles(_LeftDrivenJoin, "sqlite")
+def _compile_left_driven_join(element, compiler, **kw):
+    # The left side is a table name, so the first JOIN is this one.
+    return compiler.visit_join(element, **kw).replace(" JOIN ", " CROSS JOIN ", 1)
 
 
 class _FtsPage(NamedTuple):
@@ -564,11 +587,17 @@ class PromptRepository(BaseRepository[Prompt]):
         if hits is None:
             return None
 
-        q = (
-            self.session.query(Prompt.id)
-            .join(hits, hits.c.id == Prompt.id)
-            .filter(Prompt.trashed_at.is_(None))
-        )
+        q = self.session.query(Prompt.id)
+        # A visibility scope reads each row, so let SQLite look up only the
+        # hits. Unscoped searches stay with the planner: its covering index on
+        # trashed_at spares reading every row of a broad search.
+        if visible_to_user_id is not None and active_dialect(self.session) == "sqlite":
+            q = q.select_from(
+                _LeftDrivenJoin(hits, Prompt.__table__, hits.c.id == Prompt.id)
+            )
+        else:
+            q = q.join(hits, hits.c.id == Prompt.id)
+        q = q.filter(Prompt.trashed_at.is_(None))
         q = self._apply_common_filters(
             q, category, tags, favorite, visible_to_user_id, shared_only, item_type
         )

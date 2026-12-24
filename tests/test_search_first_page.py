@@ -340,6 +340,59 @@ def test_rejected_query_falls_back_and_leaves_the_session_usable(library):
     assert repo.search_page(_QUERY, visible_to_user_id=viewer).total > 0
 
 
+@pytest.mark.parametrize("case_sensitive", [False, True], ids=["anycase", "cased"])
+@pytest.mark.parametrize(
+    "criteria",
+    [
+        {},
+        {"sort": "title"},
+        {"tags": ["red"]},
+        {"category": "Work"},
+        {"shared_only": True},
+    ],
+    ids=["ranked", "title", "tags", "category", "shared"],
+)
+def test_sqlite_looks_up_only_the_hits_for_a_scoped_search(
+    library, criteria, case_sensitive
+):
+    """Walking prompts instead makes a rare term cost the whole library."""
+    session, viewer, _ = library
+    if session.get_bind().dialect.name != "sqlite":
+        pytest.skip("SQLite query plan")
+    repo = PromptRepository(session)
+    scope = {
+        "visible_to_user_id": viewer,
+        "case_sensitive": case_sensitive,
+        **criteria,
+    }
+    statements = []
+
+    def record(_conn, _cursor, statement, parameters, *_args):
+        statements.append((statement, parameters))
+
+    event.listen(session.get_bind(), "before_cursor_execute", record)
+    repo.search_page("Needle", limit=2, **scope)
+    repo.count("Needle", **{k: v for k, v in scope.items() if k != "sort"})
+    event.remove(session.get_bind(), "before_cursor_execute", record)
+
+    connection = session.connection().connection.driver_connection
+    joined = [item for item in statements if "fts_hits" in item[0]]
+    assert len(joined) == 2
+    for statement, parameters in joined:
+        plan = [
+            row[3]
+            for row in connection.execute(f"EXPLAIN QUERY PLAN {statement}", parameters)
+        ]
+        on_prompts = [
+            step
+            for step in plan
+            if step.split()[:2] in (["SCAN", "prompts"], ["SEARCH", "prompts"])
+        ]
+        assert on_prompts == [
+            "SEARCH prompts USING INTEGER PRIMARY KEY (rowid=?)"
+        ], plan
+
+
 class _Work:
     """ORM prompts loaded and statements run while the block is open."""
 
