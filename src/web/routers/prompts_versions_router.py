@@ -19,21 +19,23 @@ Version reads are scoped through the repositories. Snapshot serialization and
 cache invalidation reuse the app's prompt data service.
 """
 
+import asyncio
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from src.config.auth_config import auth_settings
+from src.db.models import Prompt
 from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.version_repository import VersionRepository
 from src.db.session import get_db
 from src.services.logging_service import logging_service
 from src.services.prompt_data_service_db import PromptDataService
-from src.utils.diff_utils import compute_character_diff
+from src.utils.diff_utils import compute_character_diffs, create_diff_executor
 from src.web.dependencies.bypass import (
     get_current_user_or_default,
     get_optional_api_user,
@@ -54,6 +56,8 @@ router = APIRouter(
     tags=["Legacy"],
 )
 
+_diff_executor = create_diff_executor()
+
 
 def _data_service():
     """Return the app-level data service (looked up lazily per request)."""
@@ -69,7 +73,20 @@ def _record_validation_event(*args, **kwargs):
 
 
 def _check_read_access(prompt_id: int, user: User | None, db: Session) -> bool:
-    prompt = PromptRepository(db).get_by_id(prompt_id)
+    # Only what the permission checks read: the content is not needed here.
+    prompt = (
+        PromptRepository(db)
+        .active_query()
+        .options(
+            load_only(
+                Prompt.item_type,
+                Prompt.user_id,
+                Prompt.legacy_public,
+            )
+        )
+        .filter(Prompt.id == prompt_id)
+        .first()
+    )
     reject_if_skill(prompt, user, db)
     return prompt is not None and (
         not auth_settings.auth_enabled
@@ -98,7 +115,7 @@ async def get_version_history(
     total = repository.get_version_count(prompt_id_int)
     offset = (page - 1) * page_size
     versions = (
-        repository.get_versions_for_prompt(prompt_id_int, page_size, offset=offset)
+        repository.get_version_summaries(prompt_id_int, page_size, offset=offset)
         if offset < total
         else []
     )
@@ -161,16 +178,28 @@ async def compare_versions(
     # Top-level metadata fields (outside the "data" sub-dict)
     metadata_fields = ["semantic_version"]
 
-    # Process string fields with character-level diffs
-    for field in string_fields:
-        val1 = data1.get(field)
-        val2 = data2.get(field)
-        if val1 != val2:
-            diff["changes"][field] = {
-                "old": val1,
-                "new": val2,
-                "diff": compute_character_diff(val1, val2),
-            }
+    changed = [field for field in string_fields if data1.get(field) != data2.get(field)]
+    # Ensure prompt key appears when comparing different versions
+    if (
+        version1.get("version_id") != version2.get("version_id")
+        and "prompt" not in changed
+    ):
+        changed.append("prompt")
+
+    # Everything the worker needs is now plain data. Release the connection so
+    # that comparisons waiting for it cannot exhaust the pool.
+    db.close()
+    diffs = await asyncio.get_running_loop().run_in_executor(
+        _diff_executor,
+        compute_character_diffs,
+        [(data1.get(field), data2.get(field)) for field in changed],
+    )
+    for field, operations in zip(changed, diffs, strict=True):
+        diff["changes"][field] = {
+            "old": data1.get(field),
+            "new": data2.get(field),
+            "diff": operations,
+        }
 
     # Process other fields without diffs (backward compatibility)
     for field in other_fields:
@@ -185,19 +214,6 @@ async def compare_versions(
         val2 = version2.get(field)
         if val1 != val2:
             diff["changes"][field] = {"old": val1, "new": val2}
-
-    # Ensure prompt key appears when comparing different versions
-    if (
-        version1.get("version_id") != version2.get("version_id")
-        and "prompt" not in diff["changes"]
-    ):
-        val1 = data1.get("prompt")
-        val2 = data2.get("prompt")
-        diff["changes"]["prompt"] = {
-            "old": val1,
-            "new": val2,
-            "diff": compute_character_diff(val1, val2),
-        }
 
     return JSONResponse(content=diff)
 

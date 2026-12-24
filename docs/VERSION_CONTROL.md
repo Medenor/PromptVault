@@ -127,6 +127,8 @@ The version control system is optimized for performance:
 
 - Version lists support pagination for prompts with many versions
 - Diff calculations are performed server-side with efficient algorithms
+- The timeline reads version metadata only; contents are read to view or compare a version
+- Comparisons run one at a time outside the web server's event loop, so a slow one does not delay other requests. After one second the comparison stops refining and reports the rest as removed and added text; both versions are still shown in full
 - Character-level diffs use optimized diffing libraries
 
 ### API Endpoints

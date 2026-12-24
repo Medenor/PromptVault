@@ -111,6 +111,35 @@ describe('reading pane version history', () => {
     expect(apiGet).not.toHaveBeenCalledWith(expect.stringContaining('?page=2'), expect.anything());
   });
 
+  it('lists the timeline before any version content has been requested or returned', async () => {
+    const requests: string[] = [];
+    vi.mocked(apiGet).mockImplementation((url) => {
+      requests.push(url);
+      return url.endsWith('?page=1') ? Promise.resolve(page([snapshot(3)])) : new Promise(() => {});
+    });
+    const view = open();
+    await vi.waitFor(() => expect(view.querySelectorAll('li')).toHaveLength(1));
+    // Only the newest snapshot's comparison, still unanswered, follows the list.
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toContain('/compare?');
+    expect(view.textContent).toContain('messages.loading');
+  });
+
+  it('lists the timeline while an older linked snapshot loads, and keeps a newer pick', async () => {
+    let answer: (value: VersionSummary) => void = () => {};
+    vi.mocked(apiGet).mockImplementation((url) => {
+      if (url.endsWith('?page=1')) return Promise.resolve(page([snapshot(22), snapshot(21)]));
+      if (url.endsWith('/snapshot-1')) return new Promise((resolve) => (answer = resolve));
+      return Promise.resolve({ changes: {} });
+    });
+    const view = open(false, 'snapshot-1');
+    await vi.waitFor(() => expect(view.querySelectorAll('li')).toHaveLength(2));
+    view.querySelector<HTMLButtonElement>('[data-version-id="snapshot-21"]')?.click();
+    answer(snapshot(1));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(view.querySelector('[aria-pressed=true]')?.textContent).toContain('version.number 21');
+  });
+
   it('names the snapshot in the confirmation and selects the new snapshot returned by restore', async () => {
     vi.mocked(apiPostForm).mockImplementation(async () => {
       vi.mocked(apiGet).mockResolvedValueOnce(page([snapshot(4), snapshot(3), snapshot(2)]));

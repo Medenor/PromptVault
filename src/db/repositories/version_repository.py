@@ -11,7 +11,8 @@ version history, comparison, and revert operations.
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Query, Session, load_only
 
 from src.db.models import Prompt, PromptBranch, PromptVersion
 from src.db.repositories.base import BaseRepository
@@ -50,6 +51,44 @@ class VersionRepository(BaseRepository[PromptVersion]):
         Returns:
             List of versions ordered by version_number descending (newest first)
         """
+        return self._history_query(prompt_id, limit, offset).all()
+
+    def get_version_summaries(
+        self, prompt_id: int, limit: int, *, offset: int = 0
+    ) -> list[PromptVersion]:
+        """Get one timeline page without reading snapshot contents.
+
+        Only the columns behind ``version_summary`` are loaded. Reading any
+        other column of a returned row raises instead of querying once per row.
+
+        Args:
+            prompt_id: Prompt ID
+            limit: Maximum number of versions to return
+            offset: Number of newest versions to skip
+
+        Returns:
+            List of versions ordered by version_number descending (newest first)
+        """
+        return (
+            self._history_query(prompt_id, limit, offset)
+            .options(
+                load_only(
+                    PromptVersion.version_id,
+                    PromptVersion.version_number,
+                    PromptVersion.created_at,
+                    PromptVersion.author,
+                    PromptVersion.message,
+                    PromptVersion.semantic_version,
+                    PromptVersion.parent_version_id,
+                    raiseload=True,
+                )
+            )
+            .all()
+        )
+
+    def _history_query(
+        self, prompt_id: int, limit: int | None, offset: int
+    ) -> Query[PromptVersion]:
         q = (
             self.session.query(PromptVersion)
             .join(PromptVersion.parent_prompt)
@@ -61,7 +100,7 @@ class VersionRepository(BaseRepository[PromptVersion]):
         if limit:
             q = q.limit(limit)
 
-        return q.offset(offset).all()
+        return q.offset(offset)
 
     def get_by_version_id(self, version_id: str) -> PromptVersion | None:
         """Get a version by its UUID version_id.
@@ -288,9 +327,9 @@ class VersionRepository(BaseRepository[PromptVersion]):
             Version count
         """
         return (
-            self.session.query(PromptVersion)
+            self.session.query(func.count(PromptVersion.id))
             .join(PromptVersion.parent_prompt)
             .filter(Prompt.trashed_at.is_(None))
             .filter(PromptVersion.prompt_id == prompt_id)
-            .count()
+            .scalar()
         )
