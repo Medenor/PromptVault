@@ -18,6 +18,7 @@ import os
 import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -495,7 +496,64 @@ class Watchdog:
 
 
 class TestRestoreAgainstWaitingRequests:
-    """A restore must not find another backup request holding database locks."""
+    """Full restores handle open transactions from other requests."""
+
+    @pytest.mark.parametrize("request_kind", ["import", "sync"])
+    def test_postgres_restore_reports_conflict_while_request_is_open(
+        self, app_env, monkeypatch, request_kind
+    ):
+        if app_env["strategy"] is not PostgresDumpStrategy:
+            pytest.skip("requires PostgreSQL table locks")
+
+        from src.services.trash_service import TrashService
+
+        source = app_env["service"].create_backup("source")
+        add_prompt(app_env, "Gamma")
+        if request_kind == "import":
+            router = import_module("src.web.routers.import_export_router")
+            gate = Gate(monkeypatch, router, "_process_import")
+            method, path = "POST", "/api/import"
+            body = {
+                "files": {
+                    "file": (
+                        "prompts.md",
+                        b"# Imported\n\n## Prompt\n\nImported body\n",
+                        "text/markdown",
+                    )
+                }
+            }
+        else:
+            gate = Gate(monkeypatch, TrashService, "list_entries")
+            method, path = "GET", "/api/trash"
+            body = {}
+
+        async def scenario(client):
+            in_flight = asyncio.create_task(client.request(method, path, **body))
+            try:
+                await entered(gate.entered)
+                with Watchdog(app_env) as watchdog:
+                    response = await client.post(
+                        f"/api/backups/{source}/restore", json={}
+                    )
+                assert not watchdog.fired
+                assert response.status_code == 409, response.text
+                assert "database is busy" in response.json()["error"]
+                assert titles(app_env) == {"Alpha", "Beta", "Gamma"}
+                assert audit(app_env, "backup.restore") == [
+                    ("failure", "concurrencyadmin")
+                ]
+            finally:
+                gate.release.set()
+                completed = await in_flight
+            assert completed.status_code == 200, completed.text
+            library = await client.get("/api/prompts")
+            assert library.status_code == 200, library.text
+            assert "Gamma" in library.text
+            return await client.post(f"/api/backups/{source}/restore", json={})
+
+        retry = drive(app_env, scenario)
+        assert retry.status_code == 200, retry.text
+        assert titles(app_env) == {"Alpha", "Beta"}
 
     def test_restore_starting_before_a_finished_backup_request_resumes(
         self, app_env, monkeypatch
@@ -519,14 +577,18 @@ class TestRestoreAgainstWaitingRequests:
         async def scenario(client):
             backup = asyncio.create_task(create(client))
             await entered(unlocked)
-            restore = await client.post(f"/api/backups/{source}/restore", json={})
-            resume.set()
+            try:
+                with Watchdog(app_env) as watchdog:
+                    restore = await client.post(
+                        f"/api/backups/{source}/restore", json={}
+                    )
+                assert not watchdog.fired, "the restore waited on the backup request"
+            finally:
+                resume.set()
             return restore, await backup
 
-        with Watchdog(app_env) as watchdog:
-            restore, backup = drive(app_env, scenario)
+        restore, backup = drive(app_env, scenario)
 
-        assert not watchdog.fired, "the restore waited on the backup request"
         assert restore.status_code == 200, restore.text
         assert backup.status_code == 200, backup.text
         assert titles(app_env) == {"Alpha", "Beta"}
@@ -555,12 +617,12 @@ class TestRestoreAgainstWaitingRequests:
         other = service.create_backup("other")
         add_prompt(app_env, "Gamma")
         waiting = threading.Event()
-        real_sleep = asyncio.sleep
+        resume = asyncio.Event()
 
         async def long_poll(_seconds):
-            # Long enough for the restore to take the lock first.
+            # Keep the queued request waiting until the restore has finished.
             waiting.set()
-            await real_sleep(2)
+            await resume.wait()
 
         monkeypatch.setattr(
             "src.services.backup_lock.asyncio", SimpleNamespace(sleep=long_poll)
@@ -583,13 +645,18 @@ class TestRestoreAgainstWaitingRequests:
             await entered(waiting)
             free.set()
             holder.join(TIMEOUT)
-            restore = await client.post(f"/api/backups/{source}/restore", json={})
+            try:
+                with Watchdog(app_env) as watchdog:
+                    restore = await client.post(
+                        f"/api/backups/{source}/restore", json={}
+                    )
+                assert not watchdog.fired, "the restore waited on the queued request"
+            finally:
+                resume.set()
             return restore, await queued
 
-        with Watchdog(app_env) as watchdog:
-            restore, queued = drive(app_env, scenario)
+        restore, queued = drive(app_env, scenario)
 
-        assert not watchdog.fired, "the restore waited on the queued request"
         assert restore.status_code == 200, restore.text
         assert queued.status_code == 200, queued.text
 

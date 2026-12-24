@@ -43,6 +43,25 @@ _PROMPT_CHILD_TABLES = (
     "skill_packages",
 )
 _TRANSACTION_TIMEOUT = b"SET transaction_timeout = 0;\n"
+_DUMP_LOCK_TIMEOUT = b"SET lock_timeout = 0;"
+_LOCK_TIMEOUT = "3s"
+_LOCK_RESTORE_TABLES = """
+DO $$
+DECLARE
+    target record;
+BEGIN
+    FOR target IN
+        SELECT schemaname, tablename
+        FROM pg_catalog.pg_tables
+        WHERE schemaname = current_schema()
+        ORDER BY tablename
+    LOOP
+        EXECUTE format('LOCK TABLE %I.%I IN ACCESS EXCLUSIVE MODE NOWAIT',
+                       target.schemaname, target.tablename);
+    END LOOP;
+END
+$$;
+"""
 _CREATE_TABLE = re.compile(rb'^CREATE TABLE (?:(?:"[^"]+"|[\w]+)\.)?"?([\w]+)"? \($')
 
 
@@ -206,6 +225,7 @@ class PostgresDumpStrategy:
                 cursor.execute(
                     "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
                 )
+                cursor.execute(f"SET LOCAL lock_timeout = '{_LOCK_TIMEOUT}'")
                 row = cursor.execute(
                     "SELECT pg_export_snapshot(), current_schema()"
                 ).fetchone()
@@ -228,6 +248,7 @@ class PostgresDumpStrategy:
                     "pg_dump",
                     "--format=plain",
                     "--encoding=UTF8",
+                    f"--lock-wait-timeout={_LOCK_TIMEOUT}",
                     f"--snapshot={snapshot}",
                 ]
                 excludes = [
@@ -398,6 +419,8 @@ class PostgresDumpStrategy:
         target: BinaryIO,
         server_version: int,
         boundary: int | None = None,
+        *,
+        restoring: bool = False,
     ) -> None:
         # Newer pg_dump writes this setting even for sources before PostgreSQL 17.
         for _ in range(32):
@@ -406,6 +429,9 @@ class PostgresDumpStrategy:
             line = source.readline()
             if not line:
                 break
+            if restoring and line.rstrip() == _DUMP_LOCK_TIMEOUT:
+                # The dump would otherwise undo the timeout set by psql.
+                continue
             if line != _TRANSACTION_TIMEOUT or server_version >= 170000:
                 target.write(line)
 
@@ -413,22 +439,23 @@ class PostgresDumpStrategy:
     @contextmanager
     def _restore_input(backup_path: str, db_url: str) -> Iterator[str]:
         with open(backup_path, "rb") as source:
-            has_timeout = any(
-                source.readline() == _TRANSACTION_TIMEOUT for _ in range(32)
-            )
-            if not has_timeout:
-                yield backup_path
-                return
-            with psycopg.connect(db_url) as connection:
-                server_version = connection.info.server_version
-            if server_version >= 170000:
+            prelude = [source.readline() for _ in range(32)]
+            server_version = 170000
+            if _TRANSACTION_TIMEOUT in prelude:
+                with psycopg.connect(db_url) as connection:
+                    server_version = connection.info.server_version
+            if not any(line.rstrip() == _DUMP_LOCK_TIMEOUT for line in prelude) and (
+                server_version >= 170000
+            ):
                 yield backup_path
                 return
             with TemporaryDirectory(prefix="promptvault-restore-") as directory:
                 compatible = Path(directory) / "restore.sql"
                 source.seek(0)
                 with compatible.open("wb") as target:
-                    PostgresDumpStrategy._copy_prelude(source, target, server_version)
+                    PostgresDumpStrategy._copy_prelude(
+                        source, target, server_version, restoring=True
+                    )
                     shutil.copyfileobj(source, target)
                 yield str(compatible)
 
@@ -449,9 +476,18 @@ class PostgresDumpStrategy:
         with cls._restore_input(backup_path, db_url) as compatible:
             cmd = [
                 "psql",
+                "--no-psqlrc",
                 "--set",
                 "ON_ERROR_STOP=1",
+                "--set",
+                "VERBOSITY=verbose",
                 "--single-transaction",
+                "--command",
+                f"SET LOCAL lock_timeout = '{_LOCK_TIMEOUT}'",
+                # Acquire the locks before any DROP. PostgreSQL holds them
+                # until the dump commits or rolls back in the same transaction.
+                "--command",
+                _LOCK_RESTORE_TABLES,
                 "--file",
                 compatible,
                 db_url,
@@ -544,6 +580,12 @@ class PostgresDumpStrategy:
 
         except subprocess.CalledProcessError as exc:
             error_msg = exc.stderr if exc.stderr else str(exc)
+            if "55P03:" in error_msg:
+                raise BackupError(
+                    "The database is busy. Wait for active requests to finish and retry the restore.",
+                    context={"backup_id": backup_id},
+                    http_status=409,
+                ) from exc
             logger.error(
                 "psql restore failed",
                 extra={
