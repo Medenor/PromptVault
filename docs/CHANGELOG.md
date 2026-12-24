@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
 - Startup warns when `DB_ECHO=true` in production and explains how to turn off SQL statement logging (#353).
 
+- Large imports disturb the library less (#362). Merge reads existing titles once, instead of reloading the whole library for every row, so a 1,000-row merge no longer takes many minutes; a title created elsewhere while a merge is running is no longer detected. On SQLite, the library stays readable while a Replace import writes, instead of pausing for most of the import.
+
 ## [1.21.0] - 2026-12-17
 
 ### Fixed

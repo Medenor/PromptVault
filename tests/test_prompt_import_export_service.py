@@ -11,7 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from src.services.exceptions import ImportExportError
+from src.db.repositories.prompt_repository import PromptRepository
+from src.services.exceptions import DataPersistenceError, ImportExportError
+from src.services.prompt_data_service_db import PromptDataService
+from src.web.models.enums import ImportMode
 
 
 class TestCSVExport:
@@ -704,3 +707,23 @@ def test_csv_import_decodes_escapes_only_in_marked_files(tmp_path):
         [(1, {"data": {"title": "t", "prompt": "p", "note": "\t", "category": "Dev"}})],
     )
     assert service.import_from_csv(str(path))[0]["note"] == ""
+
+
+def test_merge_adds_nothing_when_existing_titles_cannot_be_read(
+    import_export_service, monkeypatch
+):
+    """An unreadable library must not look empty, or merge would duplicate it."""
+
+    def unavailable(*_):
+        raise RuntimeError("database gone")
+
+    monkeypatch.setattr(PromptRepository, "get_visible_titles", unavailable)
+    data_service = PromptDataService()
+    added = []
+    monkeypatch.setattr(data_service, "add_new_prompt", lambda *a: added.append(a))
+
+    with pytest.raises(DataPersistenceError):
+        import_export_service.ingest_prompts(
+            [{"title": "A", "prompt": "b"}], ImportMode.MERGE, data_service, None
+        )
+    assert added == []

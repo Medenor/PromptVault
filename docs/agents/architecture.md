@@ -57,6 +57,20 @@ PromptVault is a service-oriented FastAPI app: business logic lives in `src/serv
 - Automatic pre-operation backups before risky operations (delete, replace-import, restore).
 - Manual/named backups, configurable retention cleanup, gzip compression of older backups.
 
+## Bulk prompt import
+
+`PromptImportExportService.ingest_prompts` runs in a worker thread. What an interrupted import (error or killed process) leaves behind, and what importing the same file again does:
+
+| Mode      | Transactions             | After an interruption                        | Retry                                                           |
+| --------- | ------------------------ | -------------------------------------------- | --------------------------------------------------------------- |
+| `append`  | one per prompt           | the rows before the failure                  | adds the whole file, duplicating those rows                     |
+| `merge`   | one per prompt           | the rows before the failure                  | skips them, except titles that storage trimmed or shortened     |
+| `replace` | one, after a full backup | the old library, unchanged; the backup stays | takes a new backup and replaces; old prompts move to Trash once |
+
+- Merge loads titles once (`load_titles`); never reload the library per row.
+- SQLite Replace turns off page cache spilling (`lock_for_replacement`), before `BEGIN IMMEDIATE` because it has no effect afterwards. A spilling writer holds the exclusive lock until commit, and readers then wait on the event loop. The engine restores spilling when the connection returns to the pool.
+- `tests/integration/test_import_recovery.py` covers the table on both engines.
+
 ## Skill packages
 
 A skill (a `SKILL.md` with bundled files, imported from a `.zip`) is a second item type next to prompts. Design reasons: [`specs/011-skill-packages/research.md`](../../specs/011-skill-packages/research.md).

@@ -569,6 +569,8 @@ Version operations apply to prompts only (`409 ITEM_IS_SKILL` for a skill). Read
 
 - There is no preview mode; a rejected file changes nothing.
 - `replace` follows REQ-007: administrator only, non-empty file, automatic backup first, displaced prompts moved to Trash in the same transaction.
+- `merge` reads the visible titles once, before the first row. A record is skipped when its title, exactly as submitted, equals a stored title or the stored title of an earlier row. Matching is case- and whitespace-sensitive, so a title that storage trims or shortens is added again when resubmitted.
+- `append` and `merge` store one prompt per transaction. An interrupted or failed import keeps the rows already stored. Retrying an `append` adds those rows a second time; retrying a `merge` skips them, except for titles that storage altered.
 - Imported prompts belong to the importer. A record's note is kept (trimmed to 10,000 characters).
 
 **Success Response (200):**

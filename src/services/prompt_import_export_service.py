@@ -73,8 +73,13 @@ class PromptImportExportService:
         """Persist imported prompts and return the number added.
 
         New prompts belong to ``user_id`` (the system user when None). Merge
-        mode compares titles only against what ``visible_to_user_id`` can see.
-        Authorizing Replace mode is the caller's responsibility.
+        mode skips a record whose title, as submitted, equals the stored title
+        of an active prompt ``visible_to_user_id`` can see, including one added
+        earlier from the same file. Titles are read once, before the first row.
+
+        Append and merge commit one prompt at a time: an interruption keeps the
+        rows already written. Replace is a single transaction. Authorizing
+        Replace mode is the caller's responsibility.
         """
         # Legacy exports used this exact name for Uncategorized prompts.
         prompts = [
@@ -88,15 +93,21 @@ class PromptImportExportService:
         if mode == ImportMode.REPLACE:
             return self._replace_prompts(prompts, data_service, backup_service, user_id)
 
+        titles = None
+        if mode == ImportMode.MERGE and prompts:
+            titles = data_service.load_titles(visible_to_user_id)
+        # A new row counts as existing only if the merge scope includes it.
+        remember = visible_to_user_id is None or visible_to_user_id == user_id
+
         added_count = 0
         for data in prompts:
-            if mode == ImportMode.MERGE and any(
-                prompt.get("data", {}).get("title") == data.get("title")
-                for prompt in data_service.load_prompts(visible_to_user_id).values()
-            ):
+            title = data.get("title")
+            if titles is not None and isinstance(title, str) and title in titles:
                 continue
             data_service.add_new_prompt(data, user_id)
             added_count += 1
+            if titles is not None and remember:
+                titles.add(data_service.stored_title(title))
         return added_count
 
     def _replace_prompts(

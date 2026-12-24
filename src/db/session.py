@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from src.db.config import db_settings
 from src.db.repositories.endpoint_metrics_repository import METRICS_WRITE
+from src.db.repositories.prompt_repository import CACHE_SPILL_OFF
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +133,12 @@ if db_settings.is_sqlite:
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
         logger.debug("SQLite PRAGMA foreign_keys enabled")
+
+    @event.listens_for(engine, "checkin")
+    def restore_cache_spill(dbapi_conn, connection_record):
+        """Undo the Replace import's cache setting before the next user."""
+        if connection_record.info.pop(CACHE_SPILL_OFF, False) and dbapi_conn:
+            dbapi_conn.execute("PRAGMA cache_spill=ON")
 
 
 # Create session factory

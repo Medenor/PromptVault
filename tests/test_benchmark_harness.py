@@ -6,6 +6,7 @@
 
 import asyncio
 import copy
+import json
 import time
 from pathlib import Path
 
@@ -22,7 +23,7 @@ from starlette.routing import Route
 from scripts.benchmark import api_scenarios, instrumentation, textgen
 from scripts.benchmark.cli import scenario_names
 from scripts.benchmark.cli import select as select_scenarios
-from scripts.benchmark.concurrency import open_loop
+from scripts.benchmark.concurrency import merge_payload, open_loop
 from scripts.benchmark.dataset import PROFILES, Dataset, import_payload
 from scripts.benchmark.instance import Instance
 from scripts.benchmark.metrics import (
@@ -63,6 +64,19 @@ def test_dataset_covers_the_access_mix(dataset):
     long = dataset.special["long_prompt"]
     assert long["versions"] == PROFILES["small"].long_versions
     assert any(textgen.RARE_TERM in row["prompt"] for row in dataset.tables["prompts"])
+
+
+def test_merge_file_repeats_library_titles_in_every_other_row(dataset):
+    payload, added = merge_payload(dataset, 10)
+    titles = [row["title"] for row in json.loads(payload)]
+    library = {
+        row["title"]
+        for row in dataset.tables["prompts"]
+        if row["item_type"] == "prompt" and row["trashed_days_ago"] is None
+    }
+
+    assert added == 5
+    assert [title in library for title in titles] == [False, True] * 5
 
 
 def test_percentiles_are_observed_values():
