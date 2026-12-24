@@ -223,7 +223,12 @@ export function updateBulkActionsUI(): void {
 
   // Update select all checkbox state
   const allCheckboxes = document.querySelectorAll<HTMLInputElement>('.prompt-checkbox');
-  const allChecked = allCheckboxes.length > 0 && selectedPromptIds.size === allCheckboxes.length;
+  // The selection can hold rows of an earlier query, so compare the rows shown.
+  const allChecked =
+    allCheckboxes.length > 0 &&
+    Array.from(allCheckboxes).every((checkbox) =>
+      selectedPromptIds.has(parseInt(checkbox.dataset.promptId || '', 10))
+    );
   if (selectAllCheckbox) {
     selectAllCheckbox.checked = allChecked;
   }

@@ -118,6 +118,36 @@ const FLOWS = {
       return end - start;
     },
   },
+  // A tag filter picked while the next page of the library is still on its way.
+  // Both clicks happen in one task, so that page cannot have arrived in between.
+  filters_ready: {
+    prepare: openLibrary,
+    act: async (page, profile) => {
+      const list = profile === 'mobile' ? '#tags-list-mobile' : '#tags-list';
+      const tag = `${list} li[data-tag]:not([data-tag="all"])`;
+      await page.locator(tag).first().waitFor({ state: 'attached', timeout: TIMEOUT });
+      const nextPage = page.waitForRequest(
+        (request) => new URL(request.url()).searchParams.get('page') === '2',
+        { timeout: TIMEOUT }
+      );
+      const start = await page.evaluate((selector) => {
+        for (const item of document.querySelectorAll('#prompts-list .row-link')) {
+          item.dataset.benchStale = '1';
+        }
+        const started = performance.now();
+        document.getElementById('load-more-btn').click();
+        document.querySelector(selector).click();
+        return started;
+      }, tag);
+      await nextPage;
+      const end = await until(page, () =>
+        document.querySelector('#prompts-list .row-link:not([data-bench-stale])')
+          ? performance.now()
+          : null
+      );
+      return end - start;
+    },
+  },
   history: {
     prepare: async (page) => {
       await openLibrary(page);

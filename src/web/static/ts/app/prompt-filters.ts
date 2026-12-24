@@ -16,10 +16,11 @@ import {
   setCategoryColorMap,
   setTagColorMap,
 } from './colors';
+import { fetchManagedTags } from './managed-tags';
 import { hideElement, reportAppIssue, showElement } from './shared';
 import { syncRovingTabindexForList } from './keyboard-nav';
 import { currentLibraryView, viewBaseFilter } from './library-view';
-import type { CategoryItem, TagItem } from './types';
+import type { CategoryItem } from './types';
 
 /** How the library is ordered; "updated" is the server default. */
 export type SortOrder = 'updated' | 'created' | 'title';
@@ -170,7 +171,7 @@ export async function loadCategories(): Promise<void> {
 export async function loadTags(): Promise<void> {
   try {
     try {
-      const data = await apiGet<{ items: TagItem[] }>('/api/tags/manage');
+      const data = await fetchManagedTags();
       const normalized = normalizeTagItems(data.items || []);
       setTagColorMap(normalized);
       renderTags(normalized);

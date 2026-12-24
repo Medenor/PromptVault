@@ -596,13 +596,15 @@ async function initializeApp(): Promise<void> {
   // itself, and a rejected session redirects to login from either request.
   const access = checkAdminAccess();
   void loadPrompts();
+  // Asked for in the same task as the tag autocomplete's list, so both share
+  // one request.
+  void loadTags();
   await access;
 
   // The addressed prompt loads on its own, so a deep link works even when its
   // row is not in the first page of the list.
   if (!openAddressedEditor()) readInitialSelection();
   void loadCategories();
-  void loadTags();
 
   // "New" from another page arrives as /?new=prompt or /?new=skill (research R14).
   // Run the same handlers as the New menu items, then drop the parameter.

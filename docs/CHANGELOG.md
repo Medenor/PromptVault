@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Library stays responsive when you change the search, filters or sort order while more prompts are loading: a late page no longer adds rows while you are typing a new search, and replaced requests are cancelled. Loading more keeps the keyboard focus and the rows already shown, **Select all** reflects the rows on screen, and the tag list is downloaded once when the page opens (#358).
+
 - The first page of the Library appears sooner, above all on slow connections: the page is read with a fixed number of database queries, carries less data, no longer waits for the account lookup, and the app logo and built scripts and styles are much smaller to download (#357).
 
 - PostgreSQL restores no longer freeze the server behind an active import or another request. If the database is busy, the restore preserves application data and records a failure in the backup audit log (#386).

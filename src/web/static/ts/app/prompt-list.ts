@@ -32,7 +32,7 @@ import {
   endPromptEditorSession,
   hasUnsavedPromptChanges,
 } from './prompt-editor-guard';
-import { createListRow, findRowLink, markOpenRow } from './list-row';
+import { createListRow, findRowLink, markOpenRow, rowElements, syncRowTabindex } from './list-row';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import {
   getSelection,
@@ -82,7 +82,8 @@ export function updateLoadMoreControl(): void {
   const editor = document.getElementById('prompt-editor');
   const listVisible = !editor || editor.classList.contains('hidden');
   toggleElement(loadMoreContainer, listVisible && paginationState.hasNext);
-  loadMoreBtn.disabled = paginationState.isLoadingMore;
+  // Not `disabled`: that would take the keyboard focus away from the button.
+  loadMoreBtn.setAttribute('aria-disabled', String(paginationState.isLoadingMore));
   loadMoreBtn.textContent = paginationState.isLoadingMore
     ? t('messages.loading')
     : t('actions.loadMore');
@@ -151,6 +152,8 @@ interface AppliedQuery {
   filters: AppliedFilters;
   pageSize: PageSize;
   mode: 'browse' | 'search';
+  /** Cancels this query's requests once a newer query replaces it. */
+  abort: AbortController;
 }
 
 let appliedQuery: AppliedQuery | null = null;
@@ -176,6 +179,14 @@ function setListBusy(busy: boolean): void {
   promptsList.style.pointerEvents = busy ? 'none' : '';
 }
 
+/**
+ * True once a response no longer answers what the user asks for: a newer query
+ * was applied, or new search text was typed and its debounced query is due.
+ */
+function isObsolete(query: AppliedQuery, token: number): boolean {
+  return token !== requestToken || query.filters.searchTerm !== currentFilters().searchTerm;
+}
+
 /** Announce the number of items in the view's polite live region (views.resultCount). */
 function announceResultCount(count: number): void {
   const region = document.getElementById('library-result-count');
@@ -199,8 +210,14 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
   const filters = currentFilters();
   const narrowed = hasActiveFilters(filters) || filters.caseSensitive || filters.partial;
   const mode = !options.forceBrowse && narrowed ? 'search' : 'browse';
-  const query: AppliedQuery = { filters, pageSize: paginationState.pageSize, mode };
+  const query: AppliedQuery = {
+    filters,
+    pageSize: paginationState.pageSize,
+    mode,
+    abort: new AbortController(),
+  };
   const token = ++requestToken;
+  appliedQuery?.abort.abort();
   appliedQuery = query;
   paginationState = createInitialPaginationState(filters, query.pageSize);
   syncFiltersToolbar(filters);
@@ -208,8 +225,10 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
   updateLoadMoreControl();
 
   try {
-    const data = await apiGet<PromptListResponse>(queryUrl(query, 1));
-    if (token !== requestToken || filters.searchTerm !== currentFilters().searchTerm) return false;
+    const data = await apiGet<PromptListResponse>(queryUrl(query, 1), {
+      signal: query.abort.signal,
+    });
+    if (isObsolete(query, token)) return false;
 
     paginationState.hasNext = data.has_next;
     paginationState.totalCount = data.total_count;
@@ -227,7 +246,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
       hideElement(document.getElementById('search-results-info'));
     }
   } catch (error) {
-    if (token !== requestToken || filters.searchTerm !== currentFilters().searchTerm) return false;
+    if (isObsolete(query, token)) return false;
     setListBusy(false);
     if (mode === 'search') {
       reportAppIssue('searchPrompts', error, { filters });
@@ -282,34 +301,46 @@ export function initLoadErrorRetry(): void {
 
 export async function loadMorePrompts(): Promise<void> {
   const query = appliedQuery;
-  if (!query || !canLoadMore(paginationState)) {
+  const token = requestToken;
+  if (!query || !canLoadMore(paginationState) || isObsolete(query, token)) {
     return;
   }
 
-  const token = requestToken;
   const state = paginationState;
+  const button = document.getElementById('load-more-btn');
+  const buttonHadFocus = button !== null && document.activeElement === button;
   state.isLoadingMore = true;
   setLoadMoreError(false);
   updateLoadMoreControl();
 
   try {
     const nextPage = state.currentPage + 1;
-    const data = await apiGet<PromptListResponse>(queryUrl(query, nextPage));
-    if (token !== requestToken) return;
+    const data = await apiGet<PromptListResponse>(queryUrl(query, nextPage), {
+      signal: query.abort.signal,
+    });
+    if (isObsolete(query, token)) return;
 
     state.currentPage = nextPage;
     state.hasNext = data.has_next;
     state.totalCount = data.total_count ?? state.totalCount;
     promptCache = mergePrompts(promptCache, data.prompts || {}, 'append');
-    orderedPromptIds = [
-      ...new Set([...orderedPromptIds, ...(data.ordered_ids ?? Object.keys(data.prompts || {}))]),
-    ];
-    renderPrompts(promptCache, orderedPromptIds);
+    const shown = new Set(orderedPromptIds);
+    const added = (data.ordered_ids ?? Object.keys(data.prompts || {})).filter(
+      (id) => !shown.has(id)
+    );
+    orderedPromptIds = [...orderedPromptIds, ...added];
+    appendRows(added);
+    // The last page hides the button: carry its focus on to the new rows.
+    if (buttonHadFocus && !state.hasNext && document.activeElement === button) {
+      const container = document.getElementById('prompts-list');
+      const first = added[0];
+      if (container && first) findRowLink(container, first)?.focus();
+    }
     // Only on success: a failed page must not retry in a loop while the control
     // stays on screen. The button and a re-entry into view retry instead.
     rearmLoadMoreObserver();
   } catch (error) {
-    if (token !== requestToken) return;
+    if (isObsolete(query, token)) return;
     reportAppIssue('loadMorePrompts', error);
     setLoadMoreError(true);
   } finally {
@@ -590,6 +621,31 @@ export function renderPrompts(
   markOpenRow(container, getSelection());
   initializePromptsListKeyboardNavigation(container);
   restoreFocus();
+  updateBulkActionsUI();
+  listRenderedCallback?.(false);
+}
+
+/**
+ * Add a further page under the rows already shown. Rebuilding those would cost
+ * more with every page and drop the focus held inside them.
+ */
+function appendRows(ids: string[]): void {
+  const container = document.getElementById('prompts-list');
+  if (!container?.querySelector('.prompt-item')) {
+    renderPrompts(promptCache, orderedPromptIds);
+    return;
+  }
+  const tabStop = rowElements(container).find((link) => link.tabIndex === 0);
+  for (const id of ids) {
+    const prompt = promptCache[id];
+    if (prompt) container.appendChild(buildRow(id, prompt));
+  }
+  updateCountStatus(Object.keys(promptCache).length);
+  applyPromptColorStyles();
+  markOpenRow(container, getSelection());
+  // Marking the open row would move the tab stop to it; keep it where it was.
+  syncRowTabindex(container, tabStop);
+  updateBulkActionsUI();
   listRenderedCallback?.(false);
 }
 
