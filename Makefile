@@ -18,7 +18,7 @@
 # Load .env (if present) so recipes inherit local secrets/config without
 # requiring developers to manually export them before running make.
 # ------------------------------------------------------------------------------
-ifeq (,$(filter e2e,$(MAKECMDGOALS)))
+ifeq (,$(filter e2e benchmark,$(MAKECMDGOALS)))
 ifneq (,$(wildcard .env))
 include .env
 export
@@ -61,7 +61,7 @@ COMPOSE          := docker compose
         test test-backend test-postgres test-frontend e2e \
         lint lint-backend lint-frontend lint-fix check-file-sizes \
         build build-frontend build-image \
-        gallery \
+        gallery benchmark \
         release-prepare release-prepare-dry-run release release-dry-run \
         docs
 
@@ -181,6 +181,9 @@ e2e: check-deps ## Run disposable browser journeys (E2E_ARGS passes Playwright o
 
 gallery: check-deps ## Regenerate the README screenshots in docs/images/gallery (GALLERY_ARGS e.g. '--only main_page')
 	@$(PYTHON) scripts/refresh_gallery.py $(GALLERY_ARGS)
+
+benchmark: check-deps ## Benchmark a disposable instance (BENCH_ARGS e.g. '--engine sqlite --scenario api')
+	@$(PYTHON) -m scripts.benchmark $(BENCH_ARGS)
 
 test-backend: ## Run backend test suite with coverage (python3 -m pytest)
 	$(BACKEND_TEST_CMD)

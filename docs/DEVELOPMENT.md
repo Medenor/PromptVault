@@ -94,6 +94,14 @@ Override ports: `BACKEND_PORT=9000 make dev` or `FRONTEND_PORT=3000 make dev`.
 
 `make gallery` builds the frontend, starts a fresh app on port 18771 with its own database, JWT keys and data directory, then captures every screenshot the README uses. It never touches `data/`, `data-dev/` or the Docker stack, and it replaces the gallery files only if every capture succeeded. Run `python3 scripts/refresh_gallery.py --list` to see the screenshot names. To add or change a shot, edit the `SHOTS` list in `scripts/capture_gallery.mjs`.
 
+### Performance benchmark
+
+| Target      | Description                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `benchmark` | Benchmark a disposable instance on a synthetic library. `BENCH_ARGS='--engine sqlite --scenario api'` narrows the run. No `.env`. |
+
+See [PERFORMANCE.md](PERFORMANCE.md) for what it measures and how to compare a branch.
+
 ### Releasing
 
 A release has two steps. Neither one touches the production `docker-compose.yml` stack.

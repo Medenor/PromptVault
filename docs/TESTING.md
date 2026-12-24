@@ -791,3 +791,9 @@ spec needs different discovery, browser setup, or CI execution.
 Run the affected specs through `make e2e` and record the coverage and result in
 the PR. If existing coverage or lower-level tests are sufficient, record that
 decision in the PR.
+
+## Performance benchmark
+
+`make benchmark` measures latency, query counts and memory on a disposable instance; it is
+not part of `make test`. See [PERFORMANCE.md](PERFORMANCE.md). The harness itself is tested
+by `tests/test_benchmark_harness.py`, including a small SQLite run.
