@@ -7,12 +7,15 @@ from queue import Queue
 from threading import Event
 from time import monotonic, sleep
 
+import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import sessionmaker
 
 from src.db.models import Prompt, Tag
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.version_repository import VersionRepository
+from src.services.prompt_data_service_db import PromptDataService
 
 
 def test_overlapping_edits_keep_prompt_tags_and_main_history_consistent(postgres_db):
@@ -124,3 +127,27 @@ def test_overlapping_edits_keep_prompt_tags_and_main_history_consistent(postgres
         assert {
             branch.branch_name: branch.current_version_id for branch in saved.branches
         } == {"main": second_id}
+
+
+def test_timeline_page_loads_only_summary_columns(postgres_db):
+    prompt = Prompt(title="History", prompt="Body 1")
+    postgres_db.add(prompt)
+    postgres_db.flush()
+    repository = VersionRepository(postgres_db)
+    for number in range(1, 4):
+        prompt.prompt = f"Body {number}"
+        repository.append_main_version(prompt, "owner", f"Edit {number}")
+    postgres_db.commit()
+    prompt_id = prompt.id
+    postgres_db.expunge_all()
+
+    assert repository.get_version_count(prompt_id) == 3
+    page = repository.get_version_summaries(prompt_id, 2, offset=1)
+
+    assert [version.version_number for version in page] == [2, 1]
+    assert [PromptDataService.version_summary(v)["message"] for v in page] == [
+        "Edit 2",
+        "Edit 1",
+    ]
+    with pytest.raises(InvalidRequestError):
+        _ = page[0].prompt

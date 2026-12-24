@@ -15,15 +15,18 @@ changing anything).
 
 import hashlib
 import os
+import shutil
 from contextlib import contextmanager
 
 import pytest
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from src.db.base import Base
 from src.db.models import Backup, Prompt
 from src.db.models.backup_audit_log import AuditLogEntry
+from src.services.backup_audit_service import BackupAuditService
 from src.services.backup_service_db import BackupService
 from src.services.exceptions import BackupError
 
@@ -31,15 +34,28 @@ PASSPHRASE = "correct horse battery"
 
 
 @pytest.fixture
-def real_db(temp_data_dir, monkeypatch):
-    """A BackupService whose every database access hits one on-disk SQLite file."""
+def real_db(temp_data_dir, monkeypatch, request):
+    """A BackupService whose database access and dump strategy share one database."""
     from src.db import config as config_module
 
-    db_url = f"sqlite:///{os.path.join(temp_data_dir, 'real.db')}"
+    postgres = getattr(request, "param", "sqlite") == "postgres"
+    if postgres:
+        db_url = os.environ.get("TEST_DATABASE_URL") or os.environ.get(
+            "DATABASE_URL", ""
+        )
+        if not db_url.startswith("postgresql") or not all(
+            shutil.which(tool) for tool in ("pg_dump", "psql")
+        ):
+            pytest.skip("needs a PostgreSQL test URL plus pg_dump and psql")
+        assert "test" in (make_url(db_url).database or "")
+    else:
+        db_url = f"sqlite:///{os.path.join(temp_data_dir, 'real.db')}"
     monkeypatch.setattr(config_module.db_settings, "DATABASE_URL", db_url)
 
     def new_engine():
-        engine = create_engine(db_url)
+        engine = create_engine(config_module.db_settings.sqlalchemy_url)
+        if postgres:
+            return engine
 
         @event.listens_for(engine, "connect")
         def _foreign_keys(dbapi_conn, _record):
@@ -77,7 +93,13 @@ def real_db(temp_data_dir, monkeypatch):
 
     service = BackupService(temp_data_dir)
     service.session = session_scope  # type: ignore[attr-defined]
-    return service
+    yield service
+    if postgres:
+        cleanup_engine = new_engine()
+        try:
+            Base.metadata.drop_all(cleanup_engine)
+        finally:
+            cleanup_engine.dispose()
 
 
 def _seed(service):
@@ -123,6 +145,89 @@ def _pre_restore_ids(service):
 
 
 class TestFullRestoreKeepsItsRecords:
+    @pytest.mark.parametrize("real_db", ["sqlite", "postgres"], indirect=True)
+    def test_restore_keeps_existing_audit_history_without_duplicates(self, real_db):
+        _seed(real_db)
+        real_db.create_backup("first", created_by="former-user")
+        source = real_db.create_backup("source", created_by="alice")
+        later = real_db.create_backup("later", created_by="former-user")
+        assert real_db.delete_backup(later)
+        BackupAuditService().log(
+            "backup.verify",
+            "failure",
+            performed_by="former-user",
+            detail={"backup_id": later, "error": "checksum mismatch"},
+        )
+        before = {
+            entry["id"]: entry for entry in BackupAuditService().get_log()["entries"]
+        }
+        assert any(
+            entry["operation"] == "backup.delete"
+            and entry["detail"] == {"backup_id": later}
+            for entry in before.values()
+        )
+
+        assert real_db.restore_backup(source, created_by="alice") is True
+
+        entries = BackupAuditService().get_log()["entries"]
+        after = {entry["id"]: entry for entry in entries}
+        assert len(entries) == len(before) + 2
+        assert {entry_id: after[entry_id] for entry_id in before} == before
+        assert _audit(real_db, "backup.restore") == [("success", source, None)]
+
+    def test_restore_snapshot_without_an_audit_table(self, real_db):
+        _seed(real_db)
+        with real_db.session() as session:
+            AuditLogEntry.__table__.drop(session.connection())
+        source = real_db.create_backup("legacy")
+        with real_db.session() as session:
+            AuditLogEntry.__table__.create(session.connection())
+        BackupAuditService().log("backup.verify", "success", backup_id=source)
+
+        assert real_db.restore_backup(source) is True
+
+        assert _audit(real_db, "backup.verify") == [("success", source, None)]
+        assert _audit(real_db, "backup.restore") == [("success", source, None)]
+
+    def test_audit_merge_error_reports_that_the_database_was_restored(
+        self, real_db, monkeypatch, caplog
+    ):
+        _seed(real_db)
+        source = real_db.create_backup("source")
+        _mutate(real_db)
+
+        def fail_merge(self, rows):
+            raise RuntimeError("could not write history")
+
+        monkeypatch.setattr(BackupAuditService, "restore_rows", fail_merge)
+        with pytest.raises(BackupError, match="The database was restored, but"):
+            real_db.restore_backup(source)
+
+        assert _titles(real_db) == {1: "Alpha", 2: "Beta"}
+        ((outcome, backup_id, detail),) = _audit(real_db, "backup.restore")
+        assert (outcome, backup_id) == ("success", source)
+        assert detail["pre_restore_backup_id"] in _pre_restore_ids(real_db)
+        assert "backup audit history could not be preserved" in caplog.text
+
+    def test_audit_capture_error_aborts_before_replacing_the_database(
+        self, real_db, monkeypatch, caplog
+    ):
+        _seed(real_db)
+        source = real_db.create_backup("source")
+        _mutate(real_db)
+
+        def fail_capture(self):
+            raise RuntimeError("could not read history")
+
+        monkeypatch.setattr(BackupAuditService, "capture_rows", fail_capture)
+        with pytest.raises(BackupError, match="restore aborted"):
+            real_db.restore_backup(source)
+
+        assert _titles(real_db) == {1: "Mutated", 2: "Beta", 3: "Gamma"}
+        ((outcome, backup_id, _),) = _audit(real_db, "backup.restore")
+        assert (outcome, backup_id) == ("failure", source)
+        assert "Could not capture backup audit history" in caplog.text
+
     """#197"""
 
     def test_backup_rows_and_audit_entry_survive_a_full_restore(self, real_db):
@@ -188,6 +293,10 @@ class TestFullRestoreKeepsItsRecords:
         # The restored database has no row for it, so the ID goes in the detail.
         assert _audit(real_db, "backup.restore") == [
             ("success", None, {"backup_id": backup_id})
+        ]
+        assert _audit(real_db, "backup.create") == [
+            ("success", None, None),
+            ("success", None, None),
         ]
 
 
