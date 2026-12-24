@@ -669,6 +669,9 @@ HIDDEN_ITEMS = {
     ("get", "/api/skills/{skill_id}/download"),
     ("get", "/api/skills/{skill_id}/files/content"),
     ("get", "/api/skills/{skill_id}/files/raw"),
+    ("get", "/api/skills/{skill_id}/files"),
+    ("get", "/api/skills/{skill_id}/instructions"),
+    ("get", "/api/skills/{skill_id}/skill-md"),
 }
 
 QUERIES = {

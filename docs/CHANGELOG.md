@@ -10,10 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Organize now lets you remove a category or tag color and restore it with Undo (#354).
+- `GET /api/skills/{id}/instructions`, `/api/skills/{id}/skill-md` and `/api/skills/{id}/files` return the parts of a skill separately. `GET /api/skills/{id}` is unchanged (#360).
 
 ### Fixed
 
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
+
+- Skill instructions appear sooner for large skills: the file list, and a `SKILL.md` over 64 KB, load after them, and `SKILL.md` is downloaded once. **Copy SKILL.md** still works on the first click; a browser that cannot copy text which is still loading keeps the button off until it arrives. Skill reads no longer block other requests while the Markdown renders (#360).
 
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
 - Startup warns when `DB_ECHO=true` in production and explains how to turn off SQL statement logging (#353).

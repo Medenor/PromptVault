@@ -56,6 +56,9 @@ suites and builds, and check the load averages recorded in the report. Each scen
 records the 1-minute load average before and after it; the Markdown shows the higher one as
 `load1_max`. Rerun a scenario whose load is out of line with the others.
 
+The `api.skill_instructions_*`, `api.skill_files_large` and `api.skill_md_long` scenarios
+measure what the reading pane requests. A checkout without those endpoints skips them.
+
 ## Comparing a branch
 
 Use the harness of one checkout against the code of another, so only the application
@@ -137,12 +140,15 @@ windows; `idle_rss_mb` is the median just before the first one.
 Playwright Chromium, desktop (1440×900) and mobile (Pixel 7, CPU 4x slower, 150 ms latency,
 1,600 kbit/s down, 750 kbit/s up, set through the Chrome DevTools Protocol).
 
-| Step      | Timed from                     | Until                                                                                              |
-| --------- | ------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `library` | navigation start               | the first list row exists                                                                          |
-| `search`  | typing the broad term          | the search response has arrived and the list has its new rows (includes the 300 ms input debounce) |
-| `history` | click on the History tab       | the first version entry exists                                                                     |
-| `skill`   | click on the large skill's row | its instructions have text                                                                         |
+| Step              | Timed from                     | Until                                                                                              |
+| ----------------- | ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `library`         | navigation start               | the first list row exists                                                                          |
+| `search`          | typing the broad term          | the search response has arrived and the list has its new rows (includes the 300 ms input debounce) |
+| `history`         | click on the History tab       | the first version entry exists                                                                     |
+| `skill`           | click on the large skill's row | its instructions have text                                                                         |
+| `skill_long`      | click on the long skill's row  | its instructions have text                                                                         |
+| `skill_copy`      | click on the large skill's row | the clipboard holds `SKILL.md`; Copy is clicked as soon as it can be                               |
+| `skill_long_copy` | click on the long skill's row  | as `skill_copy`                                                                                    |
 
 "Cold" is a new browser context for every sample. "Repeat" reuses one context after an
 unmeasured pass, so the HTTP cache is warm. DevTools network emulation does not reach

@@ -21,6 +21,7 @@ import {
   readEditorAddress,
   replacePromptAddress,
 } from './library-selection';
+import { canDeferCopy, writePendingText } from './clipboard';
 import { itemPermissions } from './list-row';
 import { clearPromptFormErrors, showPromptErrorSummary, showPromptFieldError } from './prompt-form';
 import {
@@ -299,6 +300,36 @@ export async function copyPromptWithVersion(
 /** Copy text for a prompt, with the usual success and failure feedback. */
 export function copyPromptText(text: string, id: PromptId): void {
   copyTextToClipboard(text, id);
+}
+
+/**
+ * Copy text that is still being fetched (a large SKILL.md). Call from the
+ * click itself; see `./clipboard`.
+ */
+export function copyPendingText(pending: Promise<string>, id: PromptId): void {
+  const copyWhenHere = (): void => {
+    pending.then(
+      (text) => copyTextToClipboard(text, id),
+      (error: unknown) => {
+        reportAppIssue('copyPendingText', error, { promptId: id }, 'warning');
+        showCopyFeedback(id, 'messages.copyFailed');
+      }
+    );
+  };
+  const label = document.querySelector<HTMLElement>(`.copy-btn[data-id="${id}"] [data-copy-label]`);
+  if (label) label.textContent = t('messages.loading');
+
+  if (!canDeferCopy()) {
+    copyWhenHere();
+    return;
+  }
+  writePendingText(pending).then(
+    () => showCopyFeedback(id, 'messages.copied'),
+    (error: unknown) => {
+      reportAppIssue('clipboardWrite', error, { strategy: 'ClipboardItem' }, 'warning');
+      copyWhenHere();
+    }
+  );
 }
 
 function copyTextToClipboard(textToCopy: string, id: PromptId): void {

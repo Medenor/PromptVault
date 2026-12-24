@@ -43,7 +43,7 @@ vi.mock('../shared', async (importOriginal) => ({
 import { APIRequestError } from '@/utils/api';
 import { substitutePlaceholders } from '@/utils/placeholders';
 import type { PromptResponse, SkillSummary } from '@/types';
-import type { SkillDetail } from '@/skills/skill-api';
+import type { SkillDetail, SkillInstructions } from '@/skills/skill-api';
 import {
   activateByEnter,
   clearSelection,
@@ -653,7 +653,7 @@ function skillDetail(overrides: Partial<SkillDetail> = {}): SkillDetail {
 function serveSkill(summary: SkillSummary, detail: SkillDetail): void {
   apiGet.mockImplementation((url: string) => {
     if (url === `/api/prompts/${summary.id}`) return Promise.resolve(summary);
-    if (url === `/api/skills/${summary.id}`) return Promise.resolve(detail);
+    if (url === `/api/skills/${summary.id}/instructions`) return Promise.resolve(detail);
     if (url.startsWith(`/api/skills/${summary.id}/files/content`)) {
       return Promise.resolve({
         path: 'SKILL.md',
@@ -681,7 +681,7 @@ describe('skills in the pane (#155)', () => {
   it('loads the skill detail and shows it, not a dialog', async () => {
     await openSkill();
     expect(getPaneState()).toBe('skill');
-    expect(apiGet.mock.calls.map((call) => call[0])).toContain('/api/skills/7');
+    expect(apiGet.mock.calls.map((call) => call[0])).toContain('/api/skills/7/instructions');
     expect(find('.pane-title').textContent).toBe('PDF report builder');
     expect(find('.skill-instructions h1').textContent).toBe('Build');
     expect(pane().querySelector('[role="tree"]')).not.toBeNull();
@@ -772,6 +772,216 @@ describe('skills in the pane (#155)', () => {
     const title = find('.pane-title');
     await refreshPane();
     expect(find('.pane-title')).toBe(title);
+  });
+});
+
+describe('a skill whose parts arrive after its instructions (#360)', () => {
+  const RAW = '---\nname: pdf-report\n---\n# Build\n';
+  const FILES = [{ path: 'SKILL.md', size: 40, is_text: true, sha256: 'a' }];
+
+  interface Pending<T> {
+    promise: Promise<T>;
+    resolve: (value: T) => void;
+    reject: (error: unknown) => void;
+    signal: AbortSignal | undefined;
+  }
+
+  let requests: Array<{ url: string; pending: Pending<unknown> }>;
+
+  /** The list item and the instructions answer at once; the rest on demand. */
+  function serveParts(overrides: Partial<SkillInstructions> = {}): void {
+    requests = [];
+    apiGet.mockImplementation((url: string, options?: { signal?: AbortSignal }) => {
+      const id = Number(url.split('/')[3]);
+      if (url.startsWith('/api/prompts/')) return Promise.resolve(skillSummary({ id }));
+      if (url.endsWith('/instructions')) {
+        const { files: _files, ...rest } = skillDetail({ id, title: `Skill ${id}` });
+        return Promise.resolve({ ...rest, skill_md: null, ...overrides });
+      }
+      const pending = { signal: options?.signal } as Pending<unknown>;
+      pending.promise = new Promise((resolve, reject) => {
+        pending.resolve = resolve;
+        pending.reject = reject;
+      });
+      requests.push({ url, pending });
+      return pending.promise;
+    });
+  }
+
+  const requested = (suffix: string): Array<Pending<unknown>> =>
+    requests.filter((r) => r.url.endsWith(suffix)).map((r) => r.pending);
+
+  async function select(id = 7): Promise<void> {
+    selectByPointer(String(id));
+    await flush();
+    await flush();
+  }
+
+  /** A clipboard that accepts a pending value, recording what it ends up with. */
+  function deferringClipboard(): { written: string[] } {
+    const written: string[] = [];
+    vi.stubGlobal(
+      'ClipboardItem',
+      class {
+        constructor(readonly items: Record<string, Promise<Blob>>) {}
+      }
+    );
+    Object.assign(navigator, {
+      clipboard: {
+        writeText: vi.fn(() => Promise.resolve()),
+        write: vi.fn(async ([item]: Array<{ items: Record<string, Promise<Blob>> }>) => {
+          const blob = await item!.items['text/plain']!;
+          const text = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.readAsText(blob);
+          });
+          written.push(text);
+        }),
+      },
+    });
+    return { written };
+  }
+
+  const settle = async (): Promise<void> => {
+    for (let i = 0; i < 4; i += 1) await flush();
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows the instructions while the file list and SKILL.md are loading', async () => {
+    deferringClipboard();
+    serveParts();
+    await select();
+    expect(find('.skill-instructions h1').textContent).toBe('Build');
+    expect(find('.pane-facts').textContent).toContain('skills.detail.files');
+    expect(find('.skill-files-loading').getAttribute('role')).toBe('status');
+    expect(pane().querySelector('[role="tree"]')).toBeNull();
+    expect(find<HTMLButtonElement>('.skill-copy-btn').disabled).toBe(false);
+
+    requested('/files')[0]!.resolve({ files: FILES });
+    requested('/skill-md')[0]!.resolve({ skill_md: RAW });
+    await settle();
+    expect(pane().querySelector('[role="tree"]')).not.toBeNull();
+    expect(find('.viewer-text').textContent).toBe(RAW);
+    // One download of SKILL.md serves Copy and the viewer.
+    expect(requested('/skill-md')).toHaveLength(1);
+    expect(requests.some((r) => r.url.includes('/files/content'))).toBe(false);
+  });
+
+  it('copies the exact text on a click made before it has arrived', async () => {
+    const { written } = deferringClipboard();
+    serveParts();
+    await select();
+    find<HTMLButtonElement>('.skill-copy-btn').click();
+    // Called during the click, as Safari requires.
+    expect(navigator.clipboard.write).toHaveBeenCalledTimes(1);
+    expect(find('.skill-copy-btn').textContent).toBe('messages.loading');
+
+    requested('/skill-md')[0]!.resolve({ skill_md: RAW });
+    await settle();
+    expect(written).toEqual([RAW]);
+    expect(find('.skill-copy-btn').textContent).toBe('messages.copied');
+  });
+
+  it('copies at once when the text came with the instructions', async () => {
+    serveParts({ skill_md: RAW });
+    await select();
+    find<HTMLButtonElement>('.skill-copy-btn').click();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(RAW);
+    expect(requested('/skill-md')).toHaveLength(0);
+  });
+
+  it('keeps Copy off until the text is here when the clipboard cannot wait', async () => {
+    serveParts();
+    await select();
+    const copy = find<HTMLButtonElement>('.skill-copy-btn');
+    expect(copy.disabled).toBe(true);
+    requested('/skill-md')[0]!.resolve({ skill_md: RAW });
+    await settle();
+    expect(copy.disabled).toBe(false);
+    copy.click();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(RAW);
+  });
+
+  it('asks again on Copy after the fetch ahead of it failed', async () => {
+    const { written } = deferringClipboard();
+    serveParts();
+    await select();
+    requested('/skill-md')[0]!.reject(new TypeError('offline'));
+    await settle();
+    find<HTMLButtonElement>('.skill-copy-btn').click();
+    requested('/skill-md')[1]!.resolve({ skill_md: RAW });
+    await settle();
+    expect(written).toEqual([RAW]);
+  });
+
+  it('reports a copy whose text cannot be fetched', async () => {
+    deferringClipboard();
+    serveParts();
+    await select();
+    find<HTMLButtonElement>('.skill-copy-btn').click();
+    requested('/skill-md')[0]!.reject(new TypeError('offline'));
+    await settle();
+    expect(find('.skill-copy-btn').textContent).toBe('messages.copyFailed');
+  });
+
+  it('offers a retry when the file list fails, and keeps the focus', async () => {
+    deferringClipboard();
+    serveParts();
+    await select();
+    requested('/files')[0]!.reject(new TypeError('offline'));
+    await settle();
+    expect(find('.skill-files-error [role="alert"]').textContent).toBe('skills.tree.error');
+    const retry = find<HTMLButtonElement>('.skill-files-error button');
+    retry.focus();
+    retry.click();
+    expect(document.activeElement).toBe(find('.skill-files-loading'));
+    requested('/files')[1]!.resolve({ files: FILES });
+    await settle();
+    expect(document.activeElement).toBe(find('[role="treeitem"]'));
+  });
+
+  it('cancels the old requests and never shows their tree on another skill', async () => {
+    deferringClipboard();
+    serveParts();
+    await select(7);
+    await select(8);
+    const [oldFiles, newFiles] = requested('/files');
+    expect(oldFiles!.signal?.aborted).toBe(true);
+    expect(requested('/skill-md')[0]!.signal?.aborted).toBe(true);
+    expect(newFiles!.signal?.aborted).toBe(false);
+
+    oldFiles!.resolve({ files: [{ ...FILES[0]!, path: 'old.txt' }] });
+    await settle();
+    expect(pane().querySelector('[role="tree"]')).toBeNull();
+    newFiles!.resolve({ files: FILES });
+    await settle();
+    expect(pane().querySelector('[data-path="old.txt"]')).toBeNull();
+    expect(pane().querySelector('[data-path="SKILL.md"]')).not.toBeNull();
+  });
+
+  it('still fetches the text for a copy after the skill has left the screen', async () => {
+    const { written } = deferringClipboard();
+    serveParts();
+    await select(7);
+    find<HTMLButtonElement>('.skill-copy-btn').click();
+    await select(8);
+    const first = requested('/skill-md')[0]!;
+    expect(first.signal?.aborted).toBe(false);
+    first.resolve({ skill_md: RAW });
+    await settle();
+    expect(written).toEqual([RAW]);
+  });
+
+  it('leaves the skill alone on a refresh when only the deferred parts differ', async () => {
+    serveParts({ skill_md: RAW });
+    await select();
+    const title = find('.pane-title');
+    await refreshPane();
+    expect(find('.pane-title')).toBe(title);
+    expect(requested('/files')).toHaveLength(1);
+    expect(requested('/files')[0]!.signal?.aborted).toBe(false);
   });
 });
 

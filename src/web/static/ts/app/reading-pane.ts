@@ -19,9 +19,15 @@ import { APIRequestError, apiGet } from '@/utils/api';
 import { createSharingPanel } from '@/components/sharing-panel';
 import { t } from '@/utils/i18n';
 import { substitutePlaceholders } from '@/utils/placeholders';
-import { getSkill, isSkillItem, updateSkill, type SkillDetail } from '@/skills/skill-api';
+import {
+  getSkillInstructions,
+  isSkillItem,
+  updateSkill,
+  type SkillInstructions,
+} from '@/skills/skill-api';
 import { openSkillEditForm } from '@/skills/skill-detail';
 import { openSkillReplaceDialog } from '@/skills/skill-import';
+import { createSkillResources, type SkillResources } from '@/skills/skill-resources';
 import { showNotification } from '@/utils/notifications';
 import {
   announceSelection,
@@ -56,7 +62,7 @@ import {
   type PromptDisplay,
 } from './prompt-display';
 import { createSkillView, type SkillViewHandlers } from './skill-pane-view';
-import { copyPromptText } from './prompt-crud';
+import { copyPendingText, copyPromptText } from './prompt-crud';
 import { promptCache, removeListItem, updateListItem } from './prompt-list';
 import { reportAppIssue } from './shared';
 import { createHistoryView } from './versions';
@@ -74,6 +80,10 @@ let settleTimer: ReturnType<typeof setTimeout> | null = null;
 let currentItem: ItemResponse | null = null;
 let showingSharing = false;
 let historyController: AbortController | null = null;
+/** The late-arriving parts of the skill on screen, cancelled when it leaves. */
+let shownResources: SkillResources | null = null;
+/** Kept per detail, so drawing the same skill again asks for nothing twice. */
+const loadedResources = new WeakMap<SkillInstructions, SkillResources>();
 let onHistoryRestored: (() => void) | undefined;
 let onSkillChanged: (() => void) | undefined;
 
@@ -130,7 +140,13 @@ function backOptions(): { viewTitle: string; onBack: () => void } {
 }
 
 /** Replace the pane content, keeping focus on the equivalent control. */
-function show(state: PaneState, content: HTMLElement | null): void {
+function show(
+  state: PaneState,
+  content: HTMLElement | null,
+  resources: SkillResources | null = null
+): void {
+  if (shownResources !== resources) shownResources?.cancel();
+  shownResources = resources;
   historyController?.abort();
   historyController = null;
   paneState = state;
@@ -233,16 +249,24 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
   };
 }
 
-function skillChanged(updated: SkillDetail): void {
+function skillChanged(updated: SkillInstructions): void {
   if (currentItem && String(currentItem.id) === String(updated.id)) showSkill(updated);
   onSkillChanged?.();
 }
 
-function skillHandlers(skill: SkillDetail): SkillViewHandlers {
+function skillHandlers(skill: SkillInstructions, resources: SkillResources): SkillViewHandlers {
   const id = String(skill.id);
   return {
     onBack: goBack,
-    onCopy: () => copyPromptText(skill.skill_md, id),
+    onCopy: () => {
+      const text = resources.text();
+      if (text !== null) {
+        copyPromptText(text, id);
+        return;
+      }
+      resources.keepText();
+      copyPendingText(resources.loadText(), id);
+    },
     onToggleFavorite: () => {
       const previous = Boolean(skill.favorite);
       const apply = (favorite: boolean): void => {
@@ -350,9 +374,15 @@ function showPrompt(prompt: PromptResponse): void {
   if (!secondaryView && display === 'rendered' && renderedHtml === null) rendered.request(prompt);
 }
 
-function showSkill(skill: SkillDetail): void {
+function showSkill(skill: SkillInstructions): void {
   currentItem = skill;
-  show('skill', createSkillView(skill, viewTitle(), skillHandlers(skill)));
+  let resources = loadedResources.get(skill);
+  if (!resources) {
+    resources = createSkillResources(skill);
+    loadedResources.set(skill, resources);
+  }
+  const view = createSkillView(skill, viewTitle(), skillHandlers(skill, resources), resources);
+  show('skill', view, resources);
 }
 
 function cancelPending(): number {
@@ -367,15 +397,15 @@ function cancelPending(): number {
  * The selected item; for a skill, its detail with the instructions and files.
  * The Skills view lists only skills, so a prompt there is not found.
  */
-async function fetchItem(ref: string): Promise<PromptResponse | SkillDetail | null> {
+async function fetchItem(ref: string): Promise<PromptResponse | SkillInstructions | null> {
   controller = new AbortController();
   const { signal } = controller;
   const item = await apiGet<ItemResponse>(`/api/prompts/${ref}`, { signal });
   if (!isSkillItem(item)) return getSelection().view === 'skills' ? null : item;
-  return getSkill(item.id, { signal });
+  return getSkillInstructions(item.id, { signal });
 }
 
-function showItem(item: PromptResponse | SkillDetail): void {
+function showItem(item: PromptResponse | SkillInstructions): void {
   if (isSkillItem(item)) showSkill(item);
   else showPrompt(item);
 }
@@ -431,6 +461,16 @@ export function handleItemGone(id: string): void {
   showNotFound();
 }
 
+/**
+ * What tells whether an item changed. A skill returned by an edit carries the
+ * parts a reload leaves out; `updated_at` already covers them.
+ */
+function comparable(item: unknown): string {
+  return JSON.stringify(item, (key, value: unknown) =>
+    key === 'skill_md' || key === 'files' ? undefined : value
+  );
+}
+
 /** Reload the selected item after an action that may have changed it. */
 export async function refreshPane(): Promise<void> {
   const { ref } = getSelection();
@@ -440,7 +480,7 @@ export async function refreshPane(): Promise<void> {
     const item = await fetchItem(ref);
     if (token !== paneToken) return;
     // An unchanged item keeps its DOM, so focus and scroll are left alone.
-    if (currentItem && JSON.stringify(item) === JSON.stringify(currentItem)) return;
+    if (currentItem && comparable(item) === comparable(currentItem)) return;
     if (item === null) showNotFound();
     else showItem(item);
   } catch (error) {
@@ -571,7 +611,7 @@ function onPaneKeydown(event: KeyboardEvent): void {
 function redraw(): void {
   if (paneState === 'ready' && currentItem && !isSkillItem(currentItem)) showPrompt(currentItem);
   else if (paneState === 'skill' && currentItem && isSkillItem(currentItem))
-    showSkill(currentItem as SkillDetail);
+    showSkill(currentItem as SkillInstructions);
   else if (paneState === 'nothing-selected') showNothingSelected();
   else if (paneState === 'not-found') showNotFound();
   else if (paneState === 'offline-not-found') showNotFound(true);

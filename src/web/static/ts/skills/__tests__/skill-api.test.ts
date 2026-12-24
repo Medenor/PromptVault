@@ -32,6 +32,9 @@ import {
   downloadSkillUrl,
   getSkill,
   getSkillFileContent,
+  getSkillFiles,
+  getSkillInstructions,
+  getSkillMd,
   importSkill,
   isSkillItem,
   replaceSkillArchive,
@@ -81,6 +84,22 @@ describe('importSkill', () => {
 });
 
 describe('endpoint helpers', () => {
+  it('reads the parts of a skill', async () => {
+    const signal = new AbortController().signal;
+    apiGetMock
+      .mockResolvedValueOnce({ id: 7 })
+      .mockResolvedValueOnce({ skill_md: '# raw' })
+      .mockResolvedValueOnce({ files: [] });
+    expect(await getSkillInstructions(7, { signal })).toEqual({ id: 7 });
+    expect(await getSkillMd(7, { signal })).toBe('# raw');
+    expect(await getSkillFiles(7)).toEqual([]);
+    expect(apiGetMock.mock.calls).toEqual([
+      ['/api/skills/7/instructions', { signal }],
+      ['/api/skills/7/skill-md', { signal }],
+      ['/api/skills/7/files', undefined],
+    ]);
+  });
+
   it('reads detail and file content', async () => {
     apiGetMock.mockResolvedValue({});
     await getSkill(7);

@@ -31,6 +31,15 @@ export interface SkillFileEntry {
   sha256: string;
 }
 
+/**
+ * What is needed to read a skill. `skill_md` is null when the text is large,
+ * and `files` is absent until requested. A full `SkillDetail` also fits.
+ */
+export interface SkillInstructions extends Omit<SkillDetail, 'skill_md' | 'files'> {
+  skill_md: string | null;
+  files?: SkillFileEntry[];
+}
+
 /** A skill with its sanitised instructions and file list. */
 export interface SkillDetail extends SkillSummary {
   note: string;
@@ -131,6 +140,27 @@ export function importSkill(
 /** Metadata, sanitised instructions and the file list of one skill. */
 export function getSkill(id: number, options?: { signal?: AbortSignal }): Promise<SkillDetail> {
   return apiGet<SkillDetail>(`/api/skills/${id}`, options);
+}
+
+/** The lighter first request of the reading pane: no file list. */
+export function getSkillInstructions(
+  id: number,
+  options?: { signal?: AbortSignal }
+): Promise<SkillInstructions> {
+  return apiGet<SkillInstructions>(`/api/skills/${id}/instructions`, options);
+}
+
+/** The raw SKILL.md text, frontmatter included. */
+export async function getSkillMd(id: number, options?: { signal?: AbortSignal }): Promise<string> {
+  return (await apiGet<{ skill_md: string }>(`/api/skills/${id}/skill-md`, options)).skill_md;
+}
+
+/** The file list of one skill (no content). */
+export async function getSkillFiles(
+  id: number,
+  options?: { signal?: AbortSignal }
+): Promise<SkillFileEntry[]> {
+  return (await apiGet<{ files: SkillFileEntry[] }>(`/api/skills/${id}/files`, options)).files;
 }
 
 /** Text preview of one stored file. */

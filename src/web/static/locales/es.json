@@ -1027,6 +1027,8 @@
       "managing": "Gestionar"
     },
     "tree": {
+      "loading": "Cargando archivos…",
+      "error": "No se pudo cargar la lista de archivos.",
       "label": "Ficheros del skill",
       "folder": "Carpeta",
       "file": "Fichero"
