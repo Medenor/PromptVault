@@ -15,9 +15,10 @@ import {
   setTagColorMap,
   applyPromptColorStyles,
 } from './colors';
+import { fetchManagedTags } from './managed-tags';
 import { showElement, hideElement, reportAppIssue, MAX_TAGS } from './shared';
 import { showPromptFieldError, clearPromptFieldError } from './prompt-form';
-import type { TagInfo, TagItem } from './types';
+import type { TagInfo } from './types';
 
 let selectedTags: string[] = [];
 let availableTags: TagInfo[] = [];
@@ -208,7 +209,7 @@ export async function handleSuggestTags(): Promise<void> {
 export async function loadAvailableTags(): Promise<void> {
   try {
     try {
-      const data = await apiGet<{ items: TagItem[] }>('/api/tags/manage');
+      const data = await fetchManagedTags();
       availableTags = normalizeTagItems(data.items || []);
       setTagColorMap(availableTags);
       applyPromptColorStyles();

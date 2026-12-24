@@ -16,6 +16,7 @@ from .sampler import RssSampler
 FLOWS = (
     "library",
     "search",
+    "filters_ready",
     "history",
     "skill",
     "skill_long",
