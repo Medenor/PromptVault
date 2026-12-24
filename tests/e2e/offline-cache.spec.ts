@@ -159,6 +159,49 @@ test.describe('Prompt addresses offline', () => {
   });
 });
 
+// #357: the list carries the text of short prompts only.
+test.describe('Listed prompts offline', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test('a short prompt never opened is readable; a long one says it is unavailable', async ({
+    page,
+    context,
+  }) => {
+    const suffix = Date.now();
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const create = async (title: string, prompt: string): Promise<number> => {
+      const response = await page.request.post('/api/prompts', { multipart: { title, prompt } });
+      expect(response.ok()).toBeTruthy();
+      return ((await response.json()) as { prompt_id: number }).prompt_id;
+    };
+    const long = await create(`Offline long ${suffix}`, 'long text '.repeat(300));
+    const short = await create(`Offline short ${suffix}`, `short text ${suffix}`);
+
+    await page.waitForFunction(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg?.active) return false;
+      return (await caches.match('/')) !== undefined;
+    });
+    // A controlled reload, so that the list response is cached.
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator(`#prompts-list [data-id="${long}"]`)).toBeVisible();
+
+    await context.setOffline(true);
+    await page.locator(`#prompts-list [data-id="${short}"] .row-link`).click();
+    await expect(page.locator('#reading-pane')).toContainText(`short text ${suffix}`);
+
+    await page.locator(`#prompts-list [data-id="${long}"] .row-link`).click();
+    await expect(page.locator('#reading-pane')).toHaveAttribute(
+      'data-pane-state',
+      'offline-not-found'
+    );
+
+    await context.setOffline(false);
+    await page.request.delete(`/api/prompts/${long}`);
+    await page.request.delete(`/api/prompts/${short}`);
+  });
+});
+
 // Spec 012 (T047): shell links to pages that need a connection (FR-018, FR-012).
 test.describe('Online-only shell links offline and online (spec 012)', () => {
   // The Settings menu is a desktop control; the mobile projects would show the drawer instead.

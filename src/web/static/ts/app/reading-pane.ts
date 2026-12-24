@@ -13,7 +13,7 @@
  * dropped, so the pane always shows the latest selection (FR-014).
  */
 
-import type { ItemResponse, PromptResponse } from '@/types';
+import type { ItemResponse, ListItem, PromptResponse } from '@/types';
 import type { PaneState, SelectionChange, SelectionState } from '@/types/library-selection';
 import { APIRequestError, apiGet } from '@/utils/api';
 import { createSharingPanel } from '@/components/sharing-panel';
@@ -437,10 +437,18 @@ async function load(selection: SelectionState): Promise<void> {
   }
 }
 
+/**
+ * Whether the list sent this prompt's text (it leaves long ones out). The pane
+ * reads no `note`, the other field a list row lacks.
+ */
+function hasText(item: ListItem): item is PromptResponse {
+  return !isSkillItem(item) && item.prompt !== undefined;
+}
+
 /** Offline, a prompt listed from the cache can still be read and copied. */
 function showUnreachable(ref: string): void {
   const cached = promptCache[ref];
-  if (cached && !isSkillItem(cached)) showPrompt(cached);
+  if (cached && hasText(cached)) showPrompt(cached);
   else if (!navigator.onLine) showNotFound(true);
   else showLoadError();
 }

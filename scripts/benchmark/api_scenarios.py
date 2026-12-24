@@ -39,6 +39,7 @@ def scenarios(special: dict) -> list[ApiScenario]:
     """Every API scenario for a seeded dataset."""
     both = {
         "library_page1": "/api/prompts",
+        "library_page1_list_view": "/api/prompts?view=list",
         "library_page2": "/api/prompts?page=2",
         "library_sort_title": "/api/prompts?sort=title",
         "library_sort_created": "/api/prompts?sort=created",
@@ -47,6 +48,7 @@ def scenarios(special: dict) -> list[ApiScenario]:
         "search_broad_partial": _search(textgen.BROAD_PARTIAL, partial="true"),
         "search_broad_case": _search(textgen.BROAD_CASED, case_sensitive="true"),
         "search_broad_page2": _search(textgen.BROAD_TERM, page="2"),
+        "search_broad_list_view": _search(textgen.BROAD_TERM, view="list"),
         "search_rare": _search(textgen.RARE_TERM),
     }
     result = [

@@ -2,13 +2,13 @@
 
 ## Prompt Management
 
-- `GET /api/prompts` — List all items, paginated: `?page=` (1-indexed, default 1) and `?limit=` (default 50, max 100; values above 100 are clamped). The response carries `prompts`, `page`, `limit`, `total_pages`, `total_count`, `has_next` and `has_previous`. `?item_type=all|prompt|skill` (default `all`); `?sort=updated|created|title` (default `updated`; `created` is newest first, `title` is A–Z); every item carries `item_type`. A skill item is a `SkillSummary` and has no `prompt` body
+- `GET /api/prompts` — List all items, paginated: `?page=` (1-indexed, default 1) and `?limit=` (default 50, max 100; values above 100 are clamped). The response carries `prompts`, `page`, `limit`, `total_pages`, `total_count`, `has_next` and `has_previous`. `?item_type=all|prompt|skill` (default `all`); `?sort=updated|created|title` (default `updated`; `created` is newest first, `title` is A–Z); every item carries `item_type`. A skill item is a `SkillSummary` and has no `prompt` body. `?view=full|list` (default `full`): `list` omits `note` from prompt items, and omits `prompt` when it is longer than 2,000 characters; the web app uses it and reads the whole item from `GET /api/prompts/{id}`
 - `POST /api/prompts` — Create new prompt
 - `GET /api/prompts/{id}` — Get specific prompt (requires `read` access: owner, admin, any grantee, or a `legacy_public` prompt; 404 if invisible)
 - `GET /api/prompts/{id}/rendered` — `{"html": ...}`: the prompt text rendered from Markdown with the skill-instructions sanitiser, for the pane's Rendered view (same access as `GET /api/prompts/{id}`; 409 `ITEM_IS_SKILL` for a visible skill)
 - `PUT /api/prompts/{id}` — Update prompt, creates new version (requires `edit` access — owner, admin, or an edit-grantee; `favorite` and `legacy_public: true` are rejected for non-owners)
 - `DELETE /api/prompts/{id}` — Delete prompt (owner/admin only)
-- `GET /api/prompts/search` — Search with filters (default scope: owned ∪ shared-with-me ∪ legacy-public; `?filter=shared-with-me` narrows to explicit grants only; admins see all; `?item_type=` as above; `?sort=` as above, which replaces relevance order when given; a skill matches on its `SKILL.md` text only; whole words by default, `?partial=true` for substrings, `?case_sensitive=true` to match case in either mode)
+- `GET /api/prompts/search` — Search with filters (default scope: owned ∪ shared-with-me ∪ legacy-public; `?filter=shared-with-me` narrows to explicit grants only; admins see all; `?item_type=` as above; `?sort=` as above, which replaces relevance order when given; `?view=` as above; a skill matches on its `SKILL.md` text only; whole words by default, `?partial=true` for substrings, `?case_sensitive=true` to match case in either mode)
 - `PUT /api/prompts/{id}/favorite` — Toggle favorite status (owner/admin only; `409 ITEM_IS_SKILL` for skills, which use `PATCH /api/skills/{id}`)
 
 ## Skills

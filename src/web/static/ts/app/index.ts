@@ -591,16 +591,16 @@ async function initializeApp(): Promise<void> {
     loadCategories,
   });
 
-  // CRITICAL: Check authentication BEFORE loading any data
-  // This prevents content flash before redirect
-  await checkAdminAccess();
+  // The first page of the list does not wait for the account lookup, which only
+  // reveals role-dependent controls. The server authorises the list request
+  // itself, and a rejected session redirects to login from either request.
+  const access = checkAdminAccess();
+  void loadPrompts();
+  await access;
 
-  // Only load data if authentication succeeded
-  // (if auth failed, checkAdminAccess redirects to login)
   // The addressed prompt loads on its own, so a deep link works even when its
   // row is not in the first page of the list.
   if (!openAddressedEditor()) readInitialSelection();
-  void loadPrompts();
   void loadCategories();
   void loadTags();
 
