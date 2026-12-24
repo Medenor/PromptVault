@@ -166,6 +166,15 @@ export interface SkillSummary {
 /** One entry of a mixed prompt/skill list. */
 export type ItemResponse = PromptResponse | SkillSummary;
 
+/** A prompt of a `view=list` page: no `note`, and no `prompt` when it is long. */
+export type PromptListItem = Omit<PromptResponse, 'prompt' | 'note'> & {
+  prompt?: string;
+  note?: string;
+};
+
+/** What a row of the library list is drawn from. */
+export type ListItem = PromptListItem | SkillSummary;
+
 /** Value of the list `item_type` filter. */
 export type ItemTypeFilter = 'all' | 'prompt' | 'skill';
 

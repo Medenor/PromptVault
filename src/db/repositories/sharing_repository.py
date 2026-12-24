@@ -141,6 +141,31 @@ class SharingRepository(BaseRepository[PromptShare]):
             .all()
         )
 
+    def permissions_for(self, prompt_ids: list[int], user_id: str) -> dict[int, str]:
+        """Get one user's grants on a page of prompts in a single query.
+
+        The bulk form of :meth:`permission_for`.
+
+        Args:
+            prompt_ids: Prompt ids
+            user_id: Grantee user id
+
+        Returns:
+            Permission ('read' or 'edit') by prompt id; ungranted ids are absent
+        """
+        if not prompt_ids:
+            return {}
+        return dict(
+            self.session.query(PromptShare.prompt_id, PromptShare.permission)
+            .join(PromptShare.prompt)
+            .filter(Prompt.trashed_at.is_(None))
+            .filter(
+                PromptShare.prompt_id.in_(prompt_ids),
+                PromptShare.grantee_user_id == user_id,
+            )
+            .all()
+        )
+
     def count_all(self, *, item_type: str | None = None) -> int:
         """Count sharing grants, optionally restricted to one item type."""
         query = (

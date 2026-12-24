@@ -20,7 +20,7 @@ from typing import NamedTuple
 from sqlalchemy import Float, Integer, String, bindparam, false, func, or_, select, text
 from sqlalchemy.exc import DBAPIError, OperationalError, ProgrammingError
 from sqlalchemy.ext.compiler import compiles
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.sql.expression import Join
 
 from src.db.models import (
@@ -115,6 +115,16 @@ class _LeftDrivenJoin(Join):
 def _compile_left_driven_join(element, compiler, **kw):
     # The left side is a table name, so the first JOIN is this one.
     return compiler.visit_join(element, **kw).replace(" JOIN ", " CROSS JOIN ", 1)
+
+
+def _list_relations() -> tuple:
+    """Loader options for what a list item shows, one query per relationship."""
+    return (
+        selectinload(Prompt.category),
+        selectinload(Prompt.tags),
+        selectinload(Prompt.user),
+        selectinload(Prompt.skill_package),
+    )
 
 
 class _FtsPage(NamedTuple):
@@ -654,12 +664,12 @@ class PromptRepository(BaseRepository[Prompt]):
             total += 1
         return _FtsPage(ids, {}, total)
 
-    def _load_in_order(self, ids: list[int]) -> list[Prompt]:
+    def _load_in_order(self, ids: list[int], options: tuple = ()) -> list[Prompt]:
         """Load the prompts for ``ids``, keeping the order of ``ids``."""
         found = {
             prompt.id: prompt
             for batch in batched(ids, _ID_BATCH_SIZE, strict=False)
-            for prompt in self.get_by_ids(list(batch))
+            for prompt in self.get_by_ids(list(batch), options=options)
         }
         return [found[prompt_id] for prompt_id in ids if prompt_id in found]
 
@@ -712,6 +722,7 @@ class PromptRepository(BaseRepository[Prompt]):
         with_total: bool,
         with_rows: bool = True,
         sort: str | None = None,
+        with_relations: bool = False,
     ) -> SearchPage:
         """Build one page (and optionally the total) from a single criteria set.
 
@@ -720,6 +731,7 @@ class PromptRepository(BaseRepository[Prompt]):
         """
         if sort is not None:
             ranked = False
+        options = _list_relations() if with_relations else ()
         offset = min(offset, _MAX_SQL_OFFSET)
 
         if query and not partial:
@@ -745,7 +757,7 @@ class PromptRepository(BaseRepository[Prompt]):
                 return SearchPage(
                     [
                         (prompt, found.snippets.get(prompt.id))
-                        for prompt in self._load_in_order(found.ids)
+                        for prompt in self._load_in_order(found.ids, options)
                     ],
                     found.total,
                 )
@@ -764,7 +776,7 @@ class PromptRepository(BaseRepository[Prompt]):
         if not with_rows:
             return SearchPage([], total)
         # Order must come before limit/offset
-        q = q.order_by(*self._sort_clauses(sort))
+        q = q.order_by(*self._sort_clauses(sort)).options(*options)
         q = q.offset(offset)
         if limit:
             q = q.limit(limit)
@@ -785,13 +797,15 @@ class PromptRepository(BaseRepository[Prompt]):
         item_type: str | None = None,
         partial: bool = False,
         sort: str | None = None,
+        with_relations: bool = False,
     ) -> SearchPage:
         """Return one page of results and the total for the same criteria.
 
         Rows, snippets and total come from one criteria set and one
         full-text lookup/fallback decision, so they cannot disagree. Empty and
         out-of-range pages still report the real total. Arguments are those of
-        :meth:`search`.
+        :meth:`search`, plus ``with_relations``: also load each row's category,
+        tags, owner and skill package, in a fixed number of queries.
         """
         return self._search_page(
             query,
@@ -808,6 +822,7 @@ class PromptRepository(BaseRepository[Prompt]):
             partial,
             with_total=True,
             sort=sort,
+            with_relations=with_relations,
         )
 
     def search(
@@ -1075,16 +1090,18 @@ class PromptRepository(BaseRepository[Prompt]):
         self.session.add(branch)
         return branch
 
-    def get_by_ids(self, prompt_ids: list[int]) -> list[Prompt]:
+    def get_by_ids(self, prompt_ids: list[int], *, options: tuple = ()) -> list[Prompt]:
         """Get multiple prompts by ID.
 
         Args:
             prompt_ids: List of prompt IDs
+            options: Loader options for relationships the caller will read
 
         Returns:
             List of found prompts (may be fewer than requested IDs)
         """
-        return self.active_query().filter(Prompt.id.in_(prompt_ids)).all()
+        query = self.active_query().options(*options)
+        return query.filter(Prompt.id.in_(prompt_ids)).all()
 
     def bulk_update_tags(
         self,
