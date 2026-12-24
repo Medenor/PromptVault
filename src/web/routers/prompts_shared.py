@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 100
+# Longest prompt text a ``view=list`` page carries. Below it a listed prompt can
+# still be read offline; the longest ones are what makes a page heavy.
+LIST_VIEW_BODY_LIMIT = 2000
 
 
 def _parse_semver(v: str) -> tuple:
@@ -34,8 +37,23 @@ def _parse_semver(v: str) -> tuple:
 _PERMISSION_RANK = {"read": 0, "edit": 1, "owner": 2}
 
 
+def _grant_on(
+    prompt: Prompt, user: User, session: Session, grants: dict[int, str] | None
+) -> str | None:
+    """The user's explicit grant, from ``grants`` when the page preloaded them."""
+    if grants is not None:
+        return grants.get(prompt.id)
+
+    from src.db.repositories.sharing_repository import SharingRepository
+
+    return SharingRepository(session).permission_for(prompt.id, user.id)
+
+
 def effective_permission(
-    prompt: Prompt, user: User | None, session: Session
+    prompt: Prompt,
+    user: User | None,
+    session: Session,
+    grants: dict[int, str] | None = None,
 ) -> str | None:
     """Resolve a user's effective permission level on a prompt.
 
@@ -52,6 +70,8 @@ def effective_permission(
         prompt: Prompt being accessed
         user: Acting user (None only valid when auth is disabled)
         session: Database session, used to look up any share grant
+        grants: This user's grants by prompt id, if already loaded for every
+            prompt being checked (see SharingRepository.permissions_for)
 
     Returns:
         'owner', 'edit', 'read', or None
@@ -65,9 +85,7 @@ def effective_permission(
     if prompt.user_id == user.id:
         return "owner"
 
-    from src.db.repositories.sharing_repository import SharingRepository
-
-    grant = SharingRepository(session).permission_for(prompt.id, user.id)
+    grant = _grant_on(prompt, user, session, grants)
     if grant:
         return grant
 
@@ -246,6 +264,8 @@ def _prompt_to_dict(
     session: Session | None = None,
     include_owner: bool = False,
     share_count: int | None = None,
+    grants: dict[int, str] | None = None,
+    list_view: bool = False,
 ) -> dict:
     """Convert a Prompt row (prompt or skill) to a dictionary for API responses.
 
@@ -265,6 +285,9 @@ def _prompt_to_dict(
         session: Database session, for grant lookups (optional)
         include_owner: Include the owner's display name for detail views.
         share_count: Precomputed count for paginated responses.
+        grants: Precomputed viewer grants for paginated responses.
+        list_view: Leave out ``note``, and ``prompt`` when it is longer than
+            LIST_VIEW_BODY_LIMIT.
 
     Returns:
         dict: Item data formatted for API response
@@ -298,14 +321,17 @@ def _prompt_to_dict(
             }
         )
     else:
-        result["prompt"] = prompt.prompt
-        result["note"] = prompt.note or ""
+        if not list_view:
+            result["prompt"] = prompt.prompt
+            result["note"] = prompt.note or ""
+        elif len(prompt.prompt) <= LIST_VIEW_BODY_LIMIT:
+            result["prompt"] = prompt.prompt
         result["semantic_version"] = prompt.semantic_version
 
     if session is not None:
         result["legacy_public"] = bool(prompt.legacy_public)
-        result["permission"] = effective_permission(prompt, viewer, session)
-        result["shared"] = _has_explicit_grant(prompt, viewer, session)
+        result["permission"] = effective_permission(prompt, viewer, session, grants)
+        result["shared"] = _has_explicit_grant(prompt, viewer, session, grants)
 
     if not is_skill and session is not None and auth_settings.auth_enabled:
         if share_count is None:
@@ -324,7 +350,12 @@ def _prompt_to_dict(
     return result
 
 
-def _has_explicit_grant(prompt: Prompt, viewer: User | None, session: Session) -> bool:
+def _has_explicit_grant(
+    prompt: Prompt,
+    viewer: User | None,
+    session: Session,
+    grants: dict[int, str] | None = None,
+) -> bool:
     """True only when an explicit PromptShare names this viewer.
 
     Never true for owner/admin access or legacy_public-only visibility —
@@ -334,9 +365,52 @@ def _has_explicit_grant(prompt: Prompt, viewer: User | None, session: Session) -
     if viewer is None or prompt.user_id == viewer.id:
         return False
 
+    return _grant_on(prompt, viewer, session, grants) is not None
+
+
+def serialize_page(
+    items: list[tuple[Prompt, str | None]],
+    viewer: User | None,
+    session: Session,
+    list_view: bool = False,
+) -> dict:
+    """Serialize one page of results with a fixed number of queries.
+
+    Args:
+        items: Page rows with their search snippet (or None), in order, loaded
+            with ``search_page(with_relations=True)``
+        viewer: The requesting user (None when signed out or auth is disabled)
+        session: Database session
+        list_view: See :func:`_prompt_to_dict`
+
+    Returns:
+        dict: Item data keyed by ID, in page order
+    """
     from src.db.repositories.sharing_repository import SharingRepository
 
-    return SharingRepository(session).permission_for(prompt.id, viewer.id) is not None
+    sharing = SharingRepository(session)
+    counts = sharing.count_by_prompt(
+        [prompt.id for prompt, _ in items if prompt.item_type != "skill"]
+    )
+    grants = (
+        sharing.permissions_for([prompt.id for prompt, _ in items], viewer.id)
+        if viewer is not None
+        else {}
+    )
+    page: dict = {}
+    for prompt, match_context in items:
+        item = _prompt_to_dict(
+            prompt,
+            viewer=viewer,
+            session=session,
+            share_count=counts.get(prompt.id, 0),
+            grants=grants,
+            list_view=list_view,
+        )
+        if match_context is not None:
+            item["match_context"] = match_context
+        page[str(prompt.id)] = item
+    return page
 
 
 def normalize_pagination(page: int, limit: int) -> tuple[int, int]:

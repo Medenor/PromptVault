@@ -11,14 +11,17 @@ search, filtering, and relationship management capabilities.
 import logging
 import sqlite3
 import unicodedata
+from collections.abc import Callable
 from datetime import UTC, datetime
 from itertools import batched
 from time import monotonic, sleep
 from typing import NamedTuple
 
-from sqlalchemy import false, func, or_, select, text
+from sqlalchemy import Float, Integer, String, bindparam, false, func, or_, select, text
 from sqlalchemy.exc import DBAPIError, OperationalError, ProgrammingError
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.sql.expression import Join
 
 from src.db.models import (
     Category,
@@ -27,6 +30,7 @@ from src.db.models import (
     PromptShare,
     PromptVersion,
     Tag,
+    prompt_tags,
 )
 from src.db.repositories.base import BaseRepository
 from src.db.search.fts import (
@@ -51,6 +55,12 @@ _LOCK_NOT_AVAILABLE = "55P03"
 # Set on a SQLite pool connection whose page cache may not spill; the engine
 # turns spilling back on when the connection returns to the pool.
 CACHE_SPILL_OFF = "promptvault_cache_spill_off"
+
+# Rows read at a time by the case-sensitive scan, and ids per IN (...) list.
+_SCAN_BATCH_SIZE = 500
+_ID_BATCH_SIZE = 500
+# Larger offsets overflow the drivers; they are past the end all the same.
+_MAX_SQL_OFFSET = 2**63 - 1
 
 # ``visible_to_user_id`` for a request with authentication on and no user: it
 # sees nothing. ``None`` already means "unscoped" (admin, authentication off).
@@ -82,17 +92,49 @@ def _fts_syntax_error_reason(exc: DBAPIError) -> str | None:
     return None
 
 
-class RankedMatch(NamedTuple):
-    """One FTS hit: relevance rank (lower = more relevant) and its snippet."""
-
-    rank: float
-    match_context: str | None
-
-
 class SearchPage(NamedTuple):
     """One page of search rows plus the total for the same criteria."""
 
     items: list[tuple[Prompt, str | None]]
+    total: int
+
+
+class _LeftDrivenJoin(Join):
+    """A join that SQLite must evaluate from its left side (``CROSS JOIN``).
+
+    SQLite cannot tell that a full-text hit set is small: it walks ``prompts``
+    and probes the hits, so a rare term costs as much as the library is large.
+    """
+
+    inherit_cache = True
+
+    def is_derived_from(self, fromclause) -> bool:
+        # Join's version asks the textual hit set, which raises; a later
+        # .join() (the category filter) calls this.
+        return fromclause is self or self.right.is_derived_from(fromclause)
+
+
+@compiles(_LeftDrivenJoin, "sqlite")
+def _compile_left_driven_join(element, compiler, **kw):
+    # The left side is a table name, so the first JOIN is this one.
+    return compiler.visit_join(element, **kw).replace(" JOIN ", " CROSS JOIN ", 1)
+
+
+def _list_relations() -> tuple:
+    """Loader options for what a list item shows, one query per relationship."""
+    return (
+        selectinload(Prompt.category),
+        selectinload(Prompt.tags),
+        selectinload(Prompt.user),
+        selectinload(Prompt.skill_package),
+    )
+
+
+class _FtsPage(NamedTuple):
+    """The ids, snippets and total of one full-text page, before ORM loading."""
+
+    ids: list[int]
+    snippets: dict[int, str]
     total: int
 
 
@@ -334,89 +376,118 @@ class PromptRepository(BaseRepository[Prompt]):
             )
         )
 
-    def _fts_matches(self, query: str) -> dict[int, RankedMatch] | None:
-        """Run the dialect-native FTS lookup for ``query``.
+    def _fts_matches(self, query: str):
+        """Build the dialect-native FTS hit set for ``query``.
 
-        Returns a mapping of prompt id -> (rank, match_context) covering every
-        row the FTS engine matches, or ``None`` when the query sanitizes to
-        empty or the underlying dialect isn't handled (caller falls back to
-        the substring path per FR-010/FR-011).
+        Returns a selectable of (id, rank) over every item the FTS engine
+        matches, to be joined with the visibility and filter criteria so the
+        database does the filtering, counting and paging. Lower rank means
+        more relevant. Returns ``None`` when the query sanitizes to empty or
+        the underlying dialect isn't handled (caller falls back to the
+        substring path per FR-010/FR-011).
 
-        Raises whatever the driver raises on a genuine FTS operational/parse
-        error; callers wrap this in try/except to implement the fallback
-        (FR-010).
+        Nothing is executed here: the engine rejects an unparseable query when
+        a statement using the selectable runs, so callers run that inside
+        :meth:`_guard_fts`.
         """
         safe_query = sanitize_fts_query(query)
         if safe_query is None:
             return None
 
         dialect = active_dialect(self.session)
-        matches: dict[int, RankedMatch] = {}
 
         if dialect == "sqlite":
-            match_expr = safe_query.to_fts5_match()
-            # Snippet from the "prompt" body column (index 1 of title,prompt,note).
-            snippet_col, start_sel, end_sel, ellipsis, tokens = fts5_snippet_args(1)
-            rows = self.session.execute(
-                text("""
-                    SELECT
-                        prompts_fts.rowid AS id,
-                        bm25(prompts_fts, :w_title, :w_prompt, :w_note) AS rank,
-                        snippet(prompts_fts, :snippet_col, :start_sel, :end_sel, :ellipsis, :tokens) AS snippet
-                    FROM prompts_fts
-                    JOIN prompts ON prompts.id = prompts_fts.rowid
-                    WHERE prompts_fts MATCH :match_expr AND prompts.trashed_at IS NULL
-                    """),
-                {
-                    "w_title": _RANK_WEIGHT_TITLE,
-                    "w_prompt": _RANK_WEIGHT_PROMPT,
-                    "w_note": _RANK_WEIGHT_NOTE,
-                    "snippet_col": snippet_col,
-                    "start_sel": start_sel,
-                    "end_sel": end_sel,
-                    "ellipsis": ellipsis,
-                    "tokens": tokens,
-                    "match_expr": match_expr,
-                },
+            statement = text("""
+                SELECT
+                    prompts_fts.rowid AS id,
+                    bm25(prompts_fts, :w_title, :w_prompt, :w_note) AS rank
+                FROM prompts_fts
+                WHERE prompts_fts MATCH :match_expr
+                """).bindparams(
+                w_title=_RANK_WEIGHT_TITLE,
+                w_prompt=_RANK_WEIGHT_PROMPT,
+                w_note=_RANK_WEIGHT_NOTE,
+                match_expr=safe_query.to_fts5_match(),
             )
-            for row in rows:
-                # snippet() always returns an excerpt of the body column even
-                # when the match was only in title/note; only surface it as
-                # match_context when it actually contains a highlighted hit.
-                snippet = (
-                    row.snippet if row.snippet and MATCH_START in row.snippet else None
-                )
-                matches[row.id] = RankedMatch(row.rank, snippet)
-            return matches
+            # MATERIALIZED: if SQLite flattens this into the outer query,
+            # bm25() is evaluated outside the FTS scan and fails.
+            return (
+                statement.columns(id=Integer, rank=Float)
+                .cte("fts_hits")
+                .prefix_with("MATERIALIZED")
+            )
 
         if dialect == "postgresql":
-            tsquery = safe_query.to_tsquery()
-            rows = self.session.execute(
-                text("""
-                    SELECT
-                        id,
-                        ts_rank(search_vector, to_tsquery('simple', :tsquery)) AS rank,
-                        ts_headline(
-                            'simple', prompt, to_tsquery('simple', :tsquery), :headline_opts
-                        ) AS snippet
-                    FROM prompts
-                    WHERE trashed_at IS NULL AND search_vector @@ to_tsquery('simple', :tsquery)
-                    """),
-                {"tsquery": tsquery, "headline_opts": ts_headline_options()},
-            )
-            for row in rows:
-                # ts_headline always returns an excerpt of the body column
-                # even when the match was only in title/note; only surface
-                # it when it actually contains a highlighted hit.
-                snippet = (
-                    row.snippet if row.snippet and MATCH_START in row.snippet else None
-                )
-                # ts_rank is higher-is-better; negate so both dialects sort
-                # ascending by "rank" (lower = more relevant) downstream.
-                matches[row.id] = RankedMatch(-row.rank, snippet)
-            return matches
+            # ts_rank is higher-is-better; negate so both dialects sort
+            # ascending by "rank". Not materialized, so PostgreSQL ranks only
+            # the rows that pass the outer filters.
+            statement = text("""
+                SELECT
+                    id,
+                    -ts_rank(search_vector, to_tsquery('simple', :tsquery)) AS rank
+                FROM prompts
+                WHERE search_vector @@ to_tsquery('simple', :tsquery)
+                """).bindparams(tsquery=safe_query.to_tsquery())
+            return statement.columns(id=Integer, rank=Float).subquery("fts_hits")
 
         return None
+
+    def _fts_snippets(self, query: str, ids: list[int]) -> dict[int, str]:
+        """Return the highlighted excerpt for each of ``ids`` that has one.
+
+        ``ids`` must already be filtered for visibility: this reads whatever it
+        is given.
+        """
+        safe_query = sanitize_fts_query(query)
+        if safe_query is None or not ids:
+            return {}
+
+        if active_dialect(self.session) == "sqlite":
+            # Snippet from the "prompt" body column (index 1 of title,prompt,note).
+            snippet_col, start_sel, end_sel, ellipsis, tokens = fts5_snippet_args(1)
+            statement = text("""
+                SELECT
+                    prompts_fts.rowid AS id,
+                    snippet(prompts_fts, :snippet_col, :start_sel, :end_sel, :ellipsis, :tokens) AS snippet
+                FROM prompts_fts
+                WHERE prompts_fts MATCH :match_expr AND prompts_fts.rowid IN :ids
+                """)
+            params = {
+                "snippet_col": snippet_col,
+                "start_sel": start_sel,
+                "end_sel": end_sel,
+                "ellipsis": ellipsis,
+                "tokens": tokens,
+                "match_expr": safe_query.to_fts5_match(),
+            }
+        else:
+            statement = text("""
+                SELECT
+                    id,
+                    ts_headline(
+                        'simple', prompt, to_tsquery('simple', :tsquery), :headline_opts
+                    ) AS snippet
+                FROM prompts
+                WHERE id IN :ids
+                """)
+            params = {
+                "tsquery": safe_query.to_tsquery(),
+                "headline_opts": ts_headline_options(),
+            }
+        lookup = statement.bindparams(bindparam("ids", expanding=True)).columns(
+            id=Integer, snippet=String
+        )
+
+        snippets: dict[int, str] = {}
+        for batch in batched(ids, _ID_BATCH_SIZE, strict=False):
+            rows = self.session.execute(lookup, {**params, "ids": list(batch)})
+            for row in rows:
+                # Both engines return an excerpt of the body column even when
+                # the match was only in title/note; only surface it as
+                # match_context when it actually contains a highlighted hit.
+                if row.snippet and MATCH_START in row.snippet:
+                    snippets[row.id] = row.snippet
+        return snippets
 
     def _apply_common_filters(
         self,
@@ -436,10 +507,17 @@ class PromptRepository(BaseRepository[Prompt]):
             q = q.filter(Prompt.item_type == item_type)
 
         if category:
-            q = q.join(Category).filter(Category.name == category)
+            q = q.join(Prompt.category).filter(Category.name == category)
 
-        if tags and len(tags) > 0:
-            q = q.join(Prompt.tags).filter(Tag.name.in_(tags)).distinct()
+        if tags:
+            # A subquery of ids rather than a join with DISTINCT: PostgreSQL
+            # rejects DISTINCT with ORDER BY expressions it does not select.
+            tagged = (
+                select(prompt_tags.c.prompt_id)
+                .join(Tag, Tag.id == prompt_tags.c.tag_id)
+                .where(Tag.name.in_(tags))
+            )
+            q = q.filter(Prompt.id.in_(tagged))
 
         if favorite is not None:
             q = q.filter(Prompt.favorite == favorite)
@@ -482,13 +560,13 @@ class PromptRepository(BaseRepository[Prompt]):
             or_(*(position(fold(column), fold(query)) > 0 for column in columns))
         )
 
-    def _resolve_fts(self, query: str) -> dict[int, RankedMatch] | None:
-        """Run native full-text matching once and decide on fallback.
+    def _guard_fts(self, lookup: Callable[[], _FtsPage | None]) -> _FtsPage | None:
+        """Run a native full-text lookup once and decide on fallback.
 
-        Returns the match map (possibly empty: a valid query nothing matches),
-        or ``None`` when the caller must use substring matching — the query
-        sanitized to empty, or the engine raised an operational/parse error
-        (FR-010/FR-011).
+        Returns the lookup's page (possibly empty: a valid query nothing
+        matches), or ``None`` when the caller must use substring matching — the
+        query sanitized to empty, or the engine raised an operational/parse
+        error (FR-010/FR-011).
 
         On PostgreSQL a failed statement aborts the surrounding transaction,
         so the lookup runs in a SAVEPOINT that is rolled back on error and the
@@ -497,8 +575,8 @@ class PromptRepository(BaseRepository[Prompt]):
         try:
             if active_dialect(self.session) == "postgresql":
                 with self.session.begin_nested():
-                    return self._fts_matches(query)
-            return self._fts_matches(query)
+                    return lookup()
+            return lookup()
         except (OperationalError, ProgrammingError) as exc:
             reason = _fts_syntax_error_reason(exc)
             if reason is not None:
@@ -514,6 +592,108 @@ class PromptRepository(BaseRepository[Prompt]):
                     exc_info=True,
                 )
             return None
+
+    def _full_text_page(
+        self,
+        query: str,
+        category: str | None,
+        tags: list[str] | None,
+        favorite: bool | None,
+        limit: int | None,
+        offset: int,
+        case_sensitive: bool,
+        visible_to_user_id: str | None,
+        shared_only: bool,
+        ranked: bool,
+        item_type: str | None,
+        with_total: bool,
+        with_rows: bool,
+        sort: str | None,
+    ) -> _FtsPage | None:
+        """Filter, count, order and slice the full-text hits in the database.
+
+        Returns ``None`` when there is no hit set to use (see
+        :meth:`_fts_matches`). Arguments are those of :meth:`_search_page`.
+        """
+        hits = self._fts_matches(query)
+        if hits is None:
+            return None
+
+        q = self.session.query(Prompt.id)
+        # A visibility scope reads each row, so let SQLite look up only the
+        # hits. Unscoped searches stay with the planner: its covering index on
+        # trashed_at spares reading every row of a broad search.
+        if visible_to_user_id is not None and active_dialect(self.session) == "sqlite":
+            q = q.select_from(
+                _LeftDrivenJoin(hits, Prompt.__table__, hits.c.id == Prompt.id)
+            )
+        else:
+            q = q.join(hits, hits.c.id == Prompt.id)
+        q = q.filter(Prompt.trashed_at.is_(None))
+        q = self._apply_common_filters(
+            q, category, tags, favorite, visible_to_user_id, shared_only, item_type
+        )
+        # Relevance, then id so OFFSET/LIMIT pagination is stable (FR-014).
+        order = (hits.c.rank, Prompt.id) if ranked else self._sort_clauses(sort)
+
+        if case_sensitive:
+            if with_rows:
+                q = q.order_by(*order)
+            return self._case_sensitive_page(
+                q, query, limit, offset, with_rows=with_rows
+            )
+
+        if not with_rows:
+            return _FtsPage([], {}, q.count())
+
+        page = q.order_by(*order)
+        if with_total:
+            # Counted by the same statement, so page and total cannot disagree.
+            page = page.add_columns(func.count().over().label("total"))
+        page = page.offset(offset)
+        if limit:
+            page = page.limit(limit)
+        rows = page.all()
+        ids = [row.id for row in rows]
+        total = 0
+        if with_total:
+            # A page past the end has no row to carry the total.
+            total = rows[0].total if rows else q.count() if offset else 0
+        # Snippets highlight hits in any case, so omit them when case matters.
+        snippets = self._fts_snippets(query, ids) if ranked else {}
+        return _FtsPage(ids, snippets, total)
+
+    def _case_sensitive_page(
+        self, q, query: str, limit: int | None, offset: int, *, with_rows: bool
+    ) -> _FtsPage:
+        """Narrow the ordered hits of ``q`` to those matching ``query``'s case.
+
+        The index ignores case, so every candidate's text is checked here. Only
+        the text columns are read, a batch at a time, and no ORM objects.
+        """
+        pattern = case_sensitive_word_pattern(query)
+        ids: list[int] = []
+        total = 0
+        candidates = q.add_columns(Prompt.title, Prompt.prompt, Prompt.note)
+        for row in candidates.yield_per(_SCAN_BATCH_SIZE):
+            if not pattern or not any(
+                pattern.search(unicodedata.normalize("NFC", value or ""))
+                for value in (row.title, row.prompt, row.note)
+            ):
+                continue
+            if with_rows and total >= offset and (not limit or len(ids) < limit):
+                ids.append(row.id)
+            total += 1
+        return _FtsPage(ids, {}, total)
+
+    def _load_in_order(self, ids: list[int], options: tuple = ()) -> list[Prompt]:
+        """Load the prompts for ``ids``, keeping the order of ``ids``."""
+        found = {
+            prompt.id: prompt
+            for batch in batched(ids, _ID_BATCH_SIZE, strict=False)
+            for prompt in self.get_by_ids(list(batch), options=options)
+        }
+        return [found[prompt_id] for prompt_id in ids if prompt_id in found]
 
     def _substring_query(
         self,
@@ -541,7 +721,11 @@ class PromptRepository(BaseRepository[Prompt]):
             return [Prompt.created_at.desc(), Prompt.id.desc()]
         if sort == "title":
             return [func.lower(Prompt.title), Prompt.id]
-        return [Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc()]
+        return [
+            Prompt.updated_at.desc().nullslast(),
+            Prompt.created_at.desc(),
+            Prompt.id.desc(),
+        ]
 
     def _search_page(
         self,
@@ -560,6 +744,7 @@ class PromptRepository(BaseRepository[Prompt]):
         with_total: bool,
         with_rows: bool = True,
         sort: str | None = None,
+        with_relations: bool = False,
     ) -> SearchPage:
         """Build one page (and optionally the total) from a single criteria set.
 
@@ -568,46 +753,36 @@ class PromptRepository(BaseRepository[Prompt]):
         """
         if sort is not None:
             ranked = False
-        matches = self._resolve_fts(query) if query and not partial else None
+        options = _list_relations() if with_relations else ()
+        offset = min(offset, _MAX_SQL_OFFSET)
 
-        if query and matches is not None:
-            if not matches:
-                return SearchPage([], 0)
-            q = self.active_query().filter(Prompt.id.in_(matches.keys()))
-            q = self._apply_common_filters(
-                q, category, tags, favorite, visible_to_user_id, shared_only, item_type
+        if query and not partial:
+            found = self._guard_fts(
+                lambda: self._full_text_page(
+                    query,
+                    category,
+                    tags,
+                    favorite,
+                    limit,
+                    offset,
+                    case_sensitive,
+                    visible_to_user_id,
+                    shared_only,
+                    ranked,
+                    item_type,
+                    with_total,
+                    with_rows,
+                    sort,
+                )
             )
-            if not ranked:
-                q = q.order_by(*self._sort_clauses(sort))
-            prompts = q.all()
-            if case_sensitive:
-                # The index ignores case, so narrow its hits here.
-                pattern = case_sensitive_word_pattern(query)
-                prompts = [
-                    p
-                    for p in prompts
-                    if pattern
-                    and any(
-                        pattern.search(unicodedata.normalize("NFC", value or ""))
-                        for value in (p.title, p.prompt, p.note)
-                    )
-                ]
-            if ranked:
-                # Deterministic order: relevance (lower rank = more relevant),
-                # then id so OFFSET/LIMIT pagination is stable (FR-014).
-                prompts.sort(key=lambda p: (matches[p.id].rank, p.id))
-            page = prompts[offset:]
-            if limit:
-                page = page[:limit]
-            # Snippets highlight hits in any case, so omit them when case matters.
-            with_snippet = ranked and not case_sensitive
-            return SearchPage(
-                [
-                    (p, matches[p.id].match_context if with_snippet else None)
-                    for p in page
-                ],
-                len(prompts),
-            )
+            if found is not None:
+                return SearchPage(
+                    [
+                        (prompt, found.snippets.get(prompt.id))
+                        for prompt in self._load_in_order(found.ids, options)
+                    ],
+                    found.total,
+                )
 
         q = self._substring_query(
             query,
@@ -623,7 +798,7 @@ class PromptRepository(BaseRepository[Prompt]):
         if not with_rows:
             return SearchPage([], total)
         # Order must come before limit/offset
-        q = q.order_by(*self._sort_clauses(sort))
+        q = q.order_by(*self._sort_clauses(sort)).options(*options)
         q = q.offset(offset)
         if limit:
             q = q.limit(limit)
@@ -644,13 +819,15 @@ class PromptRepository(BaseRepository[Prompt]):
         item_type: str | None = None,
         partial: bool = False,
         sort: str | None = None,
+        with_relations: bool = False,
     ) -> SearchPage:
         """Return one page of results and the total for the same criteria.
 
         Rows, snippets and total come from one criteria set and one
         full-text lookup/fallback decision, so they cannot disagree. Empty and
         out-of-range pages still report the real total. Arguments are those of
-        :meth:`search`.
+        :meth:`search`, plus ``with_relations``: also load each row's category,
+        tags, owner and skill package, in a fixed number of queries.
         """
         return self._search_page(
             query,
@@ -667,6 +844,7 @@ class PromptRepository(BaseRepository[Prompt]):
             partial,
             with_total=True,
             sort=sort,
+            with_relations=with_relations,
         )
 
     def search(
@@ -934,16 +1112,18 @@ class PromptRepository(BaseRepository[Prompt]):
         self.session.add(branch)
         return branch
 
-    def get_by_ids(self, prompt_ids: list[int]) -> list[Prompt]:
+    def get_by_ids(self, prompt_ids: list[int], *, options: tuple = ()) -> list[Prompt]:
         """Get multiple prompts by ID.
 
         Args:
             prompt_ids: List of prompt IDs
+            options: Loader options for relationships the caller will read
 
         Returns:
             List of found prompts (may be fewer than requested IDs)
         """
-        return self.active_query().filter(Prompt.id.in_(prompt_ids)).all()
+        query = self.active_query().options(*options)
+        return query.filter(Prompt.id.in_(prompt_ids)).all()
 
     def bulk_update_tags(
         self,

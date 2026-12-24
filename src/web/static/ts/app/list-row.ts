@@ -15,7 +15,7 @@
  * are user content and never parsed as HTML.
  */
 
-import type { ItemResponse, PromptResponse } from '@/types';
+import type { ListItem, PromptListItem, PromptResponse } from '@/types';
 import type { SelectionState } from '@/types/library-selection';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { attachSwipeReveal } from '@/gestures';
@@ -60,7 +60,7 @@ export function isWideLayout(): boolean {
  * What the viewer may do with an item. `permission` is absent in anonymous
  * mode, where everything is allowed (007-prompt-sharing).
  */
-export function itemPermissions(item: ItemResponse): { canEdit: boolean; isOwner: boolean } {
+export function itemPermissions(item: ListItem): { canEdit: boolean; isOwner: boolean } {
   const { permission } = item;
   const unrestricted = permission === undefined || permission === null;
   return {
@@ -181,7 +181,7 @@ export function createPill(
   return pill;
 }
 
-export function createVisibilityBadge(prompt: PromptResponse): HTMLSpanElement {
+export function createVisibilityBadge(prompt: PromptListItem): HTMLSpanElement {
   const count = prompt.share_count ?? 0;
   const badge = element(
     'span',
@@ -220,7 +220,7 @@ function createStar(): SVGSVGElement {
 }
 
 /** The two text lines of a row (plus the search snippet when there is one). */
-function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): void {
+function fillRowBody(body: HTMLElement, item: ListItem, titleId: string): void {
   const heading = element('span', 'flex items-center gap-2');
   const title = element('span', 'row-title truncate text-[0.9375rem] font-semibold', item.title);
   title.id = titleId;
@@ -293,7 +293,7 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   }
 }
 
-function createRowShell(item: ItemResponse): { row: HTMLLIElement; titleId: string } {
+function createRowShell(item: ListItem): { row: HTMLLIElement; titleId: string } {
   const id = String(item.id);
   const numericId = Number(item.id);
   const titleId = `prompt-title-${id}`;
@@ -327,7 +327,7 @@ function createRowShell(item: ItemResponse): { row: HTMLLIElement; titleId: stri
  * gated like the menu entries they stand for. Rows are never reused, so the
  * listeners go away with the node.
  */
-function attachRowSwipe(row: HTMLLIElement, prompt: PromptResponse): void {
+function attachRowSwipe(row: HTMLLIElement, prompt: PromptListItem): void {
   const { canEdit, isOwner } = itemPermissions(prompt);
   const id = String(prompt.id);
   attachSwipeReveal(row, {
@@ -340,11 +340,7 @@ function attachRowSwipe(row: HTMLLIElement, prompt: PromptResponse): void {
   });
 }
 
-export function createListRow(
-  item: ItemResponse,
-  view: LibraryView,
-  isOpen: boolean
-): HTMLLIElement {
+export function createListRow(item: ListItem, view: LibraryView, isOpen: boolean): HTMLLIElement {
   const { row, titleId } = createRowShell(item);
   const link = element('a', LINK_CLASS);
   link.href = buildAddress(view, String(item.id));

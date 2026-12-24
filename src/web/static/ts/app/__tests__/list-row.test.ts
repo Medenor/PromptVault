@@ -98,6 +98,13 @@ beforeEach(() => {
 });
 
 describe('row content', () => {
+  it('draws the same row for a list item without its text or note', () => {
+    const { prompt: _text, note: _note, ...listed } = prompt();
+    expect(createListRow(listed, 'library', false).outerHTML).toBe(
+      createListRow(prompt(), 'library', false).outerHTML
+    );
+  });
+
   it('shows title, category and tags but never the body', () => {
     const row = createListRow(prompt(), 'library', false);
     expect(row.querySelector('.row-title')?.textContent).toBe('A prompt');

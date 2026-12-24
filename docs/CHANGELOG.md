@@ -11,13 +11,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Organize now lets you remove a category or tag color and restore it with Undo (#354).
 
+- `GET /api/prompts` and `/api/prompts/search` accept `view=list` for a smaller page without notes or long prompt texts. The default responses are unchanged (#357).
+
+### Changed
+
+- While offline, the Library can still open a listed prompt you never opened only if its text is at most 2,000 characters. Longer prompts must have been opened once; otherwise they show as unavailable offline (#357).
+
 ### Fixed
+
+- The first page of the Library appears sooner, above all on slow connections: the page is read with a fixed number of database queries, carries less data, no longer waits for the account lookup, and the app logo and built scripts and styles are much smaller to download (#357).
 
 - PostgreSQL restores no longer freeze the server behind an active import or another request. If the database is busy, the restore preserves application data and records a failure in the backup audit log (#386).
 
 - Full restores preserve backup audit history, including entries created after the restored snapshot. A history preservation failure is reported separately from the restore outcome (#387).
 
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
+
+- Broad full-text searches show their first page much faster. The database now filters, counts, orders and pages the matches, and only the prompts on the requested page are loaded and highlighted (#356).
+
+- Sorting a tag-filtered search by title no longer fails on PostgreSQL (#356).
+
+- Prompts with the same update and creation times now keep one order across pages in the Library and in searches sorted by last update (#356).
 
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
 - The Library stays responsive while a manual backup runs. Backups, restores, deletion, compression and retention cleanup still run one at a time: a second request waits for the first, including scheduled backups and the backup made before a Replace import (#361).

@@ -17,19 +17,19 @@ from sqlalchemy.orm import Session
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
-from src.db.repositories.sharing_repository import SharingRepository
 from src.db.session import get_db
 from src.web.dependencies.auth import get_optional_api_user
 from src.web.routers.prompts_shared import (
     DEFAULT_PAGE_SIZE,
     _build_pagination_envelope,
-    _prompt_to_dict,
     normalize_pagination,
     prompt_visibility_scope,
+    serialize_page,
 )
 
 ItemTypeFilter = Literal["all", "prompt", "skill"]
 SortOrder = Literal["updated", "created", "title"]
+ItemView = Literal["full", "list"]
 
 
 def _item_type_arg(item_type: ItemTypeFilter) -> str | None:
@@ -76,6 +76,9 @@ router = APIRouter(
     - item_type: `all` (default), `prompt` or `skill`. Skill items omit the
       `prompt` body (see `SkillSummary`)
     - sort: `updated` (default), `created` (newest first) or `title` (A-Z)
+    - view: `full` (default), or `list` for a smaller page: prompt items omit
+      `note`, and omit `prompt` when it is longer than 2,000 characters. Read
+      the full item from `GET /api/prompts/{id}`
     """,
     responses={
         200: {"description": "Prompts retrieved successfully"},
@@ -88,6 +91,7 @@ async def list_prompts(
     filter: str | None = None,
     item_type: ItemTypeFilter = "all",
     sort: SortOrder = "updated",
+    view: ItemView = "full",
     user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
@@ -101,6 +105,7 @@ async def list_prompts(
         item_type: 'all' (default), 'prompt' or 'skill'
         sort: 'updated' (default, newest first), 'created' (newest first) or
             'title' (A-Z)
+        view: 'full' (default) or 'list' (lighter items)
         user: Authenticated user (optional)
         db: Database session
 
@@ -122,16 +127,10 @@ async def list_prompts(
         shared_only=shared_only,
         item_type=type_filter,
         sort=sort,
+        with_relations=True,
     )
 
-    counts = SharingRepository(db).count_by_prompt(
-        [prompt.id for prompt, _ in prompts if prompt.item_type != "skill"]
-    )
-    prompts_dict = {}
-    for prompt, _match_context in prompts:
-        prompts_dict[str(prompt.id)] = _prompt_to_dict(
-            prompt, viewer=user, session=db, share_count=counts.get(prompt.id, 0)
-        )
+    prompts_dict = serialize_page(prompts, user, db, list_view=view == "list")
 
     result = _build_pagination_envelope(prompts_dict, page, limit, total_count)
 
@@ -181,6 +180,7 @@ async def list_prompts(
     - page: Page number, 1-indexed (default 1; values <1 normalize to 1)
     - limit: Page size (default 50; clamped to a maximum of 100)
     - item_type: `all` (default), `prompt` or `skill`
+    - view: `full` (default) or `list`, as on `GET /api/prompts`
 
     **Authentication:**
     - Optional for general search
@@ -206,6 +206,7 @@ async def search_prompts(
     item_type: ItemTypeFilter = "all",
     partial: bool = False,
     sort: SortOrder | None = None,
+    view: ItemView = "full",
     user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
@@ -227,6 +228,7 @@ async def search_prompts(
         partial: Substring matching instead of whole words
         sort: 'updated', 'created' (newest first) or 'title' (A-Z). Overrides
             relevance ordering; omit it to keep `ranked` behaviour
+        view: 'full' (default) or 'list' (lighter items)
         user: Authenticated user (optional)
         db: Database session
 
@@ -273,18 +275,9 @@ async def search_prompts(
         item_type=_item_type_arg(item_type),
         partial=partial,
         sort=sort,
+        with_relations=True,
     )
 
-    counts = SharingRepository(db).count_by_prompt(
-        [prompt.id for prompt, _ in prompts if prompt.item_type != "skill"]
-    )
-    prompts_dict = {}
-    for prompt, match_context in prompts:
-        prompt_dict = _prompt_to_dict(
-            prompt, viewer=user, session=db, share_count=counts.get(prompt.id, 0)
-        )
-        if match_context is not None:
-            prompt_dict["match_context"] = match_context
-        prompts_dict[str(prompt.id)] = prompt_dict
+    prompts_dict = serialize_page(prompts, user, db, list_view=view == "list")
 
     return _build_pagination_envelope(prompts_dict, page, limit, total_count)

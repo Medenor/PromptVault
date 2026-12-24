@@ -5,8 +5,9 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { defineConfig, type Plugin } from 'vite';
 
 const staticRoot = resolve(__dirname, 'src/web/static');
@@ -42,11 +43,26 @@ function serviceWorkerBuildId(): Plugin {
   };
 }
 
+// The server sends these copies of the hashed bundles to clients that accept
+// gzip (src/web/utils/precompressed_static.py), so nothing is compressed per request.
+function precompressBundles(): Plugin {
+  return {
+    name: 'precompress-bundles',
+    writeBundle(options, bundle) {
+      for (const fileName of Object.keys(bundle)) {
+        if (!/\.(js|css)$/.test(fileName) || fileName === 'sw.js') continue;
+        const path = resolve(options.dir!, fileName);
+        writeFileSync(`${path}.gz`, gzipSync(readFileSync(path), { level: 9 }));
+      }
+    },
+  };
+}
+
 export default defineConfig({
   root: 'src/web/static',
   base: '/static/',
   publicDir: false,
-  plugins: [serviceWorkerBuildId()],
+  plugins: [serviceWorkerBuildId(), precompressBundles()],
 
   experimental: {
     // The build output is mounted at /static/dist, while `base` stays /static/ for

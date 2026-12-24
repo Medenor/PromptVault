@@ -189,11 +189,12 @@ describe('prompt list query ownership', () => {
   it('refreshes through browse when no filter is active and search when one is', async () => {
     apiGet.mockResolvedValue(page(['1'], false));
     await loadPrompts();
-    expect(urlOf(0)).toBe('/api/prompts?page=1&limit=25');
+    expect(urlOf(0)).toBe('/api/prompts?page=1&limit=25&view=list');
 
     searchState.tag = 'work';
     await loadPrompts();
     expect(urlOf(1)).toContain('/api/prompts/search?');
     expect(urlOf(1)).toContain('tag=work');
+    expect(urlOf(1)).toContain('view=list');
   });
 });
