@@ -12,9 +12,9 @@ import logging
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import func
+from sqlalchemy import Table, func
 
 from src.db.models import Backup
 from src.db.models.backup_audit_log import AuditLogEntry
@@ -62,6 +62,35 @@ class BackupAuditService:
 
     Records all backup operations and provides dashboard statistics.
     """
+
+    def capture_rows(self) -> list[dict[str, Any]]:
+        """Read the live history before a full restore replaces the database."""
+        columns = AuditLogEntry.__table__.columns.keys()
+        with get_db_session() as session:
+            return [
+                {column: getattr(entry, column) for column in columns}
+                for entry in session.query(AuditLogEntry)
+            ]
+
+    def restore_rows(self, rows: list[dict[str, Any]]) -> None:
+        """Merge audit history from before the restore into the restored database."""
+        with get_db_session() as session:
+            table = cast(Table, AuditLogEntry.__table__)
+            table.create(session.connection(), checkfirst=True)
+            existing_ids = {entry_id for (entry_id,) in session.query(AuditLogEntry.id)}
+            backup_ids = {backup_id for (backup_id,) in session.query(Backup.id)}
+            session.add_all(
+                AuditLogEntry(
+                    **{
+                        **row,
+                        "backup_id": (
+                            row["backup_id"] if row["backup_id"] in backup_ids else None
+                        ),
+                    }
+                )
+                for row in rows
+                if row["id"] not in existing_ids
+            )
 
     def log(
         self,

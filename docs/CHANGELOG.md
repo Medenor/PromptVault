@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Full restores preserve backup audit history, including entries created after the restored snapshot. A history preservation failure is reported separately from the restore outcome (#387).
+
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
 
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
