@@ -1060,6 +1060,8 @@
       "managing": "Manage"
     },
     "tree": {
+      "loading": "Loading files…",
+      "error": "The file list could not be loaded.",
       "label": "Skill files",
       "folder": "Folder",
       "file": "File"

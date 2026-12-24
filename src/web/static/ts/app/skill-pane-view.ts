@@ -11,9 +11,11 @@
  */
 
 import { createTypeBadge } from '@/skills/skill-card';
-import { downloadSkillUrl, type SkillDetail } from '@/skills/skill-api';
+import { downloadSkillUrl, type SkillInstructions } from '@/skills/skill-api';
 import { createSkillBody } from '@/skills/skill-detail';
+import { createSkillResources, type SkillResources } from '@/skills/skill-resources';
 import { t } from '@/utils/i18n';
+import { canDeferCopy } from './clipboard';
 import { itemPermissions } from './list-row';
 import { createPaneMenu, type PaneMenuItem } from './pane-menu';
 import {
@@ -41,7 +43,7 @@ export interface SkillViewHandlers {
   onDelete: () => void;
 }
 
-function skillMenuItems(skill: SkillDetail, handlers: SkillViewHandlers): PaneMenuItem[] {
+function skillMenuItems(skill: SkillInstructions, handlers: SkillViewHandlers): PaneMenuItem[] {
   // Administrators may delete any skill, but only its owner edits it (FR-025).
   const items: Array<PaneMenuItem | false> = [
     skill.can_edit && {
@@ -67,9 +69,10 @@ function secondaryLabel(target: HTMLElement, path: string, label: string): void 
 
 /** Pinned actions of a skill: Back, favourite, Copy SKILL.md, Download, Replace and "…". */
 function createSkillActions(
-  skill: SkillDetail,
+  skill: SkillInstructions,
   viewTitle: string,
-  handlers: SkillViewHandlers
+  handlers: SkillViewHandlers,
+  resources: SkillResources
 ): HTMLDivElement {
   const actions = element(
     'div',
@@ -101,6 +104,20 @@ function createSkillActions(
   copyLabel.dataset.copyLabel = 'skills.pane.copy';
   copy.append(icon(ICONS.copy, 'h-5 w-5'), copyLabel);
   copy.addEventListener('click', handlers.onCopy);
+  if (resources.text() === null) {
+    // Fetched ahead of the click. A browser that cannot put a pending value on
+    // the clipboard must have the text first, so Copy waits for it.
+    const pending = resources.loadText();
+    if (!canDeferCopy()) {
+      copy.disabled = true;
+      copy.classList.add('disabled:cursor-wait', 'disabled:opacity-60');
+    }
+    const ready = (): void => {
+      copy.disabled = false;
+    };
+    // A failure is retried, and reported, by the next click.
+    void pending.then(ready, ready);
+  }
 
   const download = element(
     'a',
@@ -128,9 +145,10 @@ function createSkillActions(
 
 /** A skill in the reading pane, laid out like a prompt (#155). */
 export function createSkillView(
-  skill: SkillDetail,
+  skill: SkillInstructions,
   viewTitle: string,
-  handlers: SkillViewHandlers
+  handlers: SkillViewHandlers,
+  resources: SkillResources = createSkillResources(skill)
 ): HTMLElement {
   const article = element(
     'article',
@@ -151,7 +169,7 @@ export function createSkillView(
       skill.title
     )
   );
-  header.append(headingGroup, createSkillActions(skill, viewTitle, handlers));
+  header.append(headingGroup, createSkillActions(skill, viewTitle, handlers, resources));
 
   const updated = formatDateTime(skill.updated_at ?? skill.created_at);
   const body = element('div', 'min-w-0 px-4 lg:px-0');
@@ -169,7 +187,7 @@ export function createSkillView(
         .filter(Boolean)
         .join(' · ')
     ),
-    createSkillBody(skill)
+    createSkillBody(skill, resources)
   );
   article.append(header, body);
   return article;

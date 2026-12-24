@@ -17,10 +17,17 @@ import { createModal } from '@components';
 import { t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
 import { html, raw } from '@/utils/safe-html';
-import { updateSkill, type SkillDetail, type SkillFileEntry, type SkillUpdate } from './skill-api';
+import {
+  updateSkill,
+  type SkillDetail,
+  type SkillFileEntry,
+  type SkillInstructions,
+  type SkillUpdate,
+} from './skill-api';
 import { createFileTree } from './skill-file-tree';
 import { createFileViewer } from './skill-file-viewer';
 import { describeWarnings, formatBytes } from './skill-messages';
+import { createSkillResources, type SkillResources } from './skill-resources';
 import { SKILL_MODAL_CLASS } from './skill-modal';
 
 const BUTTON_BASE =
@@ -60,7 +67,7 @@ function splitTags(value: string): string[] {
  * server refuses anyone else. `onSaved` receives the updated skill.
  */
 export function openSkillEditForm(
-  skill: SkillDetail,
+  skill: SkillInstructions,
   onSaved: (updated: SkillDetail) => void
 ): void {
   const form = document.createElement('form');
@@ -170,7 +177,7 @@ export function openSkillEditForm(
   modal.open();
 }
 
-function createMeta(skill: SkillDetail): HTMLDListElement {
+function createMeta(skill: SkillInstructions): HTMLDListElement {
   const meta = document.createElement('dl');
   meta.className =
     'skill-meta mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm text-gray-700 dark:text-gray-200 sm:grid-cols-2';
@@ -196,7 +203,7 @@ function createMeta(skill: SkillDetail): HTMLDListElement {
   return meta;
 }
 
-function createWarnings(skill: SkillDetail): HTMLElement | null {
+function createWarnings(skill: SkillInstructions): HTMLElement | null {
   if (skill.format_warnings.length === 0) return null;
   const warnings = document.createElement('div');
   warnings.className =
@@ -213,11 +220,107 @@ function createWarnings(skill: SkillDetail): HTMLElement | null {
   return warnings;
 }
 
+/** The tree beside the viewer, starting on SKILL.md when it is there. */
+function createFileBrowser(
+  skillId: number,
+  files: SkillFileEntry[],
+  resources: SkillResources
+): { element: HTMLElement; focus: () => void } {
+  // Files: tree beside viewer on wide panes, stacked otherwise.
+  const layout = document.createElement('div');
+  layout.className = 'grid grid-cols-1 gap-4 xl:grid-cols-[minmax(12rem,1fr)_2fr]';
+  const viewer = createFileViewer();
+  const show = (entry: SkillFileEntry): void => {
+    // SKILL.md is the text "Copy SKILL.md" uses: one download serves both.
+    const load =
+      entry.path === 'SKILL.md'
+        ? async () => ({
+            path: entry.path,
+            size: entry.size,
+            is_text: true,
+            truncated: false,
+            text: await resources.loadText(),
+          })
+        : undefined;
+    void viewer.show(skillId, entry, load);
+  };
+  const tree = createFileTree(files, {
+    onSelect: (path) => {
+      const entry = files.find((file) => file.path === path);
+      if (entry) show(entry);
+    },
+  });
+  const treeWrapper = document.createElement('div');
+  treeWrapper.className =
+    'max-h-[60vh] overflow-auto rounded-lg border border-gray-200 p-2 dark:border-gray-700';
+  treeWrapper.appendChild(tree.element);
+  layout.append(treeWrapper, viewer.element);
+
+  const entry = files.find((file) => file.path === 'SKILL.md');
+  if (entry) {
+    tree.select(entry.path);
+    show(entry);
+  }
+  return {
+    element: layout,
+    focus: () => tree.element.querySelector<HTMLElement>('[tabindex="0"]')?.focus(),
+  };
+}
+
+/** The Files section; the list may still be on its way. */
+function createFilesSection(skill: SkillInstructions, resources: SkillResources): HTMLElement {
+  const section = document.createElement('section');
+  section.className = 'skill-files mt-6';
+  const content = document.createElement('div');
+  section.append(sectionHeading(t('skills.detail.filesHeading')), content);
+
+  const render = (files: SkillFileEntry[], takeFocus: boolean): void => {
+    const browser = createFileBrowser(skill.id, files, resources);
+    content.replaceChildren(browser.element);
+    if (takeFocus) browser.focus();
+  };
+
+  const load = (retried: boolean): void => {
+    const loading = paragraph(
+      t('skills.tree.loading'),
+      'skill-files-loading text-sm text-gray-600 dark:text-gray-300'
+    );
+    loading.setAttribute('role', 'status');
+    loading.tabIndex = -1;
+    content.replaceChildren(loading);
+    // The retry button is gone: keep the focus where it was.
+    if (retried) loading.focus({ preventScroll: true });
+    resources.loadFiles().then(
+      (files) => render(files, retried && document.activeElement === loading),
+      () => {
+        const error = document.createElement('div');
+        error.className = 'skill-files-error flex flex-wrap items-center gap-3';
+        const message = paragraph(t('skills.tree.error'), 'text-sm text-red-700 dark:text-red-400');
+        message.setAttribute('role', 'alert');
+        const retry = button(t('actions.retry'), 'bg-gray-200 text-gray-900 hover:bg-gray-300');
+        retry.addEventListener('click', () => load(true));
+        error.append(message, retry);
+        const hadFocus = document.activeElement === loading;
+        content.replaceChildren(error);
+        if (hadFocus) retry.focus({ preventScroll: true });
+      }
+    );
+  };
+
+  const known = resources.files();
+  if (known) render(known, false);
+  else load(false);
+  return section;
+}
+
 /**
  * Description, metadata, warnings, the rendered SKILL.md and the files of a
  * skill, for the body of the reading pane.
  */
-export function createSkillBody(skill: SkillDetail): HTMLElement {
+export function createSkillBody(
+  skill: SkillInstructions,
+  resources: SkillResources = createSkillResources(skill)
+): HTMLElement {
   const body = document.createElement('div');
   body.className = 'skill-body min-w-0';
   body.append(
@@ -241,32 +344,6 @@ export function createSkillBody(skill: SkillDetail): HTMLElement {
   rendered.innerHTML = html`${raw(skill.instructions_html)}`;
   instructions.append(sectionHeading(t('skills.detail.instructions')), rendered);
 
-  // Files: tree beside viewer on wide panes, stacked otherwise.
-  const filesSection = document.createElement('section');
-  filesSection.className = 'skill-files mt-6';
-  const layout = document.createElement('div');
-  layout.className = 'grid grid-cols-1 gap-4 xl:grid-cols-[minmax(12rem,1fr)_2fr]';
-  const viewer = createFileViewer();
-  const tree = createFileTree(skill.files, {
-    onSelect: (path) => {
-      const entry = skill.files.find((file: SkillFileEntry) => file.path === path);
-      if (entry) void viewer.show(skill.id, entry);
-    },
-  });
-  const treeWrapper = document.createElement('div');
-  treeWrapper.className =
-    'max-h-[60vh] overflow-auto rounded-lg border border-gray-200 p-2 dark:border-gray-700';
-  treeWrapper.appendChild(tree.element);
-  layout.append(treeWrapper, viewer.element);
-  filesSection.append(sectionHeading(t('skills.detail.filesHeading')), layout);
-
-  body.append(instructions, filesSection);
-
-  // Start on SKILL.md, the entry point, when it is there.
-  const entry = skill.files.find((file) => file.path === 'SKILL.md');
-  if (entry) {
-    tree.select(entry.path);
-    void viewer.show(skill.id, entry);
-  }
+  body.append(instructions, createFilesSection(skill, resources));
   return body;
 }

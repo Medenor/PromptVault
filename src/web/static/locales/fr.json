@@ -1027,6 +1027,8 @@
       "managing": "Gérer"
     },
     "tree": {
+      "loading": "Chargement des fichiers…",
+      "error": "Impossible de charger la liste des fichiers.",
       "label": "Fichiers du skill",
       "folder": "Dossier",
       "file": "Fichier"

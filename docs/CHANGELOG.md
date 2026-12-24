@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Organize now lets you remove a category or tag color and restore it with Undo (#354).
+- `GET /api/skills/{id}/instructions`, `/api/skills/{id}/skill-md` and `/api/skills/{id}/files` return the parts of a skill separately. `GET /api/skills/{id}` is unchanged (#360).
 
 - `GET /api/prompts` and `/api/prompts/search` accept `view=list` for a smaller page without notes or long prompt texts. The default responses are unchanged (#357).
 
@@ -26,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Full restores preserve backup audit history, including entries created after the restored snapshot. A history preservation failure is reported separately from the restore outcome (#387).
 
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
+
+- Skill instructions appear sooner for large skills: the file list, and a `SKILL.md` over 64 KB, load after them, and `SKILL.md` is downloaded once. **Copy SKILL.md** still works on the first click; a browser that cannot copy text which is still loading keeps the button off until it arrives. Skill reads no longer block other requests while the Markdown renders (#360).
 
 - Broad full-text searches show their first page much faster. The database now filters, counts, orders and pages the matches, and only the prompts on the requested page are loaded and highlighted (#356).
 

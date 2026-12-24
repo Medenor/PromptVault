@@ -13,7 +13,15 @@ from .dataset import PASSWORD, USER
 from .metrics import percentile, timing
 from .sampler import RssSampler
 
-FLOWS = ("library", "search", "history", "skill")
+FLOWS = (
+    "library",
+    "search",
+    "history",
+    "skill",
+    "skill_long",
+    "skill_copy",
+    "skill_long_copy",
+)
 # Lighthouse's "slow 4G" throughput with a shorter round trip, and a 4x slower CPU.
 MOBILE = {
     "device": "Pixel 7",
@@ -46,6 +54,7 @@ def run(server, scratch: Path, special: dict, selected: list, samples: int):
         "searchTerm": textgen.BROAD_TERM,
         "longPrompt": special["long_prompt"]["id"],
         "largeSkill": special["large_skill"]["id"],
+        "longSkill": special["long_skill"]["id"],
         "samples": samples,
         "mobile": MOBILE,
         "cells": selected,

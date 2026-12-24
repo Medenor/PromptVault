@@ -17,14 +17,22 @@ import {
   getSkillFileContent,
   skillRawFileUrl,
   toSkillApiError,
+  type SkillFileContent,
   type SkillFileEntry,
 } from './skill-api';
 import { describeSkillError, formatBytes } from './skill-messages';
 
 export interface FileViewerHandle {
   element: HTMLElement;
-  /** Show a file of the given skill. Resolves once it has rendered. */
-  show: (skillId: number, entry: SkillFileEntry) => Promise<void>;
+  /**
+   * Show a file of the given skill. Resolves once it has rendered. `load`
+   * supplies content the caller already has or is fetching.
+   */
+  show: (
+    skillId: number,
+    entry: SkillFileEntry,
+    load?: () => Promise<SkillFileContent>
+  ) => Promise<void>;
   /** Return to the "select a file" state. */
   clear: () => void;
 }
@@ -78,7 +86,11 @@ export function createFileViewer(): FileViewerHandle {
     setContent(message(t('skills.viewer.empty')));
   };
 
-  const show = async (skillId: number, entry: SkillFileEntry): Promise<void> => {
+  const show = async (
+    skillId: number,
+    entry: SkillFileEntry,
+    load = (): Promise<SkillFileContent> => getSkillFileContent(skillId, entry.path)
+  ): Promise<void> => {
     requestId += 1;
     const current = requestId;
     const bar = header(skillId, entry);
@@ -90,7 +102,7 @@ export function createFileViewer(): FileViewerHandle {
 
     setContent(bar, message(t('skills.viewer.loading')));
     try {
-      const content = await getSkillFileContent(skillId, entry.path);
+      const content = await load();
       if (current !== requestId) return; // a newer selection replaced this one
 
       const pre = document.createElement('pre');

@@ -60,6 +60,34 @@ class SkillDetailResponse(SkillSummary):
     files: list[SkillFileEntry] = Field(default_factory=list)
 
 
+class SkillInstructionsResponse(SkillSummary):
+    """What is needed to read a skill; the file list is requested separately."""
+
+    note: str = Field("", description="Optional note")
+    can_edit: bool = Field(
+        True, description="Whether the caller may edit details or replace files"
+    )
+    instructions_html: str = Field(
+        ..., description="Server-sanitised HTML of the SKILL.md body"
+    )
+    skill_md: str | None = Field(
+        None,
+        description="Raw SKILL.md text; null when large (see /api/skills/{id}/skill-md)",
+    )
+
+
+class SkillMdResponse(BaseModel):
+    """The raw ``SKILL.md`` of a skill."""
+
+    skill_md: str = Field(..., description="Raw SKILL.md text, frontmatter included")
+
+
+class SkillFileListResponse(BaseModel):
+    """The files of a skill."""
+
+    files: list[SkillFileEntry]
+
+
 class SkillImportResponse(BaseModel):
     """Result of importing or replacing a skill archive."""
 

@@ -78,6 +78,14 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 
 - **200**: `SkillDetail`. **404**: `SKILL_NOT_FOUND`. **409**: `ITEM_IS_PROMPT`.
 
+### `GET /api/skills/{id}/instructions`, `/skill-md`, `/files` — the parts of the detail (#360)
+
+Same access rules and errors as the detail endpoint, which is unchanged.
+
+- `instructions` **200**: `SkillDetail` without `files`; `skill_md` is `null` when it is over 64 KB.
+- `skill-md` **200**: `{ "skill_md": string }`.
+- `files` **200**: `{ "files": [SkillFileEntry, ...] }`.
+
 ### `GET /api/skills/{id}/files/content?path=<relative path>` — view a file (FR-016)
 
 - **200**: `{ "path", "size", "is_text", "truncated": bool, "text": string | null }`. `text` is cut to `SKILL_TEXT_PREVIEW_BYTES`. For binary files `text` is null and `truncated` is false.

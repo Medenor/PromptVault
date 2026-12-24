@@ -1024,6 +1024,8 @@
       "managing": "Verwalten"
     },
     "tree": {
+      "loading": "Dateien werden geladen…",
+      "error": "Die Dateiliste konnte nicht geladen werden.",
       "label": "Skill-Dateien",
       "folder": "Ordner",
       "file": "Datei"

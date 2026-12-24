@@ -23,6 +23,8 @@ class ApiScenario:
     name: str
     role: str
     path: str
+    #: An endpoint an older checkout may not serve; it is skipped there.
+    optional: bool = False
 
     @property
     def key(self) -> str:
@@ -72,7 +74,28 @@ def scenarios(special: dict) -> list[ApiScenario]:
         "skill_file": f"/api/skills/{large['id']}/files/content?"
         + urlencode({"path": large["file_path"]}),
     }
-    return result + [ApiScenario(n, "user", p) for n, p in owner_only.items()]
+    long_skill = f"/api/skills/{special['long_skill']['id']}"
+    # What the reading pane requests for a skill (#360).
+    pane = {
+        "skill_instructions_large": f"/api/skills/{large['id']}/instructions",
+        "skill_instructions_long_md": f"{long_skill}/instructions",
+        "skill_files_large": f"/api/skills/{large['id']}/files",
+        "skill_md_long": f"{long_skill}/skill-md",
+    }
+    return (
+        result
+        + [ApiScenario(n, "user", p) for n, p in owner_only.items()]
+        + [ApiScenario(n, "user", p, optional=True) for n, p in pane.items()]
+    )
+
+
+def served(server, scenario: ApiScenario) -> bool:
+    """False when the measured checkout has no such optional endpoint."""
+    if not scenario.optional:
+        return True
+    with httpx.Client(base_url=server.url, timeout=300) as client:
+        response = client.get(scenario.path, headers=server.headers(scenario.role))
+    return response.status_code != 404
 
 
 def measure(client: httpx.Client, headers: dict, path: str) -> dict:

@@ -37,6 +37,40 @@ async function openLibrary(page) {
   await rows(page).waitFor({ timeout: TIMEOUT });
 }
 
+async function openSkill(page, id) {
+  const start = await now(page);
+  await row(page, id).click();
+  const end = await until(page, () =>
+    document.querySelector('.pane-skill .skill-instructions')?.textContent.trim()
+      ? performance.now()
+      : null
+  );
+  return end - start;
+}
+
+// From the click on the row until the clipboard holds SKILL.md, clicking Copy
+// as soon as the button can be clicked.
+async function copySkill(page, id) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(() => {
+    delete window.__benchCopiedAt;
+    if (window.__benchClipboard) return;
+    window.__benchClipboard = true;
+    for (const name of ['write', 'writeText']) {
+      const real = navigator.clipboard[name].bind(navigator.clipboard);
+      navigator.clipboard[name] = async (value) => {
+        await real(value);
+        window.__benchCopiedAt = performance.now();
+      };
+    }
+  });
+  const start = await now(page);
+  await row(page, id).click();
+  await page.locator('.pane-skill .skill-copy-btn').click({ timeout: TIMEOUT });
+  const end = await until(page, () => window.__benchCopiedAt ?? null);
+  return end - start;
+}
+
 // prepare() brings the page to the start of the step; act() returns the
 // milliseconds from the user action (or navigation start) to the usable result.
 const FLOWS = {
@@ -101,16 +135,19 @@ const FLOWS = {
   },
   skill: {
     prepare: openLibrary,
-    act: async (page) => {
-      const start = await now(page);
-      await row(page, config.largeSkill).click();
-      const end = await until(page, () =>
-        document.querySelector('.pane-skill .skill-instructions')?.textContent.trim()
-          ? performance.now()
-          : null
-      );
-      return end - start;
-    },
+    act: (page) => openSkill(page, config.largeSkill),
+  },
+  skill_long: {
+    prepare: openLibrary,
+    act: (page) => openSkill(page, config.longSkill),
+  },
+  skill_copy: {
+    prepare: openLibrary,
+    act: (page) => copySkill(page, config.largeSkill),
+  },
+  skill_long_copy: {
+    prepare: openLibrary,
+    act: (page) => copySkill(page, config.longSkill),
   },
 };
 

@@ -87,6 +87,9 @@ def _run_engine(engine, args, app_root, dataset, names) -> tuple[dict, dict]:
         if api:
             with instance.server() as server:
                 for scenario in api:
+                    if not api_scenarios.served(server, scenario):
+                        log(f"[{engine}] {scenario.key} not served, skipped")
+                        continue
                     scenarios[scenario.key] = _with_load(
                         api_scenarios.run, server, scenario, args.samples
                     )

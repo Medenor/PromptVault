@@ -146,7 +146,9 @@ describe('files', () => {
     const tree = q('[role="tree"]');
     expect(tree.querySelector('[data-path="scripts"]')).not.toBeNull();
     expect(q('.viewer-name').textContent).toBe('SKILL.md');
-    expect(q('.viewer-text').textContent).toBe('# raw skill text');
+    // SKILL.md is shown from the text already there for Copy: no second download.
+    expect(q('.viewer-text').textContent).toBe(skill().skill_md);
+    expect(getContentMock).not.toHaveBeenCalled();
   });
 
   it('selecting a file in the tree loads it into the viewer', async () => {
@@ -175,6 +177,9 @@ describe('files', () => {
       text: '<script>alert(1)</script>',
     });
     mount();
+    await flush();
+    q('[data-path="scripts"] .tree-row').click();
+    q('[data-path="scripts/fill.py"] .tree-row').click();
     await flush();
     expect(q('.viewer-text').textContent).toBe('<script>alert(1)</script>');
     expect(q('.skill-body').querySelector('script')).toBeNull();

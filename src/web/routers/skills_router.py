@@ -43,7 +43,10 @@ from src.web.models.skill_requests import SkillUpdateRequest
 from src.web.models.skill_responses import (
     SkillDetailResponse,
     SkillFileContentResponse,
+    SkillFileListResponse,
     SkillImportResponse,
+    SkillInstructionsResponse,
+    SkillMdResponse,
 )
 from src.web.routers.trash_router import UNDO_HEADER, invalidate_trash_views
 
@@ -117,13 +120,66 @@ async def import_skill(
     summary="Skill detail",
     responses=_ERROR_RESPONSES,
 )
-async def get_skill(
+def get_skill(
     skill_id: int,
     user: User | None = Depends(get_optional_api_user),
 ):
-    """Metadata, sanitised instructions and the file list."""
+    """Metadata, sanitised instructions, raw SKILL.md and the file list."""
+    # A plain ``def``, like the two reads below: rendering Markdown and reading
+    # the database must not block the event loop.
     try:
         return _service().get_skill_detail(skill_id, user)
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+
+
+@router.get(
+    "/{skill_id}/instructions",
+    response_model=SkillInstructionsResponse,
+    summary="Skill instructions, without the file list",
+    responses=_ERROR_RESPONSES,
+)
+def get_skill_instructions(
+    skill_id: int,
+    user: User | None = Depends(get_optional_api_user),
+):
+    """The lighter first request of the reading pane."""
+    try:
+        return _service().get_skill_instructions(skill_id, user)
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+
+
+@router.get(
+    "/{skill_id}/skill-md",
+    response_model=SkillMdResponse,
+    summary="Raw SKILL.md",
+    responses=_ERROR_RESPONSES,
+)
+def get_skill_md(
+    skill_id: int,
+    user: User | None = Depends(get_optional_api_user),
+):
+    """The text "Copy SKILL.md" copies, frontmatter included."""
+    try:
+        return {"skill_md": _service().get_skill_md(skill_id, user)}
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+
+
+@router.get(
+    "/{skill_id}/files",
+    response_model=SkillFileListResponse,
+    summary="File list of a skill",
+    responses=_ERROR_RESPONSES,
+)
+def list_skill_files(
+    skill_id: int,
+    user: User | None = Depends(get_optional_api_user),
+):
+    """Path, size, type and checksum of every file, without contents."""
+    try:
+        return {"files": _service().list_skill_files(skill_id, user)}
     except SkillLookupError as exc:
         raise _not_found(exc) from exc
 

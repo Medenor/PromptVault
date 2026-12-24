@@ -49,6 +49,10 @@ logger = logging_service.get_logger(__name__)
 
 _TAG_SPLIT = re.compile(r",")
 
+#: A ``SKILL.md`` up to this many UTF-8 bytes travels with the instructions, so
+#: "Copy SKILL.md" needs no second request. A larger one is fetched on its own.
+INLINE_SKILL_MD_BYTES = 64 * 1024
+
 
 class SkillLookupError(Exception):
     """A skill or one of its files does not exist or is not visible.
@@ -173,6 +177,16 @@ class SkillService:
 
     # ------------------------------------------------------------- serialising
 
+    def _overview(
+        self, repo: SkillRepository, prompt: Prompt, can_edit: bool
+    ) -> dict[str, Any]:
+        """What is needed to read a skill: metadata and rendered instructions."""
+        overview = skill_summary_dict(prompt, repo.get_package(prompt.id))
+        overview["note"] = prompt.note or ""
+        overview["instructions_html"] = render_instructions(prompt.prompt)
+        overview["can_edit"] = can_edit
+        return overview
+
     def _detail(
         self, session: Any, prompt: Prompt, *, can_edit: bool = True
     ) -> dict[str, Any]:
@@ -185,11 +199,8 @@ class SkillService:
                 loaded the skill with ``write`` access leave the default.
         """
         repo = SkillRepository(session)
-        detail = skill_summary_dict(prompt, repo.get_package(prompt.id))
-        detail["note"] = prompt.note or ""
+        detail = self._overview(repo, prompt, can_edit)
         detail["skill_md"] = prompt.prompt or ""
-        detail["instructions_html"] = render_instructions(prompt.prompt)
-        detail["can_edit"] = can_edit
         detail["files"] = [skill_file_entry(f) for f in repo.list_files(prompt.id)]
         return detail
 
@@ -390,11 +401,44 @@ class SkillService:
         """Return a skill's metadata, sanitised instructions and file list."""
         with get_db_session() as session:
             prompt = self._load_skill(session, skill_id, user, "read")
-            # Editing is owner-only, even for administrators (FR-025).
-            can_edit = not _auth_enabled() or (
-                user is not None and prompt.user_id == user.id
+            return self._detail(session, prompt, can_edit=self._can_edit(prompt, user))
+
+    @staticmethod
+    def _can_edit(prompt: Prompt, user: User | None) -> bool:
+        """Editing is owner-only, even for administrators (FR-025)."""
+        return not _auth_enabled() or (user is not None and prompt.user_id == user.id)
+
+    def get_skill_instructions(
+        self, skill_id: int, user: User | None
+    ) -> dict[str, Any]:
+        """Return what is needed to read a skill, without its file list.
+
+        ``skill_md`` is the raw text when it is at most
+        ``INLINE_SKILL_MD_BYTES``, else None (see :meth:`get_skill_md`).
+        """
+        with get_db_session() as session:
+            prompt = self._load_skill(session, skill_id, user, "read")
+            overview = self._overview(
+                SkillRepository(session), prompt, self._can_edit(prompt, user)
             )
-            return self._detail(session, prompt, can_edit=can_edit)
+            text = prompt.prompt or ""
+            inline = len(text.encode("utf-8")) <= INLINE_SKILL_MD_BYTES
+            overview["skill_md"] = text if inline else None
+            return overview
+
+    def get_skill_md(self, skill_id: int, user: User | None) -> str:
+        """Return the raw ``SKILL.md`` text, frontmatter included."""
+        with get_db_session() as session:
+            return self._load_skill(session, skill_id, user, "read").prompt or ""
+
+    def list_skill_files(
+        self, skill_id: int, user: User | None
+    ) -> list[dict[str, Any]]:
+        """Return the file list of a skill (metadata only, no content)."""
+        with get_db_session() as session:
+            self._load_skill(session, skill_id, user, "read")
+            files = SkillRepository(session).list_files(skill_id)
+            return [skill_file_entry(f) for f in files]
 
     def get_file_preview(
         self, skill_id: int, path: str, user: User | None

@@ -17,6 +17,9 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 
 - `POST /api/skills/import` — Create a skill from a `.zip` (`multipart/form-data`: `archive`, optional `category`, `tags`). 201 `{skill, warnings}`; 400 with an error code for a rejected archive (nothing is stored); 413 `LIMIT_UPLOAD_SIZE`. Rate-limited, audit-logged (`skill.import` / `skill.import.rejected`)
 - `GET /api/skills/{id}` — Metadata, sanitised `instructions_html`, the raw `skill_md` text, `can_edit` (owner only, even for admins) and the file list
+- `GET /api/skills/{id}/instructions` — The same without the file list, for the reading pane's first request. `skill_md` is `null` when it is over 64 KB
+- `GET /api/skills/{id}/skill-md` — `{"skill_md": ...}`: the raw text, frontmatter included
+- `GET /api/skills/{id}/files` — `{"files": [...]}`: path, size, `is_text` and `sha256` of every file, without contents
 - `GET /api/skills/{id}/files/content?path=` — Text preview of one file (cut to `SKILL_TEXT_PREVIEW_BYTES`; `text` is null for binary files)
 - `GET /api/skills/{id}/files/raw?path=` — Exact bytes of one file (`attachment`, `nosniff`, `CSP: sandbox`)
 - `GET /api/skills/{id}/download` — `<skill-identifier>.zip` in the standard layout, built per request
