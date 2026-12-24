@@ -61,6 +61,10 @@ def scenarios(special: dict) -> list[ApiScenario]:
         "version_one": f"{base}/{long['middle_version']}",
         "version_compare": f"{base}/compare?"
         + urlencode({"v1": long["first_version"], "v2": long["last_version"]}),
+        "version_compare_neighbour": f"{base}/compare?"
+        + urlencode(
+            {"v1": long["before_middle_version"], "v2": long["middle_version"]}
+        ),
         "skill_detail_large": f"/api/skills/{large['id']}",
         "skill_detail_long_md": f"/api/skills/{special['long_skill']['id']}",
         "skill_file": f"/api/skills/{large['id']}/files/content?"

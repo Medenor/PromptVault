@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""First library page latency while backup and import run.
+"""First library page latency while backup, import and version comparison run.
 
 The probe is open loop: request *i* is due at ``start + i * interval`` whether
 or not earlier ones have returned, and its latency counts from that due time.
@@ -48,6 +48,8 @@ PLANS = {
     "concurrency.import_append": Plan(3, 3, 0.0),
     # Replace empties the library, so it always starts from the seeded copy.
     "concurrency.import_replace": Plan(3, 3, 0.0, fresh_server=True),
+    # First against last version of a long history: the slowest comparison.
+    "concurrency.compare": Plan(5, 30, 15.0),
 }
 
 
@@ -76,7 +78,22 @@ def _import(mode: str, payload: bytes):
     return operation
 
 
-def operations() -> dict:
+def _compare(long_prompt: dict):
+    def operation(client: httpx.Client, headers: dict) -> None:
+        response = client.get(
+            f"/api/prompts/{long_prompt['id']}/versions/compare",
+            headers=headers,
+            params={
+                "v1": long_prompt["first_version"],
+                "v2": long_prompt["last_version"],
+            },
+        )
+        _checked(response)
+
+    return operation
+
+
+def operations(special: dict) -> dict:
     """The blocking call behind each scenario."""
     payload = import_payload(IMPORT_ROWS)
     if len(payload) > IMPORT_MAX_BYTES:
@@ -85,6 +102,7 @@ def operations() -> dict:
         "concurrency.backup": _backup,
         "concurrency.import_append": _import("append", payload),
         "concurrency.import_replace": _import("replace", payload),
+        "concurrency.compare": _compare(special["long_prompt"]),
     }
 
 
@@ -155,7 +173,7 @@ async def _drive(server, plan: Plan | None, operation, quick: bool):
 def run(instance, key: str, quick: bool = False) -> dict:
     """Run one responsiveness scenario and summarise it."""
     plan = PLANS[key]
-    operation = None if plan is None else operations()[key]
+    operation = None if plan is None else operations(instance.dataset.special)[key]
     servers = 1
     if plan is not None and plan.fresh_server:
         servers = 1 if quick else plan.min_runs
