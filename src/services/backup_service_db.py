@@ -35,6 +35,7 @@ from src.services.backup_diff_service import (
     BackupDiffService,
     extract_prompts_from_backup,
 )
+from src.services.backup_lock import exclusive
 from src.services.backup_metadata_store import (
     BackupMetadataStore,
     compute_file_checksum,
@@ -85,6 +86,7 @@ class BackupService:
 
     # -- Creation ----------------------------------------------------------
 
+    @exclusive
     def create_backup(
         self,
         custom_name: str | None = None,
@@ -105,6 +107,7 @@ class BackupService:
 
     # -- Restore -------------------------------------------------------------
 
+    @exclusive
     def restore_backup(
         self,
         backup_id: str,
@@ -119,6 +122,7 @@ class BackupService:
             backup_id, created_by, self._get_current_user, passphrase=passphrase
         )
 
+    @exclusive
     def selective_restore(
         self,
         backup_id: str,
@@ -157,6 +161,7 @@ class BackupService:
         """Get detailed information about a specific backup."""
         return self._metadata_store.get_backup_info(backup_id)
 
+    @exclusive
     def delete_backup(self, backup_id: str) -> bool:
         """Delete a backup and its files."""
         return self._metadata_store.delete_backup(backup_id, self._get_current_user)
@@ -204,6 +209,7 @@ class BackupService:
 
     # -- Retention / compression -----------------------------------------------
 
+    @exclusive
     def cleanup_old_backups(self, retention_days: int = 30) -> int:
         """Remove old backups based on retention policy."""
         removed_count = 0
@@ -255,6 +261,7 @@ class BackupService:
 
         return removed_count
 
+    @exclusive
     def compress_old_backups(self, days_threshold: int = 7) -> int:
         """Compress backups older than the provided threshold."""
         compressed_count = 0

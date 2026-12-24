@@ -56,6 +56,7 @@ PromptVault is a service-oriented FastAPI app: business logic lives in `src/serv
 - SQLite: file copy + metadata row. PostgreSQL: `pg_dump` + metadata row.
 - Automatic pre-operation backups before risky operations (delete, replace-import, restore).
 - Manual/named backups, configurable retention cleanup, gzip compression of older backups.
+- **Concurrency**: one process-wide reentrant lock (`src/services/backup_lock.py`) covers create, restore, selective restore, delete, compress and cleanup; a second caller waits. Manual backups (dump and cloud upload) run in a worker thread. Restore, delete, compress and cleanup stay on the event loop and wait for the lock with `run_when_idle`, which does not block it. A restore stays on the loop to keep other requests out while the database is replaced. The backup router closes each request's authentication session before the handler runs, so a waiting request holds no PostgreSQL table lock a restore would block on.
 
 ## Bulk prompt import
 

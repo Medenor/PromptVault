@@ -120,7 +120,7 @@ The counters come from `scripts/benchmark/launcher.py`, which wraps the unchange
 application in an ASGI middleware and SQLAlchemy listeners. They add a small cost to every
 timing, the same for every run.
 
-### Backup and import
+### Backup, import and comparison
 
 An open-loop probe requests the admin's first library page every 250 ms. Latency counts
 from the time each request was due, so a blocked server shows up as slow probes instead of
@@ -136,6 +136,12 @@ fewer probes. The report covers only probes that overlap an operation, next to a
 
 Each scenario starts from a fresh copy of the dataset. `peak_rss_mb` covers the operation
 windows; `idle_rss_mb` is the median just before the first one.
+
+- `compare`: comparisons of the first and last version of a long history, the slowest
+  case, at least 5 and until 15 s of comparison time
+
+The `version_compare_neighbour` API scenario measures the usual comparison, a version with
+its parent.
 
 ### Browser
 

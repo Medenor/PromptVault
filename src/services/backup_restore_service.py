@@ -14,12 +14,17 @@ from typing import Any
 from src.db.models import Backup
 from src.db.models.prompt import Prompt
 from src.db.session import get_db_session
+from src.services.backup_audit_service import BackupAuditService
 from src.services.backup_dump_strategy import PostgresDumpStrategy, SqliteDumpStrategy
 from src.services.backup_metadata_store import compute_file_checksum
 from src.services.exceptions import BackupError
 from src.services.logging_service import logging_service
 
 logger = logging_service.get_logger(__name__)
+
+
+class RestoreAuditError(BackupError):
+    """The database was restored, but the prior audit history could not be merged."""
 
 
 def _maybe_decompress(path: str) -> str:
@@ -143,6 +148,7 @@ class BackupRestoreService:
         get_current_user,
         passphrase: str | None = None,
     ) -> bool:
+        audit_service = BackupAuditService()
         try:
             metadata = self.metadata_store.get_backup_info(backup_id)
             if not metadata:
@@ -179,7 +185,7 @@ class BackupRestoreService:
                     "Creating pre-restore backup",
                     extra={"event": "backup.restore.pre_backup"},
                 )
-                self._require_pre_restore_backup(
+                pre_restore_id = self._require_pre_restore_backup(
                     backup_id,
                     self._create_backup_fn(
                         f"pre_restore_{timestamp}",
@@ -189,6 +195,20 @@ class BackupRestoreService:
                 # The snapshot predates the rows of every backup taken after
                 # it, so the restore drops them from `backups`.
                 backup_rows = self.metadata_store.capture_backup_rows()
+                try:
+                    audit_rows = audit_service.capture_rows()
+                except Exception as exc:
+                    logger.exception(
+                        "Could not capture backup audit history",
+                        extra={
+                            "event": "backup.restore.audit_capture_failure",
+                            "resource_id": backup_id,
+                        },
+                    )
+                    raise BackupError(
+                        "Could not capture backup audit history; restore aborted.",
+                        context={"backup_id": backup_id},
+                    ) from exc
 
                 if backup_type == "pg_dump":
                     success = PostgresDumpStrategy().restore(backup_id, backup_path)
@@ -206,10 +226,6 @@ class BackupRestoreService:
                     decompressed_path
                 ):
                     os.remove(decompressed_path)
-
-            from src.services.backup_audit_service import BackupAuditService
-
-            audit_service = BackupAuditService()
 
             if success:
                 logger.info(
@@ -233,17 +249,43 @@ class BackupRestoreService:
                         },
                         exc_info=exc,
                     )
+                audit_error = None
+                try:
+                    audit_service.restore_rows(audit_rows)
+                except Exception as exc:
+                    audit_error = exc
+                    logger.exception(
+                        "Restore completed but backup audit history could not be preserved",
+                        extra={
+                            "event": "backup.restore.audit_preservation_failure",
+                            "resource_id": backup_id,
+                            "pre_restore_backup_id": pre_restore_id,
+                        },
+                    )
                 # If re-registering failed, keep the ID in the audit detail
                 # rather than violating the foreign key.
                 with get_db_session() as session:
                     backup_exists = session.get(Backup, backup_id) is not None
+                detail = {} if backup_exists else {"backup_id": backup_id}
+                if audit_error is not None:
+                    detail["warning"] = "Backup audit history could not be preserved."
+                    detail["pre_restore_backup_id"] = pre_restore_id
                 audit_service.log(
                     operation="backup.restore",
                     outcome="success",
                     backup_id=backup_id if backup_exists else None,
                     performed_by=created_by or get_current_user(),
-                    detail=None if backup_exists else {"backup_id": backup_id},
+                    detail=detail or None,
                 )
+                if audit_error is not None:
+                    raise RestoreAuditError(
+                        "The database was restored, but backup audit history could "
+                        f"not be preserved. Pre-restore backup: {pre_restore_id}.",
+                        context={
+                            "backup_id": backup_id,
+                            "pre_restore_backup_id": pre_restore_id,
+                        },
+                    ) from audit_error
             else:
                 audit_service.log(
                     operation="backup.restore",
@@ -254,10 +296,10 @@ class BackupRestoreService:
 
             return success
 
+        except RestoreAuditError:
+            raise
         except BackupError as exc:
-            from src.services.backup_audit_service import BackupAuditService
-
-            BackupAuditService().log(
+            audit_service.log(
                 operation="backup.restore",
                 outcome="failure",
                 backup_id=backup_id,
@@ -271,9 +313,7 @@ class BackupRestoreService:
                 extra={"event": "backup.restore.failure", "resource_id": backup_id},
                 exc_info=exc,
             )
-            from src.services.backup_audit_service import BackupAuditService
-
-            BackupAuditService().log(
+            audit_service.log(
                 operation="backup.restore",
                 outcome="failure",
                 backup_id=backup_id,
@@ -293,8 +333,6 @@ class BackupRestoreService:
         extract_prompts_fn,
         passphrase: str | None = None,
     ) -> dict[str, Any]:
-        from src.services.backup_audit_service import BackupAuditService
-
         audit_service = BackupAuditService()
 
         try:

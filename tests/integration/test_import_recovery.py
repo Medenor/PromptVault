@@ -239,6 +239,19 @@ def test_replace_backs_up_the_old_library_before_writing(run):
         assert result["backup_at_first_write"] == [["Old 1", "Old 2"]]
 
 
+def test_replace_waits_for_a_running_backup_without_a_write_lock(run):
+    if run.engine != "sqlite":
+        pytest.skip("the PostgreSQL backup is stubbed here")
+    (result,) = run(
+        {"mode": "replace", "rows": FILE, "fault": {"kind": "backup_busy"}}, seed=SEED
+    )
+
+    assert "error" not in result
+    assert result["writable_while_waiting"]
+    assert result["writes_before_release"] == 0
+    assert result["backup_at_first_write"] == [["Old 1", "Old 2"]]
+
+
 def test_replace_without_a_backup_writes_nothing(run):
     (result,) = run(
         {"mode": "replace", "rows": FILE, "fault": {"kind": "backup"}}, seed=SEED

@@ -10,6 +10,8 @@ import hashlib
 import json
 import os
 import re
+import threading
+import uuid
 from typing import Any
 
 import sqlalchemy as sa
@@ -23,6 +25,9 @@ from src.services.logging_service import logging_service
 logger = logging_service.get_logger(__name__)
 
 _BACKUP_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+# A listing can write a missing sidecar while another thread is creating the
+# backup; its shorter form must not overwrite the one written at creation.
+_sidecar_lock = threading.RLock()
 
 
 def compute_file_checksum(path: str) -> str:
@@ -66,8 +71,15 @@ class BackupMetadataStore:
         """Persist metadata alongside backup for DB-restore resilience."""
         try:
             path = self.metadata_file_path(metadata["backup_id"])
-            with open(path, "w", encoding="utf-8") as handle:
-                json.dump(metadata, handle, indent=2)
+            staged = f"{path}.{uuid.uuid4().hex}.tmp"
+            try:
+                with _sidecar_lock:
+                    with open(staged, "w", encoding="utf-8") as handle:
+                        json.dump(metadata, handle, indent=2)
+                    os.replace(staged, path)
+            finally:
+                if os.path.exists(staged):
+                    os.remove(staged)
         except Exception as exc:
             logger.warning(
                 "Failed to persist backup metadata file",
@@ -127,8 +139,9 @@ class BackupMetadataStore:
     def ensure_metadata_file(self, metadata: dict[str, Any]) -> None:
         """Ensure a metadata JSON file exists for the given backup."""
         path = self.metadata_file_path(metadata["backup_id"])
-        if not os.path.exists(path):
-            self.write_metadata_file(metadata)
+        with _sidecar_lock:
+            if not os.path.exists(path):
+                self.write_metadata_file(metadata)
 
     def remove_metadata_file(self, backup_id: str) -> None:
         """Delete metadata JSON file if present."""
@@ -437,16 +450,18 @@ class BackupMetadataStore:
                     resource_id=backup_id,
                 )
 
-                from src.services.backup_audit_service import BackupAuditService
+            # The deletion transaction must release SQLite's write lock before
+            # the audit service opens its own write transaction.
+            from src.services.backup_audit_service import BackupAuditService
 
-                BackupAuditService().log(
-                    operation="backup.delete",
-                    outcome="success",
-                    performed_by=get_current_user(),
-                    detail={"backup_id": backup_id},
-                )
+            BackupAuditService().log(
+                operation="backup.delete",
+                outcome="success",
+                performed_by=get_current_user(),
+                detail={"backup_id": backup_id},
+            )
 
-                return True
+            return True
 
         except Exception as exc:
             logger.error(

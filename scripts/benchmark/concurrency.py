@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""First library page latency while backup and import run.
+"""First library page latency while backup, import and version comparison run.
 
 The probe is open loop: request *i* is due at ``start + i * interval`` whether
 or not earlier ones have returned, and its latency counts from that due time.
@@ -53,6 +53,8 @@ PLANS = {
     "concurrency.import_replace": Plan(3, 3, 0.0, fresh_server=True),
     # A second merge of the same file would add nothing, so each run is fresh.
     "concurrency.import_merge": Plan(3, 3, 0.0, fresh_server=True),
+    # First against last version of a long history: the slowest comparison.
+    "concurrency.compare": Plan(5, 30, 15.0),
 }
 
 
@@ -99,6 +101,21 @@ def _import(mode: str, payload: bytes, added: int = IMPORT_ROWS):
     return operation
 
 
+def _compare(long_prompt: dict):
+    def operation(client: httpx.Client, headers: dict) -> None:
+        response = client.get(
+            f"/api/prompts/{long_prompt['id']}/versions/compare",
+            headers=headers,
+            params={
+                "v1": long_prompt["first_version"],
+                "v2": long_prompt["last_version"],
+            },
+        )
+        _checked(response)
+
+    return operation
+
+
 def operations(dataset: Dataset, merge_rows: int = IMPORT_ROWS) -> dict:
     """The blocking call behind each scenario."""
     payload = import_payload(IMPORT_ROWS)
@@ -110,6 +127,7 @@ def operations(dataset: Dataset, merge_rows: int = IMPORT_ROWS) -> dict:
         "concurrency.import_append": _import("append", payload),
         "concurrency.import_replace": _import("replace", payload),
         "concurrency.import_merge": _import("merge", merge, merged),
+        "concurrency.compare": _compare(dataset.special["long_prompt"]),
     }
 
 

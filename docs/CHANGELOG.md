@@ -13,10 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Full restores preserve backup audit history, including entries created after the restored snapshot. A history preservation failure is reported separately from the restore outcome (#387).
+
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
 
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
+- The Library stays responsive while a manual backup runs. Backups, restores, deletion, compression and retention cleanup still run one at a time: a second request waits for the first, including scheduled backups and the backup made before a Replace import (#361).
+- On PostgreSQL with authentication enabled, a full restore from the backup page no longer hangs the application. The request now releases its own database locks before restoring (#361).
 - Startup warns when `DB_ECHO=true` in production and explains how to turn off SQL statement logging (#353).
+
+- Comparing two very different versions no longer stalls other requests for up to a second: the comparison now runs beside the web server, one at a time. Version history also reads less from the database, and a link to an older version lists the timeline without waiting for that version (#359).
 
 - Large imports disturb the library less (#362). Merge reads existing titles once, instead of reloading the whole library for every row, so a 1,000-row merge no longer takes many minutes; a title created elsewhere while a merge is running is no longer detected. On SQLite, the library stays readable while a Replace import writes, instead of pausing for most of the import.
 

@@ -383,7 +383,10 @@ export function createHistoryView(options: HistoryOptions): HTMLElement {
 
       const id = addressedVersion;
       let target = id ? versions.find((version) => version.version_id === id) : versions[0];
+      const selectedBefore = selected;
       if (id && !target) {
+        // The timeline need not wait for a linked snapshot from an older page.
+        renderTimeline();
         try {
           target = await apiGet<VersionDetail>(`${endpoint}/${encodeURIComponent(id)}`, { signal });
         } catch (error) {
@@ -391,7 +394,8 @@ export function createHistoryView(options: HistoryOptions): HTMLElement {
           status.textContent = t('version.notFound');
         }
       }
-      if (signal.aborted || request !== pageRequest) return;
+      // Keep an entry the reader picked while the linked snapshot was loading.
+      if (signal.aborted || request !== pageRequest || selected !== selectedBefore) return;
       if (target) {
         select(target);
         if (!id) onSelect(target.version_id, true);

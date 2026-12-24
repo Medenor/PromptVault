@@ -8,6 +8,7 @@ Provides REST API routes for backup CRUD, scheduling, encryption,
 cloud storage, restore preview, monitoring, and audit operations.
 """
 
+import asyncio
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -15,15 +16,34 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy.orm import Session
 
 from src.db.models.user import User
+from src.db.session import get_db
 from src.services.backup_audit_service import BackupAuditService
+from src.services.backup_lock import backup_lock, run_when_idle
 from src.web.dependencies.auth import get_admin_or_bypass
 from src.web.middleware.rate_limit import bulk_limit, expensive_limit, limiter
 from src.web.models import BackupCompressRequest, BackupCreateRequest
 from src.web.utils.validation import validation_error_details
 
-router = APIRouter(tags=["backups"])
+
+async def _release_auth_session(
+    _user: User | None = Depends(get_admin_or_bypass),
+    session: Session = Depends(get_db),
+) -> None:
+    """End the transaction authentication opened, before the handler runs.
+
+    It holds PostgreSQL table locks. A restore drops those tables while holding
+    the event loop, so a handler that waits (for the backup lock, a worker
+    thread or the request body) with that transaction open would hang it for
+    good. The authenticated user stays readable once detached.
+    """
+    session.close()
+
+
+# On the router, so that a new backup endpoint cannot leave it out.
+router = APIRouter(tags=["backups"], dependencies=[Depends(_release_auth_session)])
 
 _backup_service = None
 _validation_monitor = None
@@ -80,6 +100,28 @@ async def get_backups(
     return {"backups": backups, "total": total}
 
 
+def _create_and_upload(
+    service,
+    name: str | None,
+    created_by: str,
+    encrypt: bool,
+    passphrase: str | None,
+    cloud_provider_id: str | None,
+) -> str | None:
+    """Create a backup and upload it, with no other backup operation in between."""
+    with backup_lock:
+        backup_id = service.create_backup(
+            name, created_by=created_by, encrypt=encrypt, passphrase=passphrase
+        )
+        if backup_id and cloud_provider_id:
+            from src.services.backup_cloud_service import BackupCloudService
+
+            BackupCloudService().upload_backup_by_id(
+                service, backup_id, cloud_provider_id, log_prefix="backup.manual"
+            )
+        return backup_id
+
+
 @router.post("/api/backups", responses={429: {"description": "Rate limit exceeded"}})
 @limiter.limit(expensive_limit)
 async def create_manual_backup(
@@ -102,19 +144,18 @@ async def create_manual_backup(
                 content={"error": "passphrase is required when encrypt is true"},
             )
 
-        backup_id = service.create_backup(
+        # The dump, checksum, encryption and upload block for as long as the
+        # database is large, so they run off the event loop.
+        backup_id = await asyncio.to_thread(
+            _create_and_upload,
+            service,
             validated_data.name,
-            created_by=current_user.username if current_user else "anonymous",
-            encrypt=encrypt,
-            passphrase=passphrase,
+            current_user.username if current_user else "anonymous",
+            encrypt,
+            passphrase,
+            cloud_provider_id,
         )
         if backup_id:
-            if cloud_provider_id:
-                from src.services.backup_cloud_service import BackupCloudService
-
-                BackupCloudService().upload_backup_by_id(
-                    service, backup_id, cloud_provider_id, log_prefix="backup.manual"
-                )
             if _record_validation_event:
                 _record_validation_event(endpoint="/api/backups", success=True)
             return {"success": True, "backup_id": backup_id}
@@ -194,11 +235,13 @@ async def restore_backup(
 
     if prompt_ids:
         try:
-            result = service.selective_restore(
-                backup_id,
-                prompt_ids=prompt_ids,
-                created_by=current_user.username if current_user else "anonymous",
-                passphrase=passphrase,
+            result = await run_when_idle(
+                lambda: service.selective_restore(
+                    backup_id,
+                    prompt_ids=prompt_ids,
+                    created_by=current_user.username if current_user else "anonymous",
+                    passphrase=passphrase,
+                )
             )
             return result
         except BackupError as exc:
@@ -212,10 +255,14 @@ async def restore_backup(
 
     success = False
     try:
-        success = service.restore_backup(
-            backup_id,
-            created_by=current_user.username if current_user else "anonymous",
-            passphrase=passphrase,
+        # A restore stays on the event loop, which keeps other requests out
+        # while the database is replaced.
+        success = await run_when_idle(
+            lambda: service.restore_backup(
+                backup_id,
+                created_by=current_user.username if current_user else "anonymous",
+                passphrase=passphrase,
+            )
         )
     except BackupError as exc:
         status_code = exc.http_status or 500
@@ -235,8 +282,12 @@ async def delete_backup(backup_id: str):
     """Delete a specific backup."""
     service = _get_backup_service()
     try:
-        backup_info = service.get_backup_info(backup_id)
-        deleted = service.delete_backup(backup_id)
+        backup_info, deleted = await run_when_idle(
+            lambda: (
+                service.get_backup_info(backup_id),
+                service.delete_backup(backup_id),
+            )
+        )
         if deleted:
             return {"success": True}
 
@@ -273,21 +324,24 @@ async def delete_all_backups(request: Request, response: Response, confirm: str 
         )
 
     service = _get_backup_service()
-    backups = service.list_backups()
-    deleted = []
-    failed = []
-    for b in backups:
-        backup_id = b.get("backup_id")
-        if not backup_id:
-            continue
-        try:
-            if service.delete_backup(backup_id):
-                deleted.append(backup_id)
-            else:
+
+    def _delete_all():
+        deleted = []
+        failed = []
+        for b in service.list_backups():
+            backup_id = b.get("backup_id")
+            if not backup_id:
+                continue
+            try:
+                if service.delete_backup(backup_id):
+                    deleted.append(backup_id)
+                else:
+                    failed.append(backup_id)
+            except Exception:
                 failed.append(backup_id)
-        except Exception:
-            failed.append(backup_id)
-    return {"deleted": deleted, "failed": failed}
+        return {"deleted": deleted, "failed": failed}
+
+    return await run_when_idle(_delete_all)
 
 
 @router.post(
@@ -304,7 +358,9 @@ async def compress_backups(
     try:
         validated_data = BackupCompressRequest(days_threshold=days_threshold)
 
-        compressed_count = service.compress_old_backups(validated_data.days_threshold)
+        compressed_count = await run_when_idle(
+            lambda: service.compress_old_backups(validated_data.days_threshold)
+        )
         if _record_validation_event:
             _record_validation_event(endpoint="/api/backups/compress", success=True)
         return {"success": True, "compressed_count": compressed_count}
@@ -775,14 +831,16 @@ async def cleanup_backups_retention(
         )
 
     cutoff = datetime.now(UTC) - timedelta(days=retention_days)
-    backups = service.list_backups()
-    would_delete = [
-        b["backup_id"]
-        for b in backups
-        if b.get("timestamp") and datetime.fromisoformat(b["timestamp"]) < cutoff
-    ]
+
+    def _expired() -> list[str]:
+        return [
+            b["backup_id"]
+            for b in service.list_backups()
+            if b.get("timestamp") and datetime.fromisoformat(b["timestamp"]) < cutoff
+        ]
 
     if dry_run:
+        would_delete = _expired()
         return {
             "success": True,
             "dry_run": True,
@@ -791,18 +849,22 @@ async def cleanup_backups_retention(
             "deleted": [],
         }
 
-    deleted = []
-    for backup_id in would_delete:
-        try:
-            service.delete_backup(backup_id)
-            deleted.append(backup_id)
-        except Exception:
-            pass
+    def _delete_expired():
+        would_delete = _expired()
+        deleted = []
+        for backup_id in would_delete:
+            try:
+                service.delete_backup(backup_id)
+                deleted.append(backup_id)
+            except Exception:
+                pass
 
-    return {
-        "success": True,
-        "dry_run": False,
-        "removed_count": len(deleted),
-        "would_delete": would_delete,
-        "deleted": deleted,
-    }
+        return {
+            "success": True,
+            "dry_run": False,
+            "removed_count": len(deleted),
+            "would_delete": would_delete,
+            "deleted": deleted,
+        }
+
+    return await run_when_idle(_delete_expired)

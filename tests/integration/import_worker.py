@@ -14,6 +14,8 @@ import os
 import re
 import sqlite3
 import sys
+import threading
+import time
 from contextlib import closing
 from pathlib import Path
 
@@ -23,6 +25,7 @@ from src.db.base import Base
 from src.db.config import db_settings
 from src.db.models import Prompt, PromptShare, User
 from src.db.session import engine, get_db_session
+from src.services.backup_lock import backup_lock
 from src.services.backup_service_db import BackupService
 from src.services.logging_service import logging_service
 from src.services.prompt_data_service_db import PromptDataService
@@ -137,6 +140,18 @@ def _backup_titles(path: Path) -> list[str]:
         return sorted(row[0] for row in connection.execute("SELECT title FROM prompts"))
 
 
+def _hold_backup_lock(held: threading.Event, result: dict) -> None:
+    """Act as a running backup, and try to write while the import waits for it."""
+    with backup_lock:
+        held.set()
+        time.sleep(1)
+        result["writes_before_release"] = result.get("writes", 0)
+        with closing(sqlite3.connect(engine.url.database, timeout=0.2)) as other:
+            other.execute("BEGIN IMMEDIATE")
+            other.rollback()
+        result["writable_while_waiting"] = True
+
+
 def _import(step: dict, data: PromptDataService, backup: BackupService) -> dict:
     result: dict = {}
     fault = step.get("fault", {})
@@ -180,6 +195,12 @@ def _import(step: dict, data: PromptDataService, backup: BackupService) -> dict:
                 result["backup_at_first_write"] = [_backup_titles(p) for p in new]
 
     event.listen(engine, "before_cursor_execute", watch)
+    holder = None
+    if fault.get("kind") == "backup_busy":
+        held = threading.Event()
+        holder = threading.Thread(target=_hold_backup_lock, args=(held, result))
+        holder.start()
+        held.wait()
     try:
         arguments = (step["rows"], data, IMPORTER, step.get("visible_to"))
         if step["mode"] == "reference_merge":
@@ -198,6 +219,8 @@ def _import(step: dict, data: PromptDataService, backup: BackupService) -> dict:
         result["cause"] = str(exc.__cause__ or exc)[:600]
     finally:
         event.remove(engine, "before_cursor_execute", watch)
+        if holder:
+            holder.join()
     result["queries"] = queries
     if db_settings.is_sqlite:
         with engine.connect() as connection:
