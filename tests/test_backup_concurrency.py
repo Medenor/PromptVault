@@ -19,8 +19,10 @@ import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
+import psycopg
 import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import make_url
@@ -31,7 +33,6 @@ from src.db.models import Backup, Prompt
 from src.db.models.backup_audit_log import AuditLogEntry
 from src.db.models.backup_storage_provider import BackupStorageProvider
 from src.db.models.user import User
-from src.db.models.user_session import UserSession
 from src.services import backup_creation_service
 from src.services.backup_cloud_service import BackupCloudService
 from src.services.backup_dump_strategy import (
@@ -44,6 +45,8 @@ from src.services.logging_service import logging_service
 from tests.conftest import PG_AVAILABLE, PG_DATABASE_URL, requires_postgres
 
 PASSPHRASE = "correct horse battery"
+PASSWORD = "Concurrency-Admin-Passw0rd"
+WATCHDOG_SECONDS = 8
 TIMEOUT = 20
 
 
@@ -55,7 +58,7 @@ def app_env(request, temp_data_dir, monkeypatch):
     from src.config import auth_config
     from src.db import config as config_module
     from src.db import session as session_module
-    from src.services.auth.jwt_service import JWTService
+    from src.services.auth.password_service import PasswordService
     from src.web import app as web_app
 
     if request.param == "postgresql":
@@ -98,7 +101,9 @@ def app_env(request, temp_data_dir, monkeypatch):
         "src.services.backup_service_db",
     ):
         monkeypatch.setattr(f"{module}.get_db_session", session_scope)
-    monkeypatch.setattr(auth_config, "auth_settings", auth_config.AuthConfig())
+    settings = auth_config.AuthConfig()
+    assert settings.auth_enabled
+    monkeypatch.setattr(auth_config, "auth_settings", settings)
 
     original = (
         web_app.data_service,
@@ -114,7 +119,7 @@ def app_env(request, temp_data_dir, monkeypatch):
                 id="concurrency-admin",
                 username="concurrencyadmin",
                 email="concurrency@example.com",
-                password_hash="unused",
+                password_hash=PasswordService(settings).hash_password(PASSWORD),
                 role="admin",
                 is_active=True,
                 email_verified=True,
@@ -122,35 +127,16 @@ def app_env(request, temp_data_dir, monkeypatch):
                 updated_at=now,
             )
         )
-        session.flush()
-        session.add(
-            UserSession(
-                user_id="concurrency-admin",
-                family_id="concurrency-family",
-                refresh_token_jti="concurrency-jti",
-                ip_address="127.0.0.1",
-                device_info="Test Agent",
-                created_at=now,
-                expires_at=now + timedelta(days=1),
-                is_revoked=False,
-            )
-        )
         session.add(Prompt(title="Alpha", prompt="Alpha body"))
         session.add(Prompt(title="Beta", prompt="Beta body"))
-    token = JWTService(auth_config.auth_settings).generate_access_token(
-        user_id="concurrency-admin",
-        family_id="concurrency-family",
-        username="concurrencyadmin",
-        email="concurrency@example.com",
-        role="admin",
-    )
 
     try:
         yield {
             "app": web_app.app,
             "service": web_app.backup_service,
             "session": session_scope,
-            "headers": {"Authorization": f"Bearer {token}"},
+            "headers": {},
+            "url": config_module.db_settings.libpq_url,
             "backups_dir": Path(web_app.backup_service.backups_dir),
             "strategy": (
                 SqliteDumpStrategy
@@ -206,9 +192,20 @@ def drive(env, scenario):
         async with httpx.AsyncClient(
             transport=transport, base_url="http://testserver", headers=env["headers"]
         ) as client:
+            await log_in(client)
             return await asyncio.wait_for(scenario(client), TIMEOUT)
 
     return asyncio.run(main())
+
+
+async def log_in(client) -> None:
+    """Sign the administrator in with a password, as the login page does."""
+    response = await client.post(
+        "/api/auth/login",
+        json={"username_or_email": "concurrencyadmin", "password": PASSWORD},
+    )
+    assert response.status_code == 200, response.text
+    client.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
 
 
 async def entered(gate_event: threading.Event) -> None:
@@ -463,6 +460,140 @@ class TestExclusion:
         assert is_free()
 
 
+class Watchdog:
+    """Unblocks a restore that waits on another request's PostgreSQL locks.
+
+    Such a restore holds the event loop, so no asyncio timeout can end it. After
+    `WATCHDOG_SECONDS` the idle transactions are terminated, which lets the
+    restore finish and the test fail on `fired`.
+    """
+
+    def __init__(self, env):
+        self.fired = False
+        self.done = threading.Event()
+        self.url = env["url"]
+        self.thread = threading.Thread(target=self._watch)
+
+    def _watch(self):
+        if self.done.wait(WATCHDOG_SECONDS) or not self.url.startswith("postgres"):
+            return
+        self.fired = True
+        with psycopg.connect(self.url, autocommit=True) as connection:
+            connection.execute(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                "WHERE datname = current_database() "
+                "AND state = 'idle in transaction'"
+            )
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.done.set()
+        self.thread.join(TIMEOUT)
+
+
+class TestRestoreAgainstWaitingRequests:
+    """A restore must not find another backup request holding database locks."""
+
+    def test_restore_starting_before_a_finished_backup_request_resumes(
+        self, app_env, monkeypatch
+    ):
+        from src.web.routers import backup as router_module
+
+        source = app_env["service"].create_backup("source")
+        add_prompt(app_env, "Gamma")
+        unlocked = threading.Event()
+        resume = threading.Event()
+        original = router_module._create_and_upload
+
+        def held_after_unlock(*args):
+            result = original(*args)
+            unlocked.set()
+            assert resume.wait(TIMEOUT)
+            return result
+
+        monkeypatch.setattr(router_module, "_create_and_upload", held_after_unlock)
+
+        async def scenario(client):
+            backup = asyncio.create_task(create(client))
+            await entered(unlocked)
+            restore = await client.post(f"/api/backups/{source}/restore", json={})
+            resume.set()
+            return restore, await backup
+
+        with Watchdog(app_env) as watchdog:
+            restore, backup = drive(app_env, scenario)
+
+        assert not watchdog.fired, "the restore waited on the backup request"
+        assert restore.status_code == 200, restore.text
+        assert backup.status_code == 200, backup.text
+        assert titles(app_env) == {"Alpha", "Beta"}
+
+    @pytest.mark.parametrize(
+        "request_line",
+        [
+            ("DELETE", "/api/backups/{other}", {}),
+            ("DELETE", "/api/backups?confirm=DELETE_ALL", {}),
+            ("POST", "/api/backups/compress", {"data": {"days_threshold": "1"}}),
+            (
+                "POST",
+                "/api/backups/cleanup",
+                {"data": {"dry_run": "false", "retention_days": "1"}},
+            ),
+            ("POST", "/api/backups/{other}/restore", {"json": {"prompt_ids": [1]}}),
+        ],
+        ids=["delete", "delete-all", "compress", "cleanup", "selective-restore"],
+    )
+    def test_restore_overtaking_a_waiting_request(
+        self, app_env, monkeypatch, request_line
+    ):
+        method, path, body = request_line
+        service = app_env["service"]
+        source = service.create_backup("source")
+        other = service.create_backup("other")
+        add_prompt(app_env, "Gamma")
+        waiting = threading.Event()
+        real_sleep = asyncio.sleep
+
+        async def long_poll(_seconds):
+            # Long enough for the restore to take the lock first.
+            waiting.set()
+            await real_sleep(2)
+
+        monkeypatch.setattr(
+            "src.services.backup_lock.asyncio", SimpleNamespace(sleep=long_poll)
+        )
+        busy, free = threading.Event(), threading.Event()
+
+        def hold_lock():
+            with backup_lock:
+                busy.set()
+                free.wait(TIMEOUT)
+
+        holder = threading.Thread(target=hold_lock)
+
+        async def scenario(client):
+            holder.start()
+            await entered(busy)
+            queued = asyncio.create_task(
+                client.request(method, path.format(other=other), **body)
+            )
+            await entered(waiting)
+            free.set()
+            holder.join(TIMEOUT)
+            restore = await client.post(f"/api/backups/{source}/restore", json={})
+            return restore, await queued
+
+        with Watchdog(app_env) as watchdog:
+            restore, queued = drive(app_env, scenario)
+
+        assert not watchdog.fired, "the restore waited on the queued request"
+        assert restore.status_code == 200, restore.text
+        assert queued.status_code == 200, queued.text
+
+
 class TestEndpointRoundtrip:
     @pytest.mark.parametrize("encrypt", [False, True], ids=["plain", "encrypted"])
     def test_backup_verifies_restores_and_is_audited(
@@ -601,6 +732,7 @@ class TestFailureCleanup:
                     base_url="http://testserver",
                     headers=app_env["headers"],
                 ) as client:
+                    await log_in(client)
                     return await scenario(client)
 
             response = asyncio.run(main())

@@ -27,7 +27,23 @@ from src.web.middleware.rate_limit import bulk_limit, expensive_limit, limiter
 from src.web.models import BackupCompressRequest, BackupCreateRequest
 from src.web.utils.validation import validation_error_details
 
-router = APIRouter(tags=["backups"])
+
+async def _release_auth_session(
+    _user: User | None = Depends(get_admin_or_bypass),
+    session: Session = Depends(get_db),
+) -> None:
+    """End the transaction authentication opened, before the handler runs.
+
+    It holds PostgreSQL table locks. A restore drops those tables while holding
+    the event loop, so a handler that waits (for the backup lock, a worker
+    thread or the request body) with that transaction open would hang it for
+    good. The authenticated user stays readable once detached.
+    """
+    session.close()
+
+
+# On the router, so that a new backup endpoint cannot leave it out.
+router = APIRouter(tags=["backups"], dependencies=[Depends(_release_auth_session)])
 
 _backup_service = None
 _validation_monitor = None
@@ -207,7 +223,6 @@ async def restore_backup(
     request: Request,
     response: Response,
     current_user: User | None = Depends(get_admin_or_bypass),
-    auth_session: Session = Depends(get_db),
 ):
     """Restore from a specific backup. Supports selective restore via prompt_ids."""
     service = _get_backup_service()
@@ -238,12 +253,6 @@ async def restore_backup(
                 headers={"x-request-id": request_id},
             )
 
-    username = current_user.username if current_user else "anonymous"
-    # Authentication read through this session and left its transaction open.
-    # On PostgreSQL those table locks block the restore's DROP statements, and
-    # the restore holds the event loop, so neither side would ever finish.
-    auth_session.close()
-
     success = False
     try:
         # A restore stays on the event loop, which keeps other requests out
@@ -251,7 +260,7 @@ async def restore_backup(
         success = await run_when_idle(
             lambda: service.restore_backup(
                 backup_id,
-                created_by=username,
+                created_by=current_user.username if current_user else "anonymous",
                 passphrase=passphrase,
             )
         )
