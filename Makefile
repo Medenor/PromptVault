@@ -47,7 +47,8 @@ PG_TEST_FILES    := tests/test_fts_search.py tests/test_fts_snippet.py tests/tes
                     tests/integration/test_input_guard_postgres.py \
                     tests/integration/test_trash_migration.py tests/integration/test_trash_purge.py \
                     tests/integration/test_trash_visibility.py tests/integration/test_trash_backup_roundtrip.py \
-                    tests/integration/test_trash_management.py tests/integration/test_endpoint_metrics_repository.py
+                    tests/integration/test_trash_management.py tests/integration/test_endpoint_metrics_repository.py \
+                    tests/test_search_first_page.py
 FRONTEND_TEST_CMD = npm run test:unit:coverage
 COMPOSE          := docker compose
 

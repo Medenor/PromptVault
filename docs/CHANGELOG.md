@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
 
+- Broad full-text searches show their first page much faster. The database now filters, counts, orders and pages the matches, and only the prompts on the requested page are loaded and highlighted (#356).
+
+- Sorting a tag-filtered search by title no longer fails on PostgreSQL (#356).
+
+- Prompts with the same update and creation times now keep one order across pages in the Library and in searches sorted by last update (#356).
+
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
 - Startup warns when `DB_ECHO=true` in production and explains how to turn off SQL statement logging (#353).
 
