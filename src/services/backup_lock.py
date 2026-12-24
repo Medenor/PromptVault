@@ -36,9 +36,9 @@ def exclusive[**P, T](function: Callable[P, T]) -> Callable[P, T]:
 async def run_when_idle[T](function: Callable[[], T]) -> T:
     """Wait for the backup lock, then run ``function`` on the event loop.
 
-    For operations that must stay on the loop (a restore keeps other requests
-    out while it replaces the database). ``function`` is synchronous, so no
-    other coroutine of this thread can re-enter the lock while it is held.
+    For operations that must stay on the loop, such as a full SQLite restore.
+    ``function`` is synchronous, so no other coroutine of this thread can
+    re-enter the lock while it is held.
 
     Args:
         function: Operation to run once no other backup operation is running.
