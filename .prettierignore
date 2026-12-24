@@ -19,6 +19,9 @@ test-results/
 # `make release-dry-run`) failed on it. It is never committed.
 .impeccable/hook.cache.json
 
+# Design reports written by Impeccable, ignored by git through their own .gitignore.
+.impeccable/critique/
+
 # Agent skills under .claude/skills/. .claude is ignored by .gitignore on main (so Prettier
 # skipped it); the skills are now tracked, so exclude them explicitly to keep that behaviour.
 .claude/skills/
