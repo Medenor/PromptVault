@@ -45,6 +45,7 @@ make benchmark BENCH_ARGS="compare docs/benchmarks/1.22.0-baseline.json benchmar
 | `--samples N`                     | `40`                         | Timed requests per API scenario, after 5 warm-up requests |
 | `--browser-samples N`             | `10`                         | Timed runs per browser cell                               |
 | `--quick`                         | off                          | One operation per backup and import scenario              |
+| `--merge-rows N`                  | `1000`                       | Rows in the Merge import file, half of them duplicates    |
 | `--output PATH`                   | `benchmark-results/run.json` | JSON result; a Markdown report is written next to it      |
 | `--app-root PATH`                 | this checkout                | Checkout whose server and frontend are measured           |
 | `--no-build`                      | off                          | Reuse the existing `dist/` instead of `npm run build`     |
@@ -128,6 +129,10 @@ fewer probes. The report covers only probes that overlap an operation, next to a
 - `backup`: manual backups, at least 5 and until 15 s of backup time
 - `import_append`: three imports of 1,000 prompts (the row limit per file)
 - `import_replace`: three Replace imports of 1,000 prompts, each on a fresh copy
+- `import_merge`: three Merge imports of 1,000 prompts, each on a fresh copy. Every other
+  row takes the title of a prompt already in the library, so 500 are skipped and 500
+  added. Before #362 a merge reloaded the whole library for every row: measure such a
+  checkout with `--merge-rows 10 --quick`. An operation that exceeds 900 s fails the run.
 
 Each scenario starts from a fresh copy of the dataset. `peak_rss_mb` covers the operation
 windows; `idle_rss_mb` is the median just before the first one.
