@@ -296,6 +296,8 @@ class Dataset:
             "versions": len(versions),
             "first_version": versions[0]["version_id"],
             "middle_version": versions[len(versions) // 2]["version_id"],
+            # The parent of the middle version, for a neighbouring comparison.
+            "before_middle_version": versions[len(versions) // 2 - 1]["version_id"],
             "last_version": versions[-1]["version_id"],
         }
         return next_id

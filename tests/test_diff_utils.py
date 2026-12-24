@@ -4,6 +4,11 @@
 
 """Unit tests for diff utility functions."""
 
+import random
+
+import pytest
+
+from src.utils import diff_utils
 from src.utils.diff_utils import compute_character_diff
 
 
@@ -199,3 +204,28 @@ class TestComputeCharacterDiff:
         ops = [d["op"] for d in result]
         assert "equal" in ops
         assert "delete" in ops or "insert" in ops
+
+
+@pytest.mark.parametrize("timeout", [diff_utils.DIFF_TIMEOUT_SECONDS, 0.000001])
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_operations_rebuild_both_texts_even_at_the_timeout(monkeypatch, timeout, seed):
+    monkeypatch.setattr(diff_utils, "DIFF_TIMEOUT_SECONDS", timeout)
+    rng = random.Random(seed)
+    words = ["model", "prompt", "réponse", "\n", "\r\n", "🚧", "the", "a", "."]
+    old = " ".join(rng.choices(words, k=1500))
+    lines = old.split("\n")
+    rng.shuffle(lines)
+    new = "\n".join(lines[: len(lines) * 3 // 4]) + " appended"
+
+    result = compute_character_diff(old, new)
+
+    assert "".join(p["text"] for p in result if p["op"] != "insert") == old
+    assert "".join(p["text"] for p in result if p["op"] != "delete") == new
+
+
+def test_executor_returns_the_same_operations_from_its_interpreter():
+    pairs = [("Hello wrld", "Hello world"), (None, "New"), ("Old", None)]
+    with diff_utils.create_diff_executor() as executor:
+        result = executor.submit(diff_utils.compute_character_diffs, pairs).result()
+
+    assert result == [compute_character_diff(old, new) for old, new in pairs]

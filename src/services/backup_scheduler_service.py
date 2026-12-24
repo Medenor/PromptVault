@@ -24,6 +24,7 @@ from src.db.config import db_settings
 from src.db.models.backup_schedule import BackupSchedule
 from src.db.repositories.backup_schedule_repository import BackupScheduleRepository
 from src.db.session import get_db_session
+from src.services.backup_lock import backup_lock
 
 logger = logging.getLogger(__name__)
 
@@ -218,15 +219,17 @@ class BackupSchedulerService:
 
             # Every backup is a full dump; the schedule frequency lives on the
             # schedule, not in the backup's kind.
-            backup_id = self.backup_service.create_backup(
-                custom_name="scheduled",
-                created_by="scheduler",
-                encrypt=encrypt,
-                backup_kind="full",
-            )
+            # Held across the upload so nothing restores or deletes in between.
+            with backup_lock:
+                backup_id = self.backup_service.create_backup(
+                    custom_name="scheduled",
+                    created_by="scheduler",
+                    encrypt=encrypt,
+                    backup_kind="full",
+                )
 
-            if backup_id and cloud_provider_id:
-                self._upload_to_cloud(backup_id, cloud_provider_id)
+                if backup_id and cloud_provider_id:
+                    self._upload_to_cloud(backup_id, cloud_provider_id)
 
             with get_db_session() as session:
                 repo = BackupScheduleRepository(session)

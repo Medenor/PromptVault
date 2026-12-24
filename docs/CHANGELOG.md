@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- PostgreSQL restores no longer freeze the server behind an active import or another request. If the database is busy, the restore preserves application data and records a failure in the backup audit log (#386).
+
+- Full restores preserve backup audit history, including entries created after the restored snapshot. A history preservation failure is reported separately from the restore outcome (#387).
+
 - Mobile search shows and announces the total match count inside the search overlay, including zero matches (#383).
 
 - Broad full-text searches show their first page much faster. The database now filters, counts, orders and pages the matches, and only the prompts on the requested page are loaded and highlighted (#356).
@@ -22,7 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prompts with the same update and creation times now keep one order across pages in the Library and in searches sorted by last update (#356).
 
 - The Library now preserves the selected sort order when displaying prompts and loading more results.
+- The Library stays responsive while a manual backup runs. Backups, restores, deletion, compression and retention cleanup still run one at a time: a second request waits for the first, including scheduled backups and the backup made before a Replace import (#361).
+- On PostgreSQL with authentication enabled, a full restore from the backup page no longer hangs the application. The request now releases its own database locks before restoring (#361).
 - Startup warns when `DB_ECHO=true` in production and explains how to turn off SQL statement logging (#353).
+
+- Comparing two very different versions no longer stalls other requests for up to a second: the comparison now runs beside the web server, one at a time. Version history also reads less from the database, and a link to an older version lists the timeline without waiting for that version (#359).
 
 ## [1.21.0] - 2026-12-17
 
